@@ -1,6 +1,6 @@
 # Decisions
 
-Decisions taken on twake-tasks, oldest first. Append only: a decision that changes gets a new entry that replaces the old one and cites it. Entry format: the `twake-decisions` skill of [linagora/twake-guidelines](https://github.com/linagora/twake-guidelines/blob/main/skills/twake-decisions/SKILL.md).
+Decisions taken on @twake-tasks/backend, oldest first. Append only: a decision that changes gets a new entry that replaces the old one and cites it. Entry format: the `twake-decisions` skill of [linagora/twake-guidelines](https://github.com/linagora/twake-guidelines/blob/main/skills/twake-decisions/SKILL.md).
 
 Categories: UX, UI, Product, Architecture, Infra, Tech.
 
@@ -58,7 +58,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: a template's schedule may set when its task is due, as one of a fixed set of kinds counted from the day the run was planned for, in the schedule's zone: N days later, day D (or the last day) of that month or of N months later, or the last day of that quarter or of N quarters later, each with an optional time. With "overwrite", a run cancels the open tasks of earlier runs: it moves each to its board's canceled section, cancels it in place on a board without sections, and archives it on a board with sections but no canceled one. "Keep" is the default.
 - Decided by: agent (issue [#761](https://github.com/linagora/twake-tasks/issues/761)), following the decisions posted on the issue, to be confirmed by Khaled Ferjani
 - Why: a task appears when it is time to start on it, which is not tied to its deadline by a fixed offset (a report made on the 25th is due on the 5th of the next month), and some work only matters in its latest occurrence (a daily pass on open pull requests).
-- Scope: `template_schedules.due` and `.previous`, the `template_schedule` job, the template dialog on Settings. A missed run still makes one task, due from the run it was planned for, not from when it ran.
+- Scope: `template_schedules.due` and `.previous`, the `template_schedule` job, the template dialog on Settings in the frontend. A missed run still makes one task, due from the run it was planned for, not from when it ran.
 
 ## 2026-11-24, [Architecture] The task panel opens with one details request
 
@@ -81,20 +81,6 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: each statement costs two round trips to the server, and opening a board sent fifteen of them one after the other, the most frequent request of the app.
 - Scope: `loadBoard`, `describeTasksOf`. Opening a board sends 8 socket writes instead of 30, BEGIN and COMMIT included.
 
-## 2026-11-24, [UX] My tasks offers quick actions on each task
-
-- Decision: each task of My tasks, on a board the person can edit, offers to mark it done, push its due date by a day, and, once late, move it to today. A task in a section is done by moving to its board's first completed section; a board without one says so.
-- Decided by: agent (issue [#856](https://github.com/linagora/twake-tasks/issues/856)), to be confirmed by Khaled Ferjani
-- Why: asked through user feedback, to close or reschedule a task without opening it.
-- Scope: My tasks only, not Today, Upcoming, filters or search. Moving a due date keeps its time and the gap to the deadline, as a drag on the calendar does.
-
-## 2026-11-24, [Infra] Hidden source maps go to Sentry, not to browsers
-
-- Decision: the build writes hidden source maps and Sentry debug ids. The release workflow uploads the maps to Sentry for the release, and the image leaves them out. The upload is skipped when the `SENTRY_AUTH_TOKEN` secret is absent.
-- Decided by: Khaled Ferjani (issue [#913](https://github.com/linagora/twake-tasks/issues/913))
-- Why: an event with minified frames only cannot be traced to a component.
-- Scope: frontend releases only; pushes to main and pull requests upload nothing.
-
 ## 2026-11-24, [Tech] A label or section name is refused past 16 times its maximum before it is folded
 
 - Decision: `uniqueName(max)` refuses a raw name longer than `16 * max` UTF-16 units before any folding, and a printable ASCII name skips the folding. The maximum on the folded name is unchanged.
@@ -108,17 +94,3 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#851](https://github.com/linagora/twake-tasks/issues/851)), to be confirmed by Khaled Ferjani
 - Why: building the formatter was about 70% of the CPU of parsing a task edit with a zone.
 - Scope: every body with a zone (task edits, reminders, templates, saved filters).
-
-## 2026-11-24, [Architecture] Decisions log at the root for an app
-
-- Decision: The app keeps one `docs/decisions.md` at the repo root for all its workspaces (`apps/backend`, `apps/frontend`, `packages/api-contract`, `e2e`); only a library monorepo, whose packages are published on their own, keeps one log per package.
-- Decided by: Crash-- (CTO), comment on [linagora/twake-contacts-frontend#688](https://github.com/linagora/twake-contacts-frontend/pull/688), 2026-11-24
-- Why: the workspaces of an app ship together as one product, so its decisions belong in one log.
-- Scope: the whole repository.
-
-## 2026-11-24, [Tech] Rslint lints and rs fmt formats, from the root rstack.config.mjs
-
-- Decision: every workspace lints with `rs lint` and formats with `rs fmt` (rstack), both reading the root `rstack.config.mjs` through `--config`; ESLint and Prettier are gone, and the rules ESLint ran stay on, the React Compiler, TanStack Query and Vitest ones through their ESLint plugins.
-- Decided by: agent, asked by Théo, to be confirmed by the maintainer.
-- Why: the frontend lint drops from 38 s to 5 s and the backend one from 12 s to 1 s, with the same rules.
-- Scope: every workspace; the frontend, @twake-tasks/backend, @twake-tasks/e2e and @twake-tasks/api-contract.
