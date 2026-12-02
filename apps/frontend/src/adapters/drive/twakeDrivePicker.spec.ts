@@ -1,5 +1,5 @@
 import type { Sdk, SdkStatus } from '@linagora/twake-sdk'
-import { Intents } from 'cozy-interapp'
+import { Intents, type IntentDocument } from 'cozy-interapp'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -50,11 +50,11 @@ function fakeIntent(result?: unknown) {
     result === undefined
       ? new Promise<unknown>(() => undefined)
       : Promise.resolve(result),
-    { stop }
+    { stop, sendData: vi.fn() }
   )
   let startOptions: Parameters<ReturnType<Intents['create']>['start']>[1]
   const create = vi.spyOn(Intents.prototype, 'create').mockImplementation(() =>
-    Object.assign(Promise.resolve(), {
+    Object.assign(Promise.resolve({} as IntentDocument), {
       start: (_element: HTMLElement, given?: typeof startOptions) => {
         startOptions = given
         return started
@@ -218,8 +218,10 @@ describe('twakeDrivePicker', () => {
       .spyOn(Intents.prototype, 'create')
       .mockImplementation(() =>
         Object.assign(
-          new Promise<void>(resolve => {
-            created = resolve
+          new Promise<IntentDocument>(resolve => {
+            created = () => {
+              resolve({} as IntentDocument)
+            }
           }),
           { start }
         )
