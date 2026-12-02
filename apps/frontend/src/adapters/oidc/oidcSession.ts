@@ -57,6 +57,10 @@ export function readSsoConfig(
 /**
  * The SSO settings of the intents page: the same client, coming back on
  * `/intents/callback`, which the apps that frame the page may frame too.
+ * Why it exists: the framed page keeps its tokens in memory, so it cannot
+ * reuse the session of the app around it and signs in silently in a hidden
+ * frame. That frame must come back on `/intents/callback`: on any other path
+ * the whole app would load inside the hidden frame.
  * Used by: `index.tsx`.
  */
 export const intentSsoConfig = (config: AuthConfig): AuthConfig => ({

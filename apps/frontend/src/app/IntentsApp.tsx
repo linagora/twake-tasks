@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 
-import { connectTaskIntent } from '@/adapters/cozy/taskIntent'
+import { connectTaskIntent } from '@/adapters/platform/taskIntent'
 import type { SessionService } from '@/application/session'
 import { IntentPage } from '@/ui/intents/IntentPage'
 

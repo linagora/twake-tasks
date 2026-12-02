@@ -5,7 +5,7 @@ const INTENT_ID = /^[A-Za-z0-9_-]+$/
 
 /**
  * The id of the intent to serve (`/intents?intent=<id>`), null on another
- * path or for what is no cozy-stack id. Used by: `IntentPage`.
+ * path or for what is no stack id. Used by: `IntentPage`.
  */
 export function intentIdOf({
   pathname,

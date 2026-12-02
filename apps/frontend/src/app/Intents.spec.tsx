@@ -1,4 +1,4 @@
-// `/intents?intent=<id>`: the service of the cozy-stack intent
+// `/intents?intent=<id>`: the service of the intent of the stack
 // `CREATE io.cozy.tasks`, framed by another app of the Workplace (Twake Chat).
 // What is faked is the outside only: cozy-interapp (what the client sends and
 // gets), the client of the platform, the SSO session and the backend.
@@ -777,7 +777,7 @@ describe('the intents page when it cannot serve', () => {
 
   it.each([
     ['no intent id', '/intents'],
-    ['an id that is no cozy-stack id', '/intents?intent=..%2Fsettings']
+    ['an id that is no stack id', '/intents?intent=..%2Fsettings']
   ])('says why for %s, without calling the stack', async (_, path) => {
     const { start } = openIntent({ path })
     start()

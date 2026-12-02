@@ -1,4 +1,6 @@
-// The cozy-stack intent `CREATE io.cozy.tasks`: another app of the Workplace
+import type { IntentServiceAPI } from 'cozy-interapp'
+
+// The intent `CREATE io.cozy.tasks`: another app of the Workplace
 // frames `/intents?intent=<id>` to have a task created.
 
 /** A task saved on the server. */
@@ -18,19 +20,20 @@ export interface IntentResult {
 }
 
 /**
- * The part of cozy-interapp's service the page uses. It takes one answer
- * (`terminate`, `cancel` or `throw`) and throws on a second one.
+ * The part of the library's service (`IntentServiceAPI` of cozy-interapp) the
+ * page uses. It takes one answer (`terminate` with an `IntentResult`, `cancel` or `throw`) and
+ * throws on a second one. `hideCross` hides the close button of the client:
+ * the form has its own.
  */
-export interface IntentService {
-  getIntent: () => { attributes: { action: string; type: string } }
-  getData: () => unknown
-  terminate: (result: IntentResult) => void
-  cancel: () => void
-  throw: (error: Error) => void
-  notifyReadyToUse: () => void
-  /** Hides the close button of the client: the form has its own. */
-  hideCross: () => void
-}
+export type IntentService = Pick<
+  IntentServiceAPI,
+  | 'getIntent'
+  | 'getData'
+  | 'cancel'
+  | 'throw'
+  | 'notifyReadyToUse'
+  | 'hideCross'
+> & { terminate: (result: IntentResult) => void }
 
 /**
  * Whether the path is one of the intents page, its sign-in callback included.

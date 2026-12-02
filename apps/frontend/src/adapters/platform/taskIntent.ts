@@ -1,6 +1,6 @@
 import type { Sdk } from '@linagora/twake-sdk'
 
-import { intentsOf, signedIn } from '@/adapters/cozy/intents'
+import { intentsOf, signedIn } from '@/adapters/platform/intents'
 import type { IntentService } from '@/application/taskIntent'
 
 // A client on another origin than the one the stack knows never answers
@@ -19,9 +19,11 @@ export async function connectTaskIntent(
   intentId: string
 ): Promise<IntentService> {
   await signedIn(sdk, idToken)
-  const pending = intentsOf(sdk).createService(intentId, window, {
-    requireFrameAncestors: true
-  })
+  const pending: Promise<IntentService> = intentsOf(sdk).createService(
+    intentId,
+    window,
+    { requireFrameAncestors: true }
+  )
   let timer: ReturnType<typeof setTimeout> | undefined
   const silence = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {

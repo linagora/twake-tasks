@@ -1,7 +1,7 @@
 import type { Sdk } from '@linagora/twake-sdk'
-import type { StartedCozyIntent } from 'cozy-interapp'
+import type { StartedIntent } from 'cozy-interapp'
 
-import { intentsOf, signedIn } from '@/adapters/cozy/intents'
+import { intentsOf, signedIn } from '@/adapters/platform/intents'
 import type { DriveLink, DrivePicker } from '@/application/drivePicker'
 
 interface PickedEntry {
@@ -15,7 +15,7 @@ export const isDrivePickerEnabled = (
 
 /** The PICK io.cozy.files intent of Twake Drive, asking for sharing links. */
 export function twakeDrivePicker(sdk: Sdk, idToken: string): DrivePicker {
-  let started: StartedCozyIntent | null = null
+  let started: StartedIntent | null = null
   // Each pick and each stop starts a new run: a stopped run gives up
   let run = 0
 
