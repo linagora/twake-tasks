@@ -213,7 +213,9 @@ export class SessionRevoked extends Error {
 
 // The revocation lookup is part of the statement every transaction sends
 // anyway, so a request checks its session without a round trip of its own.
-// The table is named as text: its schema imports this module.
+// The table is named as text: its schema imports this module. JIT is off:
+// statements are not prepared, so Postgres compiled a large one again on each
+// run, which took 2.8 s of the 2.9 s a board of 12,500 tasks cost.
 export async function asTenant(
   tx: Tx,
   identity: TenantIdentity,
@@ -229,6 +231,7 @@ export async function asTenant(
                set_config('app.user_email', ${identity.email}, true),
                set_config('app.request_id', ${currentRequestId() ?? ''}, true),
                set_config('statement_timeout', ${String(statementTimeoutMs)}, true),
+               set_config('jit', 'off', true),
                ${revoked} as revoked`
   )
   if (row?.revoked) throw new SessionRevoked()

@@ -1,9 +1,22 @@
-import { and, isNull, sql } from 'drizzle-orm'
-import type { AnyPgColumn } from 'drizzle-orm/pg-core'
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm'
+import {
+  alias,
+  type AnyPgColumn,
+  type SelectedFields
+} from 'drizzle-orm/pg-core'
 import { currentUser, type Tx } from '../../infra/db.ts'
 import type { Member } from './access.ts'
 import { recurrenceOf } from './recurrence.ts'
-import { boards, tasks } from './schema.ts'
+import {
+  boards,
+  comments,
+  projects,
+  taskAssignees,
+  taskLabels,
+  taskLinks,
+  tasks,
+  taskTemplates
+} from './schema.ts'
 
 export const shown = and(isNull(tasks.archivedAt), isNull(tasks.deletedAt))
 
@@ -19,38 +32,107 @@ interface Blocker {
   title: string
 }
 
-// Read with the task so a list of tasks costs one statement. Drizzle leaves
-// the columns of a query on `tasks` alone unqualified, so the subqueries name
-// `tasks.id` themselves. A blocker on a board the person cannot open is not
-// `open`, which row level security alone does not hide in an organization.
-export const describedExtras = {
-  assigneeIds: sql<string[]>`coalesce((
-    select json_agg(a.user_id) from task_assignees a
-    where a.task_id = tasks.id), '[]')`,
-  labelIds: sql<string[]>`coalesce((
-    select json_agg(l.label_id) from task_labels l
-    where l.task_id = tasks.id), '[]')`,
-  commentCount: sql<number>`(
-    select count(*)::int from comments c where c.task_id = tasks.id)`,
-  template: sql<{ id: string; title: string; projectId: string } | null>`(
-    select json_build_object('id', t.id, 'title', t.title, 'projectId', t.project_id)
-    from task_templates t where t.id = tasks.template_id)`,
-  blockers: sql<Blocker[]>`coalesce((
-    select json_agg(json_build_object(
-      'open', p.deleted_at is null and exists (
-        select 1 from project_members m
-        where m.project_id = p.id and m.user_id = ${currentUser}),
-      'keyPrefix', b.key_prefix,
-      'number', blocking.number,
-      'title', blocking.title
-    ) order by link.created_at)
-    from task_links link
-    join tasks blocking on blocking.id = link.blocking_task_id
-    join boards b on b.id = blocking.board_id
-    join projects p on p.id = b.project_id
-    where link.blocked_task_id = tasks.id
-      and blocking.completed_at is null and blocking.canceled_at is null
-      and blocking.archived_at is null and blocking.deleted_at is null), '[]')`
+// Read with the tasks so a list of tasks costs one statement. Each extra is
+// aggregated once for all the tasks `of` selects, then joined to them: a
+// subquery per task ran five probes, each with its table's policy, for every
+// task of the board, which was most of the database's time on a large board.
+// A blocker on a board the person cannot open is not `open`, which row level
+// security alone does not hide in an organization.
+function extrasOf(tx: Tx, of: (taskId: AnyPgColumn) => SQL) {
+  const assigned = tx
+    .select({
+      taskId: taskAssignees.taskId,
+      ids: sql<string[]>`json_agg(${taskAssignees.userId})`.as('assignee_ids')
+    })
+    .from(taskAssignees)
+    .where(of(taskAssignees.taskId))
+    .groupBy(taskAssignees.taskId)
+    .as('assigned')
+  const labeled = tx
+    .select({
+      taskId: taskLabels.taskId,
+      ids: sql<string[]>`json_agg(${taskLabels.labelId})`.as('label_ids')
+    })
+    .from(taskLabels)
+    .where(of(taskLabels.taskId))
+    .groupBy(taskLabels.taskId)
+    .as('labeled')
+  const commented = tx
+    .select({
+      taskId: comments.taskId,
+      count: sql<number>`count(*)::int`.as('comment_count')
+    })
+    .from(comments)
+    .where(of(comments.taskId))
+    .groupBy(comments.taskId)
+    .as('commented')
+  const blocking = alias(tasks, 'blocking')
+  const blocked = tx
+    .select({
+      taskId: taskLinks.blockedTaskId,
+      list: sql<Blocker[]>`json_agg(json_build_object(
+        'open', ${projects.deletedAt} is null and exists (
+          select 1 from project_members m
+          where m.project_id = ${projects.id} and m.user_id = ${currentUser}),
+        'keyPrefix', ${boards.keyPrefix},
+        'number', ${blocking.number},
+        'title', ${blocking.title}
+      ) order by ${taskLinks.createdAt})`.as('blocker_list')
+    })
+    .from(taskLinks)
+    .innerJoin(blocking, eq(blocking.id, taskLinks.blockingTaskId))
+    .innerJoin(boards, eq(boards.id, blocking.boardId))
+    .innerJoin(projects, eq(projects.id, boards.projectId))
+    .where(
+      and(
+        of(taskLinks.blockedTaskId),
+        isNull(blocking.completedAt),
+        isNull(blocking.canceledAt),
+        isNull(blocking.archivedAt),
+        isNull(blocking.deletedAt)
+      )
+    )
+    .groupBy(taskLinks.blockedTaskId)
+    .as('blocked')
+  return {
+    fields: {
+      assigneeIds: sql<string[]>`coalesce(${assigned.ids}, '[]')`,
+      labelIds: sql<string[]>`coalesce(${labeled.ids}, '[]')`,
+      commentCount: sql<number>`coalesce(${commented.count}, 0)`,
+      template: sql<{
+        id: string
+        title: string
+        projectId: string
+      } | null>`case when ${taskTemplates.id} is not null then json_build_object(
+        'id', ${taskTemplates.id}, 'title', ${taskTemplates.title},
+        'projectId', ${taskTemplates.projectId}) end`,
+      blockers: sql<Blocker[]>`coalesce(${blocked.list}, '[]')`
+    },
+    assigned,
+    labeled,
+    commented,
+    blocked
+  }
+}
+
+// The tasks `where` selects, with their extras. `of` says the same of a task
+// id column, for the aggregates, which do not read `tasks` under that name.
+export function describedSelect<T extends SelectedFields>(
+  tx: Tx,
+  columns: T,
+  where: SQL,
+  of: (taskId: AnyPgColumn) => SQL
+) {
+  const { fields, assigned, labeled, commented, blocked } = extrasOf(tx, of)
+  return tx
+    .select({ ...columns, ...fields })
+    .from(tasks)
+    .leftJoin(assigned, eq(assigned.taskId, tasks.id))
+    .leftJoin(labeled, eq(labeled.taskId, tasks.id))
+    .leftJoin(commented, eq(commented.taskId, tasks.id))
+    .leftJoin(blocked, eq(blocked.taskId, tasks.id))
+    .leftJoin(taskTemplates, eq(taskTemplates.id, tasks.templateId))
+    .where(where)
 }
 
 export const describedColumns = {
@@ -111,10 +193,12 @@ export function describeTasks(
 export async function describeTasksOf(tx: Tx, rows: TaskOnBoard[]) {
   const ids = rows.map(({ task }) => task.id)
   if (ids.length === 0) return []
-  const extras = await tx
-    .select({ id: tasks.id, ...describedExtras })
-    .from(tasks)
-    .where(anyOf(tasks.id, ids))
+  const extras = await describedSelect(
+    tx,
+    { id: tasks.id },
+    anyOf(tasks.id, ids),
+    taskId => anyOf(taskId, ids)
+  )
   const byId = new Map(extras.map(row => [row.id, row]))
   const pick = picker()
   // A task deleted since its row was read shows nothing more.
