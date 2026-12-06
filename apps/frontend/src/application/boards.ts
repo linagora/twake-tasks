@@ -615,6 +615,8 @@ export interface BoardsApi {
     following: boolean
   ) => Promise<void>
   listNotifications: () => Promise<Notification[]>
+  /** The unread notifications among those listed. */
+  unreadCount: () => Promise<number>
   unreadByProject: () => Promise<ProjectUnread[]>
   markNotificationsRead: (ids: string[]) => Promise<void>
   markNotificationRead: (notificationId: string) => Promise<void>

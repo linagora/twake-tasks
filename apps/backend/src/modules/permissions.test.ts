@@ -458,6 +458,7 @@ const EXAMPLES: Record<string, Example> = {
     params: { notificationId: await ownNotification(me) }
   }),
   'GET /notifications/unread': none,
+  'GET /notifications/unread-count': none,
   'GET /notifications': none,
   'GET /boards': none,
   'GET /my-tasks': none,

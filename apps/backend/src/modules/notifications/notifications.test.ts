@@ -422,6 +422,26 @@ describe('following and notifications', () => {
       expect(row?.count).toBe(51)
     })
 
+    it('counts for the badge the unread notifications the list shows', async () => {
+      const { alice, bob, path, inbox } = await aTeam()
+      const boardId = path.split('/')[2] ?? ''
+      const badge = async () =>
+        (await api.as(alice).get('/notifications/unread-count')).json<{
+          count: number
+        }>().count
+      const unreadListed = async () =>
+        (await inbox(alice)).filter(({ readAt }) => readAt === null).length
+      for (let index = 0; index < 51; index++) {
+        const task = await aTask(alice, boardId, `Task ${String(index)}`)
+        await api.as(bob).patch(task, { title: `Renamed ${String(index)}` })
+      }
+      const [newest] = await inbox(alice)
+      await api.as(alice).post('/notifications/read', { ids: [newest?.id] })
+
+      expect(await badge()).toBe(49)
+      expect(await badge()).toBe(await unreadListed())
+    })
+
     it('leaves out a project once its notifications are read', async () => {
       const { alice, bob, path } = await aTeam()
       await api.as(bob).patch(path, { title: 'New logo' })

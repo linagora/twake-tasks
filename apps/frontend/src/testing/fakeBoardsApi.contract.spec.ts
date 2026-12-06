@@ -148,6 +148,10 @@ describe('the fake boards API', () => {
           wire.notificationsResponse,
           { notifications: await fake.listNotifications() }
         ],
+        unreadCount: [
+          wire.unreadCountResponse,
+          { count: await fake.unreadCount() }
+        ],
         unreadByProject: [
           wire.unreadResponse,
           { projects: await fake.unreadByProject() }

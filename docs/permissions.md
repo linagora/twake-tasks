@@ -34,6 +34,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `POST /api/notifications/:notificationId/read`
 - `POST /api/notifications/read`
 - `GET /api/notifications/unread`
+- `GET /api/notifications/unread-count`
 - `GET /api/people`
 - `GET /api/projects`
 - `GET /api/search`

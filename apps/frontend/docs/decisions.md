@@ -45,3 +45,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue "the web app reads a whole board to learn its sections", follow-up of [#944](https://github.com/linagora/twake-tasks/issues/944)), to be confirmed by Khaled Ferjani
 - Why: each of these read every task of the board, 2.38 MB on average in the load test, to use only its sections, members and labels; the quick action also raced the board between its read and its move.
 - Scope: My tasks quick actions, the New task dialog, `createTask`; on the backend, `completeTask` and the `no_done_section` refusal.
+
+## 2026-12-06, [Architecture] The unread badge is counted by the server, not read from the list
+
+- Decision: the navigation's unread badge reads `GET /notifications/unread-count`, the number of unread notifications among those the list shows, its 50 newest, so what the badge shows is unchanged. The list is read only by the notifications screen.
+- Decided by: agent (issue "the web app counts unread notifications by reading the whole 50-item list", load test run 20261206-211442), to be confirmed by Khaled Ferjani
+- Why: the badge, polled every 60 s in every tab and refreshed after each mark-read, read the whole list with its joins and quotes to count it: 2,332 of the 4,310 list reads of the run, and the list's statement was the largest SQL cost of the run (66 s).
+- Scope: `useUnreadNotifications`, `BoardsApi.unreadCount`; on the backend, the `unread-count` route and `unreadCount` in the notifications store. Counting every unread notification, past the 50 listed, would change what the badge shows and is left open.

@@ -716,6 +716,15 @@ export function httpBoardsApi(
           '/notifications'
         )
       ).notifications,
+    unreadCount: async () =>
+      (
+        await parsed(
+          'unread notifications count',
+          wire.unreadCountResponse,
+          'GET',
+          '/notifications/unread-count'
+        )
+      ).count,
     unreadByProject: async () =>
       (
         await parsed(

@@ -1227,6 +1227,12 @@ export function fakeBoardsApi(boards: Board[] = []) {
     listNotifications: vi.fn<BoardsApi['listNotifications']>(() =>
       Promise.resolve(structuredClone(notifications))
     ),
+    unreadCount: vi.fn<BoardsApi['unreadCount']>(() =>
+      Promise.resolve(
+        notifications.filter(notification => notification.readAt === null)
+          .length
+      )
+    ),
     unreadByProject: vi.fn<BoardsApi['unreadByProject']>(() =>
       Promise.resolve().then(() => {
         const counts = new Map<string, number>()

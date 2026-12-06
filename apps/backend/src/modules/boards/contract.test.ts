@@ -40,6 +40,7 @@ import {
   templatesResponse,
   transferPreviewResponse,
   transferResponse,
+  unreadCountResponse,
   unreadResponse
 } from '@twake-tasks/api-contract'
 import type { LightMyRequestResponse } from 'fastify'
@@ -322,6 +323,12 @@ describe('the API contract', () => {
       contracted(unreadResponse, await api.as(bob).get('/notifications/unread'))
         .projects
     ).toHaveLength(1)
+    expect(
+      contracted(
+        unreadCountResponse,
+        await api.as(bob).get('/notifications/unread-count')
+      )
+    ).toEqual({ count: 2 })
 
     // Edit after the notification check: its excerpt shows the current body.
     await api
