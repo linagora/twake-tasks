@@ -24,9 +24,10 @@ import { Refused, writeOrRefuse, type Result } from '../kernel/index.ts'
 import { userSettings } from '../settings/index.ts'
 import {
   describedColumns,
-  describedSelect,
   describeRead,
-  shown
+  extrasOf,
+  shown,
+  shownOnBoard
 } from './describe.ts'
 import {
   accessibleBoards,
@@ -529,7 +530,8 @@ async function readBoard(tx: Tx, boardId: string, userId: string) {
         ) order by l.name) from labels l
         where l.project_id = ${boards.projectId}), '[]')`,
       picked: sql<Layout | null>`(select bl.layout from board_layouts bl
-        where bl.board_id = ${boards.id} and bl.user_id = ${userId})`
+        where bl.board_id = ${boards.id} and bl.user_id = ${userId})`,
+      extras: extrasOf(shownOnBoard(boardId))
     })
     .from(boards)
     .innerJoin(
@@ -539,14 +541,11 @@ async function readBoard(tx: Tx, boardId: string, userId: string) {
     .innerJoin(me, and(eq(me.projectId, projects.id), eq(me.userId, userId)))
     .where(eq(boards.id, boardId))
   if (!found) return null
-  const onBoard = sql`${eq(tasks.boardId, boardId)} and ${shown}`
-  const rows = await describedSelect(
-    tx,
-    describedColumns,
-    onBoard,
-    taskId =>
-      sql`${taskId} in (select ${tasks.id} from ${tasks} where ${onBoard})`
-  ).orderBy(asc(tasks.position))
+  const rows = await tx
+    .select(describedColumns)
+    .from(tasks)
+    .where(and(eq(tasks.boardId, boardId), shown))
+    .orderBy(asc(tasks.position))
   return { found, rows }
 }
 
@@ -576,6 +575,6 @@ function describeBoard({
     invited,
     labels: found.labels,
     sections: found.sections,
-    tasks: describeRead(board, rows, members, found.labels)
+    tasks: describeRead(board, rows, found.extras, members, found.labels)
   }
 }

@@ -95,9 +95,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: building the formatter was about 70% of the CPU of parsing a task edit with a zone.
 - Scope: every body with a zone (task edits, reminders, templates, saved filters).
 
-## 2026-12-06, [Tech] Request transactions run without JIT, and a list of tasks aggregates its extras once
+## 2026-12-06, [Tech] Request transactions run without JIT, and a list of tasks reads its extras once, keyed by task
 
-- Decision: every tenant transaction sets `jit` to off in the statement that opens it. The extras of a list of tasks (assignees, labels, comment count, template, blockers) are each aggregated once for all the tasks of the list and joined to them, instead of one correlated subquery per task. The board still opens in two statements, and the rows are described once the transaction committed. This replaces "correlated subqueries aggregated with `json_agg`" in "A board opens in two statements"; the rest of that decision holds.
+- Decision: every tenant transaction sets `jit` to off in the statement that opens it. The extras of a list of tasks (assignees, labels, comment count, template, blockers) are each aggregated once by a subquery that depends on no row, into an object keyed by task id; the board reads them in its first statement, and its second statement reads the tasks alone. The board still opens in two statements, and its rows are described once the transaction committed. This replaces "correlated subqueries aggregated with `json_agg`" in "A board opens in two statements"; the rest of that decision holds.
 - Decided by: agent (issue [#944](https://github.com/linagora/twake-tasks/issues/944)), to be confirmed by Khaled Ferjani
-- Why: on a board of 12,500 tasks, the tasks statement took 2.9 s, of which 2.8 s compiling it with JIT, again on each run since statements are not prepared. Without JIT it takes 82 ms, and 65 ms with the aggregates joined once, for the same rows.
+- Why: on a board of 12,500 tasks, the tasks statement took 2.9 s, of which 2.8 s compiling it with JIT, again on each run since statements are not prepared; without JIT the two statements take 75 ms instead of 144 ms. The aggregates are not joined to the tasks: where the planner expected one task on a board, as after an import, it ran a joined aggregate again for each task, and a board of 1,000 tasks did not open in 90 s.
 - Scope: `asTenant`, `loadBoard` (now `readBoard` and `describeBoard`), `describeTasksOf`. Sending fewer tasks, such as the completed ones on demand, is a product decision left open.

@@ -1,29 +1,10 @@
-import { and, eq, isNull, sql, type SQL } from 'drizzle-orm'
-import {
-  alias,
-  type AnyPgColumn,
-  type SelectedFields
-} from 'drizzle-orm/pg-core'
+import { and, isNull, sql, type SQL } from 'drizzle-orm'
 import { currentUser, type Tx } from '../../infra/db.ts'
 import type { Member } from './access.ts'
 import { recurrenceOf } from './recurrence.ts'
-import {
-  boards,
-  comments,
-  projects,
-  taskAssignees,
-  taskLabels,
-  taskLinks,
-  tasks,
-  taskTemplates
-} from './schema.ts'
+import { boards, tasks } from './schema.ts'
 
 export const shown = and(isNull(tasks.archivedAt), isNull(tasks.deletedAt))
-
-// One parameter whatever the number of ids: Drizzle builds `in (...)` id by
-// id, which costs more than the query on a large board.
-const anyOf = (column: AnyPgColumn, ids: string[]) =>
-  sql`${column} = any(${sql.param(ids)}::uuid[])`
 
 interface Blocker {
   open: boolean
@@ -32,107 +13,73 @@ interface Blocker {
   title: string
 }
 
-// Read with the tasks so a list of tasks costs one statement. Each extra is
-// aggregated once for all the tasks `of` selects, then joined to them: a
-// subquery per task ran five probes, each with its table's policy, for every
-// task of the board, which was most of the database's time on a large board.
-// A blocker on a board the person cannot open is not `open`, which row level
-// security alone does not hide in an organization.
-function extrasOf(tx: Tx, of: (taskId: AnyPgColumn) => SQL) {
-  const assigned = tx
-    .select({
-      taskId: taskAssignees.taskId,
-      ids: sql<string[]>`json_agg(${taskAssignees.userId})`.as('assignee_ids')
-    })
-    .from(taskAssignees)
-    .where(of(taskAssignees.taskId))
-    .groupBy(taskAssignees.taskId)
-    .as('assigned')
-  const labeled = tx
-    .select({
-      taskId: taskLabels.taskId,
-      ids: sql<string[]>`json_agg(${taskLabels.labelId})`.as('label_ids')
-    })
-    .from(taskLabels)
-    .where(of(taskLabels.taskId))
-    .groupBy(taskLabels.taskId)
-    .as('labeled')
-  const commented = tx
-    .select({
-      taskId: comments.taskId,
-      count: sql<number>`count(*)::int`.as('comment_count')
-    })
-    .from(comments)
-    .where(of(comments.taskId))
-    .groupBy(comments.taskId)
-    .as('commented')
-  const blocking = alias(tasks, 'blocking')
-  const blocked = tx
-    .select({
-      taskId: taskLinks.blockedTaskId,
-      list: sql<Blocker[]>`json_agg(json_build_object(
-        'open', ${projects.deletedAt} is null and exists (
-          select 1 from project_members m
-          where m.project_id = ${projects.id} and m.user_id = ${currentUser}),
-        'keyPrefix', ${boards.keyPrefix},
-        'number', ${blocking.number},
-        'title', ${blocking.title}
-      ) order by ${taskLinks.createdAt})`.as('blocker_list')
-    })
-    .from(taskLinks)
-    .innerJoin(blocking, eq(blocking.id, taskLinks.blockingTaskId))
-    .innerJoin(boards, eq(boards.id, blocking.boardId))
-    .innerJoin(projects, eq(projects.id, boards.projectId))
-    .where(
-      and(
-        of(taskLinks.blockedTaskId),
-        isNull(blocking.completedAt),
-        isNull(blocking.canceledAt),
-        isNull(blocking.archivedAt),
-        isNull(blocking.deletedAt)
-      )
-    )
-    .groupBy(taskLinks.blockedTaskId)
-    .as('blocked')
-  return {
-    fields: {
-      assigneeIds: sql<string[]>`coalesce(${assigned.ids}, '[]')`,
-      labelIds: sql<string[]>`coalesce(${labeled.ids}, '[]')`,
-      commentCount: sql<number>`coalesce(${commented.count}, 0)`,
-      template: sql<{
-        id: string
-        title: string
-        projectId: string
-      } | null>`case when ${taskTemplates.id} is not null then json_build_object(
-        'id', ${taskTemplates.id}, 'title', ${taskTemplates.title},
-        'projectId', ${taskTemplates.projectId}) end`,
-      blockers: sql<Blocker[]>`coalesce(${blocked.list}, '[]')`
-    },
-    assigned,
-    labeled,
-    commented,
-    blocked
-  }
+type Template = { id: string; title: string; projectId: string }
+
+// Each extra of the tasks `of` selects, keyed by task id, for the tasks that
+// have one.
+export interface ExtrasByTask {
+  assigneeIds: Record<string, string[]> | null
+  labelIds: Record<string, string[]> | null
+  commentCount: Record<string, number> | null
+  template: Record<string, Template> | null
+  blockers: Record<string, Blocker[]> | null
 }
 
-// The tasks `where` selects, with their extras. `of` says the same of a task
-// id column, for the aggregates, which do not read `tasks` under that name.
-export function describedSelect<T extends SelectedFields>(
-  tx: Tx,
-  columns: T,
-  where: SQL,
-  of: (taskId: AnyPgColumn) => SQL
-) {
-  const { fields, assigned, labeled, commented, blocked } = extrasOf(tx, of)
-  return tx
-    .select({ ...columns, ...fields })
-    .from(tasks)
-    .leftJoin(assigned, eq(assigned.taskId, tasks.id))
-    .leftJoin(labeled, eq(labeled.taskId, tasks.id))
-    .leftJoin(commented, eq(commented.taskId, tasks.id))
-    .leftJoin(blocked, eq(blocked.taskId, tasks.id))
-    .leftJoin(taskTemplates, eq(taskTemplates.id, tasks.templateId))
-    .where(where)
+// Read in one value, so a list of tasks costs one statement more. Each extra
+// is aggregated once, by a subquery that depends on no row, which Postgres
+// runs once whatever it estimates: a subquery per task probed each table,
+// with its policy, for every task, and an aggregate joined to the tasks could
+// run again for each of them where the planner expected a single task. A
+// blocker on a board the person cannot open is not `open`, which row level
+// security alone does not hide in an organization.
+export function extrasOf(of: (taskId: SQL) => SQL) {
+  return sql<ExtrasByTask>`json_build_object(
+    'assigneeIds', (select json_object_agg(x.task_id, x.ids) from (
+      select a.task_id, json_agg(a.user_id) ids from task_assignees a
+      where ${of(sql`a.task_id`)} group by a.task_id) x),
+    'labelIds', (select json_object_agg(x.task_id, x.ids) from (
+      select l.task_id, json_agg(l.label_id) ids from task_labels l
+      where ${of(sql`l.task_id`)} group by l.task_id) x),
+    'commentCount', (select json_object_agg(x.task_id, x.n) from (
+      select c.task_id, count(*)::int n from comments c
+      where ${of(sql`c.task_id`)} group by c.task_id) x),
+    'template', (select json_object_agg(k.id, json_build_object(
+        'id', t.id, 'title', t.title, 'projectId', t.project_id))
+      from tasks k join task_templates t on t.id = k.template_id
+      where ${of(sql`k.id`)}),
+    'blockers', (select json_object_agg(x.task_id, x.list) from (
+      select link.blocked_task_id task_id, json_agg(json_build_object(
+        'open', p.deleted_at is null and exists (
+          select 1 from project_members m
+          where m.project_id = p.id and m.user_id = ${currentUser}),
+        'keyPrefix', b.key_prefix,
+        'number', blocking.number,
+        'title', blocking.title
+      ) order by link.created_at) list
+      from task_links link
+      join tasks blocking on blocking.id = link.blocking_task_id
+      join boards b on b.id = blocking.board_id
+      join projects p on p.id = b.project_id
+      where ${of(sql`link.blocked_task_id`)}
+        and blocking.completed_at is null and blocking.canceled_at is null
+        and blocking.archived_at is null and blocking.deleted_at is null
+      group by link.blocked_task_id) x)
+  )`
+}
+
+/** The tasks of a board that it shows, for `extrasOf`. */
+export const shownOnBoard = (boardId: string) => (taskId: SQL) =>
+  sql`${taskId} in (select s.id from tasks s where s.board_id = ${boardId}
+    and s.archived_at is null and s.deleted_at is null)`
+
+function extrasFor(id: string, by: ExtrasByTask): Extras {
+  return {
+    assigneeIds: by.assigneeIds?.[id] ?? [],
+    labelIds: by.labelIds?.[id] ?? [],
+    commentCount: by.commentCount?.[id] ?? 0,
+    template: by.template?.[id] ?? null,
+    blockers: by.blockers?.[id] ?? []
+  }
 }
 
 export const describedColumns = {
@@ -165,7 +112,7 @@ interface Extras {
   assigneeIds: string[]
   labelIds: string[]
   commentCount: number
-  template: { id: string; title: string; projectId: string } | null
+  template: Template | null
   blockers: Blocker[]
 }
 
@@ -193,18 +140,15 @@ export function describeTasks(
 export async function describeTasksOf(tx: Tx, rows: TaskOnBoard[]) {
   const ids = rows.map(({ task }) => task.id)
   if (ids.length === 0) return []
-  const extras = await describedSelect(
-    tx,
-    { id: tasks.id },
-    anyOf(tasks.id, ids),
-    taskId => anyOf(taskId, ids)
+  const [read] = await tx.execute<{ extras: ExtrasByTask }>(
+    // The ids are sent once, as one parameter: Drizzle builds `in (...)` id by
+    // id, which costs more than the query on a large list.
+    sql`with listed (id) as (select unnest(${sql.param(ids)}::uuid[]))
+      select ${extrasOf(taskId => sql`${taskId} in (select id from listed)`)} as extras`
   )
-  const byId = new Map(extras.map(row => [row.id, row]))
+  const by = read?.extras ?? NO_EXTRAS
   const pick = picker()
-  // A task deleted since its row was read shows nothing more.
-  return rows.map(row =>
-    described(row, byId.get(row.task.id) ?? NO_EXTRAS, pick)
-  )
+  return rows.map(row => described(row, extrasFor(row.task.id, by), pick))
 }
 
 type Picker = ReturnType<typeof picker>
@@ -231,24 +175,29 @@ function picker() {
   }
 }
 
-const NO_EXTRAS: Extras = {
-  assigneeIds: [],
-  labelIds: [],
-  commentCount: 0,
+const NO_EXTRAS: ExtrasByTask = {
+  assigneeIds: null,
+  labelIds: null,
+  commentCount: null,
   template: null,
-  blockers: []
+  blockers: null
 }
 
-/** Tasks read with `describedExtras`, which need no further statement. */
+/** Tasks read with their `extrasOf`, which need no further statement. */
 export function describeRead(
   board: typeof boards.$inferSelect,
-  rows: (DescribedTask & Extras)[],
+  rows: DescribedTask[],
+  extras: ExtrasByTask,
   members: Member[],
   boardLabels: TaskOnBoard['labels']
 ) {
   const pick = picker()
   return rows.map(task =>
-    described({ task, board, members, labels: boardLabels }, task, pick)
+    described(
+      { task, board, members, labels: boardLabels },
+      extrasFor(task.id, extras),
+      pick
+    )
   )
 }
 
