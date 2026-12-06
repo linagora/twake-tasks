@@ -108,3 +108,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#945](https://github.com/linagora/twake-tasks/issues/945), and the board size issue of the load test), to be confirmed by Khaled Ferjani
 - Why: every write and every live version read the whole board again, 2.7 MB on a board of 12,500 tasks, in each tab showing it: about 1,758 of the 4,035 board reads of the load test, and 28% of the Node thread in building and sending them.
 - Scope: `task_changes`, its triggers, `readBoard`, the new route; on the frontend, `readBoard` in `ui/queries/boards.ts` for every board query, `withChanges` in the domain, `BoardsApi.getBoardChanges`. The tasks sent on a whole read are unchanged; sending fewer of them is still open.
+
+## 2026-12-06, [Tech] The boards list counts its tasks from a partial index
+
+- Decision: the partial index `tasks_listed_counts` on `(board_id, org_id, completed_at, due_date)`, over the tasks the boards list counts (top level, not canceled, archived or deleted), lets `taskCountsOf` count from the index alone, the tenant policy's column included. The counts stay exact and computed on each call; counters kept on the board were not chosen, since the late count depends on the person's day and would stay a count anyway.
+- Decided by: agent (issue "GET /api/boards counts every task of every listed board", load test run 20261206-211442), to be confirmed by Khaled Ferjani
+- Why: the list is polled every 60 s per open tab, and each call fetched from the heap every task of every board the person can open: 2,415 counts and 49.7 s of database time in a 5-minute hold, the 3rd statement by total time. On the 12,500-task board, the plan goes from a sequential scan to an index-only scan with no heap fetch.
+- Scope: `tasks` indexes, `taskCountsOf`.

@@ -308,6 +308,13 @@ export const tasks = pgTable.withRLS(
     unique().on(table.tenant, table.id),
     unique().on(table.boardId, table.id),
     unique().on(table.boardId, table.number),
+    // The boards list counts the tasks of each board from this index alone,
+    // policy columns included, without reading the tasks.
+    index('tasks_listed_counts')
+      .on(table.boardId, table.organizationId, table.completedAt, table.dueDate)
+      .where(
+        sql`${table.parentId} is null and ${table.canceledAt} is null and ${table.archivedAt} is null and ${table.deletedAt} is null`
+      ),
     // However many replicas run the schedule, each run makes one task.
     uniqueIndex('tasks_one_per_scheduled_run').on(
       table.templateId,
