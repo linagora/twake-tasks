@@ -67,7 +67,6 @@ export {
   taskFollowers,
   taskHistory,
   taskLabels,
-  taskChanges,
   taskLinks,
   taskReminders,
   tasks,
