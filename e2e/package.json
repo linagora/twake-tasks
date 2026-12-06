@@ -1,6 +1,7 @@
 {
   "name": "@twake-tasks/e2e",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "stack:up": "./stack.sh up",
