@@ -3,7 +3,7 @@ import { IconButton, Tooltip, useAlert } from '@linagora/twake-mui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 
-import type { AgendaTask } from '@/application/boards'
+import { ApiError, type AgendaTask } from '@/application/boards'
 import { addDays, reschedule } from '@/application/reschedule'
 import { isEditable } from '@/domain/board'
 import { Icon, type IconProps } from '@/ds/Icon'
@@ -13,8 +13,6 @@ import { useI18n } from '@/ui/i18n/useI18n'
 import { useRefreshLists } from '@/ui/queries/agenda'
 import { useBoards } from '@/ui/queries/boards'
 import { keys } from '@/ui/queries/keys'
-
-class NoDoneSection extends Error {}
 
 type QuickAction = { kind: 'complete' } | { kind: 'due'; day: string }
 
@@ -30,14 +28,9 @@ function useQuickAction(task: AgendaTask) {
       if (action.kind === 'due') {
         return api.editTask(boardId, task.id, reschedule(task, action.day))
       }
-      if (task.category === null) {
-        return api.completeTask(boardId, task.id, 'completed')
-      }
-      // A task in a section is done once in a completed section: the board's first.
-      const board = await api.getBoard(boardId)
-      const done = board.sections.find(each => each.category === 'completed')
-      if (!done) throw new NoDoneSection()
-      return api.moveTask(boardId, task.id, { sectionId: done.id })
+      // The server moves a task in a section to its board's first completed
+      // section, without the board read the choice would need here.
+      return api.completeTask(boardId, task.id, 'completed')
     },
     onSuccess: (_result, action) => {
       if (action.kind !== 'complete' || task.blockers.length === 0) return
@@ -55,7 +48,7 @@ function useQuickAction(task: AgendaTask) {
     onError: error => {
       showAlert({
         message:
-          error instanceof NoDoneSection
+          error instanceof ApiError && error.code === 'no_done_section'
             ? t('agenda.noDoneSection', { board: task.boardName })
             : t('agenda.quickFailed'),
         severity: 'error'

@@ -69,6 +69,16 @@ describe('createTask', () => {
     })
   })
 
+  it('reads the board only when the draft leaves the section out', async () => {
+    const { inbox, design, api } = boards()
+
+    await createTask(api, inbox.id, draft({ title: 'Milk', sectionId: null }))
+    expect(api.getBoard).not.toHaveBeenCalled()
+    await createTask(api, design.id, draft())
+    expect(api.getBoard).toHaveBeenCalledTimes(1)
+    expect(inbox.tasks[0]?.sectionId).toBe(null)
+  })
+
   it('lands in the first open section, and outside sections without any', async () => {
     const { inbox, design, api } = boards()
 

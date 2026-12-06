@@ -1032,6 +1032,21 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         const task = findTask(boardId, taskId)
         const now = new Date().toISOString()
+        // As the server: a task in a section goes to the first completed one.
+        if (task.sectionId !== null) {
+          if (state !== 'completed') throw new ApiError(400, 'invalid_section')
+          const board = find(boardId)
+          const done = board.sections.find(
+            each => each.category === 'completed'
+          )
+          if (!done) throw new ApiError(409, 'no_done_section')
+          board.tasks = [
+            ...board.tasks.filter(candidate => candidate !== task),
+            task
+          ]
+          task.sectionId = done.id
+          board.version += 1
+        }
         task.completedAt = state === 'completed' ? now : null
         task.canceledAt = state === 'canceled' ? now : null
       })

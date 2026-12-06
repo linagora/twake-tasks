@@ -26,6 +26,7 @@ export type Refusal =
   | 'invalid_template'
   | 'invalid_link'
   | 'link_cycle'
+  | 'no_done_section'
 export type Result<T> = { ok: true; value: T } | { ok: false; error: Refusal }
 
 export async function under<K extends string, T>(

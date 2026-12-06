@@ -335,9 +335,12 @@ export function useNewTaskBoard(
     targets &&
     (targets.find(each => each.id === picked) ??
       defaultBoard(targets, inBoardId))
+  // As `useBoard`, whose live version keeps a board on screen fresh: the
+  // dialog reads the cached board instead of all its tasks again.
   const named = useQuery({
     queryKey: keys.board(chosen?.id ?? ''),
-    queryFn: chosen ? () => api.getBoard(chosen.id) : skipToken
+    queryFn: chosen ? () => api.getBoard(chosen.id) : skipToken,
+    staleTime: Infinity
   })
   return { targets, chosen, board: named.data, boardFailed: named.isError }
 }

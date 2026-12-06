@@ -459,6 +459,7 @@ describe('AgendaScreen', () => {
       design.tasks = [posterTask, flyerTask]
       const boardsApi = fakeBoardsApi([design])
       renderRoute('/mine', { boardsApi })
+      const boardReads = boardsApi.getBoard.mock.calls.length
 
       const poster = await rowOf('DES-1 Poster')
       expect(
@@ -468,11 +469,14 @@ describe('AgendaScreen', () => {
       await waitFor(() => {
         expect(screen.queryByText('Poster')).not.toBeInTheDocument()
       })
-      expect(boardsApi.moveTask).toHaveBeenCalledWith(
+      // The server picks the Done section: the board is not read for it.
+      expect(boardsApi.completeTask).toHaveBeenCalledWith(
         design.id,
         posterTask.id,
-        { sectionId: done?.id }
+        'completed'
       )
+      expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads)
+      expect(posterTask.sectionId).toBe(done?.id)
 
       fireEvent.click(
         (await rowOf('DES-2 Flyer')).getByRole('button', {
@@ -537,6 +541,7 @@ describe('AgendaScreen', () => {
         )
       ).toBeVisible()
       expect(boardsApi.moveTask).not.toHaveBeenCalled()
+      expect(design.tasks[0]?.completedAt).toBeNull()
     })
 
     it('offers none on a board I only view', async () => {
