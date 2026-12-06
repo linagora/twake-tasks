@@ -25,6 +25,7 @@ import {
   notificationsResponse,
   peopleResponse,
   progressResponse,
+  boardChangesResponse,
   projectsResponse,
   remindersResponse,
   searchResponse,
@@ -296,6 +297,10 @@ describe('the API contract', () => {
     contracted(
       progressResponse,
       await api.as(alice).get(`${board}/progress?zone=Europe/Paris`)
+    )
+    contracted(
+      boardChangesResponse,
+      await api.as(alice).get(`${board}/changes?since=0`)
     )
     expect(
       contracted(historyResponse, await api.as(alice).get(`${at}/history`))

@@ -64,7 +64,7 @@ const BOARD = {
   invited: ['bob@example.com'],
   labels: [{ id: 'l1', name: 'Brand', color: null }],
   sections: [{ id: 's1', name: 'To do', category: 'unstarted' }],
-  tasks: [TASK]
+  tasks: [{ ...TASK, position: 'a0' }]
 }
 
 describe('httpBoardsApi', () => {
@@ -306,14 +306,25 @@ describe('httpBoardsApi', () => {
     expect(report).not.toHaveBeenCalled()
   })
 
+  it('reads what changed on a board since a version', async () => {
+    const changes = { ...BOARD, version: 5, removed: ['t9'] }
+    const send = backend(200, changes)
+
+    const read = await httpBoardsApi(BASE, send).getBoardChanges('b1', 3)
+
+    expect(read).toEqual(changes)
+    const [request] = send.mock.calls[0] ?? []
+    expect(request?.url).toBe(`${BASE}/api/boards/b1/changes?since=3`)
+  })
+
   it('reports where a board drifts from the contract, once, and still shows it', async () => {
     const report = vi.fn()
     const drifted = {
       ...BOARD,
       role: 'owner',
       tasks: [
-        { ...TASK, title: 42 },
-        { ...TASK, id: 't2', title: 43 }
+        { ...TASK, position: 'a0', title: 42 },
+        { ...TASK, id: 't2', position: 'a1', title: 43 }
       ]
     }
     const send = backend(200, drifted)

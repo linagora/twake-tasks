@@ -186,17 +186,21 @@ const NO_EXTRAS: ExtrasByTask = {
 /** Tasks read with their `extrasOf`, which need no further statement. */
 export function describeRead(
   board: typeof boards.$inferSelect,
-  rows: DescribedTask[],
+  rows: (DescribedTask & { position: string })[],
   extras: ExtrasByTask,
   members: Member[],
   boardLabels: TaskOnBoard['labels']
 ) {
   const pick = picker()
+  // Its order on the board, by which a reader places a task it reads again.
   return rows.map(task =>
-    described(
-      { task, board, members, labels: boardLabels },
-      extrasFor(task.id, extras),
-      pick
+    Object.assign(
+      described(
+        { task, board, members, labels: boardLabels },
+        extrasFor(task.id, extras),
+        pick
+      ),
+      { position: task.position }
     )
   )
 }

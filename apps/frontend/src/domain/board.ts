@@ -92,6 +92,8 @@ export interface Task {
   commentCount: number
   /** The open tasks blocking it, null for one the person cannot open. */
   blockers: ({ key: string; title: string } | null)[]
+  /** Its place in its board's order, as the board's read gives it. */
+  position?: string
 }
 
 /**
@@ -312,6 +314,73 @@ export interface Board {
   labels: Label[]
   sections: Section[]
   tasks: Task[]
+}
+
+/**
+ * A board's own fields, its tasks changed since a version, and the ids of the
+ * tasks changed since that it no longer shows.
+ */
+export type BoardChanges = Board & { removed: string[] }
+
+const byPlace = (a: Task, b: Task): number =>
+  a.position === b.position
+    ? a.id < b.id
+      ? -1
+      : 1
+    : (a.position ?? '') < (b.position ?? '')
+      ? -1
+      : 1
+
+const sameIds = <T>(a: T[], b: T[], id: (item: T) => string): boolean =>
+  a.length === b.length && a.map(id).sort().join() === b.map(id).sort().join()
+
+/**
+ * The board read again from what changed since its version: its own fields
+ * from `changes`, the changed tasks in their place, the removed ones dropped.
+ * Undefined when only a whole read can tell: the keys of its tasks change
+ * with its prefix, a member or label that comes back shows again on tasks
+ * unchanged, and a task without its place cannot be placed.
+ */
+export function withChanges(
+  board: Board,
+  changes: BoardChanges
+): Board | undefined {
+  const { removed, ...fields } = changes
+  if (
+    fields.keyPrefix !== board.keyPrefix ||
+    !sameIds(fields.members, board.members, member => member.userId) ||
+    !sameIds(fields.labels, board.labels, label => label.id) ||
+    board.tasks.some(task => task.position === undefined) ||
+    fields.tasks.some(task => task.position === undefined)
+  ) {
+    return undefined
+  }
+  const changed = new Set([...removed, ...fields.tasks.map(task => task.id)])
+  // A renamed member or label shows renamed on the tasks unchanged too.
+  const people = new Map(fields.members.map(member => [member.userId, member]))
+  const named = new Map(fields.labels.map(label => [label.id, label]))
+  const renamed =
+    JSON.stringify(fields.members) !== JSON.stringify(board.members) ||
+    JSON.stringify(fields.labels) !== JSON.stringify(board.labels)
+  // Nothing changed: the same tasks, which the views need not render again.
+  if (changed.size === 0 && !renamed) return { ...fields, tasks: board.tasks }
+  const kept = board.tasks
+    .filter(task => !changed.has(task.id))
+    .map(task =>
+      renamed
+        ? {
+            ...task,
+            assignees: task.assignees.map(
+              person => people.get(person.userId) ?? person
+            ),
+            labels: task.labels.map(label => named.get(label.id) ?? label)
+          }
+        : task
+    )
+  return {
+    ...fields,
+    tasks: changed.size === 0 ? kept : [...kept, ...fields.tasks].sort(byPlace)
+  }
 }
 
 /**

@@ -3,6 +3,8 @@ import {
   backgroundImageParams,
   boardParams,
   boardRename,
+  boardChangesQuery,
+  boardChangesResponse,
   boardResponse,
   boardsQuery,
   boardsResponse,
@@ -164,6 +166,24 @@ export function registerBoards(
         const board = await store.getBoard(identity, params.boardId)
         return board
           ? { ok: true, value: board }
+          : { ok: false, error: 'not_found' }
+      }
+    }),
+    defineRoute({
+      method: 'GET',
+      url: '/boards/:boardId/changes',
+      access: viewer,
+      params: boardParams,
+      query: boardChangesQuery,
+      response: boardChangesResponse,
+      handler: async ({ identity, params, query }) => {
+        const changes = await store.getBoardChanges(
+          identity,
+          params.boardId,
+          query.since
+        )
+        return changes
+          ? { ok: true, value: changes }
           : { ok: false, error: 'not_found' }
       }
     }),

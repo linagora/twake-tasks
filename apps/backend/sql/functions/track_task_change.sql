@@ -1,0 +1,23 @@
+CREATE OR REPLACE FUNCTION public.track_task_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    PERFORM record_board_change(OLD.board_id, OLD.id, OLD.org_id);
+    RETURN NULL;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.board_id <> NEW.board_id THEN
+    PERFORM record_board_change(OLD.board_id, OLD.id, OLD.org_id);
+  END IF;
+  PERFORM record_board_change(NEW.board_id, NEW.id, NEW.org_id);
+  -- The tasks it blocks show its key and title while it is open.
+  IF TG_OP = 'UPDATE' AND (OLD.title, OLD.number, OLD.board_id, OLD.completed_at, OLD.canceled_at, OLD.archived_at, OLD.deleted_at)
+      IS DISTINCT FROM (NEW.title, NEW.number, NEW.board_id, NEW.completed_at, NEW.canceled_at, NEW.archived_at, NEW.deleted_at) THEN
+    PERFORM record_board_change(blocked.board_id, blocked.id, blocked.org_id)
+    FROM task_links link JOIN tasks blocked ON blocked.id = link.blocked_task_id
+    WHERE link.blocking_task_id = NEW.id;
+  END IF;
+  RETURN NULL;
+END
+$function$;

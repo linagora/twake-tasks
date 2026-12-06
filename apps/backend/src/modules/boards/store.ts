@@ -323,6 +323,13 @@ export function createBoardStore(db: Db) {
         readBoard(tx, boardId, identity.userId)
       )
       return read && describeBoard(read)
+    },
+
+    async getBoardChanges(identity: Identity, boardId: string, since: number) {
+      const read = await inTenant(db, identity, tx =>
+        readBoard(tx, boardId, identity.userId, since)
+      )
+      return read && describeChanges(read)
     }
   }
 }
@@ -501,7 +508,19 @@ type Layout = (typeof boards.$inferSelect)['layout']
 // Two statements, the board then its tasks: each statement is a round trip,
 // and a board is opened more than any other page. The role is the one
 // `standingOn` reads.
-async function readBoard(tx: Tx, boardId: string, userId: string) {
+// With `since`, the tasks changed after that version of the board instead of
+// all of them, and the ids of those changed, shown or not.
+async function readBoard(
+  tx: Tx,
+  boardId: string,
+  userId: string,
+  since?: number
+) {
+  const changedIds =
+    since === undefined
+      ? undefined
+      : sql`select c.task_id from task_changes c
+          where c.board_id = ${boardId} and c.version > ${since}`
   const [found] = await tx
     .select({
       board: boards,
@@ -531,7 +550,16 @@ async function readBoard(tx: Tx, boardId: string, userId: string) {
         where l.project_id = ${boards.projectId}), '[]')`,
       picked: sql<Layout | null>`(select bl.layout from board_layouts bl
         where bl.board_id = ${boards.id} and bl.user_id = ${userId})`,
-      extras: extrasOf(shownOnBoard(boardId))
+      extras: extrasOf(
+        changedIds === undefined
+          ? shownOnBoard(boardId)
+          : taskId => sql`${taskId} in (${changedIds})`
+      ),
+      changed: sql<string[] | null>`${
+        changedIds === undefined
+          ? sql`null`
+          : sql`coalesce((select json_agg(x.task_id) from (${changedIds}) x), '[]')`
+      }`
     })
     .from(boards)
     .innerJoin(
@@ -542,10 +570,18 @@ async function readBoard(tx: Tx, boardId: string, userId: string) {
     .where(eq(boards.id, boardId))
   if (!found) return null
   const rows = await tx
-    .select(describedColumns)
+    .select({ ...describedColumns, position: tasks.position })
     .from(tasks)
-    .where(and(eq(tasks.boardId, boardId), shown))
-    .orderBy(asc(tasks.position))
+    .where(
+      and(
+        eq(tasks.boardId, boardId),
+        shown,
+        changedIds && sql`${tasks.id} in (${changedIds})`
+      )
+    )
+    // Positions are unique within a section or a parent only: the id settles
+    // the order, which a reader then sorts the same.
+    .orderBy(asc(tasks.position), asc(tasks.id))
   return { found, rows }
 }
 
@@ -576,5 +612,18 @@ function describeBoard({
     labels: found.labels,
     sections: found.sections,
     tasks: describeRead(board, rows, found.extras, members, found.labels)
+  }
+}
+
+// The board's own fields as `describeBoard`, its tasks changed since the
+// version asked, and the ids of the changed tasks it no longer shows.
+function describeChanges(
+  read: NonNullable<Awaited<ReturnType<typeof readBoard>>>
+) {
+  const board = describeBoard(read)
+  const shownIds = new Set(read.rows.map(row => row.id))
+  return {
+    ...board,
+    removed: (read.found.changed ?? []).filter(id => !shownIds.has(id))
   }
 }

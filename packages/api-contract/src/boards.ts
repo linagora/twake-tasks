@@ -83,6 +83,9 @@ const cover = {
   backgroundColor: z.string().nullable()
 }
 
+/** A task as its board shows it, with its place in the board's order. */
+export const boardTask = taskResponse.extend({ position: z.string() })
+
 export const boardResponse = z.object({
   id: z.string(),
   name: z.string(),
@@ -100,7 +103,20 @@ export const boardResponse = z.object({
   invited: z.array(z.string()),
   labels: z.array(label),
   sections: z.array(section),
-  tasks: z.array(taskResponse)
+  tasks: z.array(boardTask)
+})
+
+export const boardChangesQuery = z.object({
+  since: z.coerce.number().int().min(0)
+})
+
+/**
+ * The board's own fields, as `boardResponse`, its tasks changed after the
+ * version `since`, and the ids of the tasks changed since that it no longer
+ * shows: archived, deleted, or moved to another board.
+ */
+export const boardChangesResponse = boardResponse.extend({
+  removed: z.array(z.string())
 })
 
 // Eight weeks, wherever the reader's week starts: today and the 55 days before.

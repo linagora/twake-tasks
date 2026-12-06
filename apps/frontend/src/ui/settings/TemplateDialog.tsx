@@ -10,7 +10,7 @@ import {
   TextField,
   Typography
 } from '@linagora/twake-mui'
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
 import { ApiError } from '@/application/boards'
@@ -31,7 +31,7 @@ import { MAX_DESCRIPTION } from '@/ui/boards/TaskPanel'
 import { useRichTextLabels } from '@/ui/boards/useRichTextLabels'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useI18n } from '@/ui/i18n/useI18n'
-import { useBoards } from '@/ui/queries/boards'
+import { readBoard, useBoards } from '@/ui/queries/boards'
 import { keys } from '@/ui/queries/keys'
 import { useSaveTemplate } from '@/ui/queries/templates'
 import { ScheduleFields } from '@/ui/settings/ScheduleFields'
@@ -46,13 +46,14 @@ const toggled = (ids: string[], id: string): string[] =>
 // share them.
 function useProjectBoard(projectId: string) {
   const api = useBoardsApi()
+  const queryClient = useQueryClient()
   const boards = useBoards().data?.filter(
     board => board.project.id === projectId
   )
   const boardId = (boards?.find(board => !board.archived) ?? boards?.[0])?.id
   return useQuery({
     queryKey: keys.board(boardId ?? ''),
-    queryFn: boardId ? () => api.getBoard(boardId) : skipToken
+    queryFn: boardId ? readBoard(api, queryClient, boardId) : skipToken
   }).data
 }
 

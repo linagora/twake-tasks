@@ -48,6 +48,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `GET /api/boards/:boardId`
 - `GET /api/boards/:boardId/archived`
 - `GET /api/boards/:boardId/background/:imageId`
+- `GET /api/boards/:boardId/changes`
 - `GET /api/boards/:boardId/events`
 - `GET /api/boards/:boardId/export`
 - `DELETE /api/boards/:boardId/favorite`

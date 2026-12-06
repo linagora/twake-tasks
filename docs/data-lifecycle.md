@@ -47,6 +47,7 @@ A test fails when a table is missing from this page, and the backend test suite 
 - `comments`: cascade with the task. Kept after their author's account is deleted, with the author's name as it was.
 - `comment_reactions`: cascade with the comment, or deleted by hand. Removed with the person.
 - `comment_edits`: the earlier bodies of an edited comment. Cascade with the comment, and kept as long as it is.
+- `task_changes`: the board version at which each task of a board last changed, kept by triggers so that a reader asks only for what changed since its version. Cascade with the board. One row per task and board, kept after the task leaves the board or is purged, so that readers drop it.
 - `task_history`: cascade with the task. Kept as long as the task, with the actor's name as it was.
 - `notifications`: cascade with the task. Removed when the person loses access to the task, or with the person. Retention: 180 days after it is read (`RETENTION_READ_NOTIFICATIONS_DAYS`), or once the person has 50 newer read ones, since the list shows the newest 50. Deleted by the daily `retention` job.
 - `notification_email_budgets`: one row per person who got a notification email. Kept, even after the person is deleted.
