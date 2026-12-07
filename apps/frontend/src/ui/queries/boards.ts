@@ -4,6 +4,7 @@ import {
   useQueries,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query'
@@ -27,7 +28,8 @@ import {
   type Board,
   type BoardSummary,
   type Layout,
-  type Task
+  type Task,
+  withChanges
 } from '@/domain/board'
 import { useBoardsApi } from '@/ui/boards/BoardsApiProvider'
 import { localZone } from '@/ui/boards/dueLabel'
@@ -40,6 +42,31 @@ export const LIST_STALE_MS = 30_000
 
 const taskEditKey = (boardId: string) => ['taskEdit', boardId] as const
 
+/**
+ * Reads a board whole the first time, then only what changed on it since the
+ * version it has: after a write or a live version, a few tasks instead of all
+ * of them. Every query of a board runs it, since a query runs the function of
+ * the observer that rendered last.
+ */
+export function readBoard(
+  api: BoardsApi,
+  queryClient: QueryClient,
+  boardId: string
+): () => Promise<Board> {
+  const queryKey = keys.board(boardId)
+  return async () => {
+    const shown = queryClient.getQueryData<Board>(queryKey)
+    if (shown) {
+      const changes = await api.getBoardChanges(boardId, shown.version)
+      // Edits applied to the cache meanwhile stay, unless they changed.
+      const now = queryClient.getQueryData<Board>(queryKey) ?? shown
+      const read = withChanges(now, changes)
+      if (read) return read
+    }
+    return api.getBoard(boardId)
+  }
+}
+
 // Disabled rather than given `skipToken`: the query runs the function of the
 // observer that rendered last, so a `skipToken` there fails the next reload.
 function useCachedBoardOf<T>(
@@ -47,9 +74,10 @@ function useCachedBoardOf<T>(
   select: (board: Board) => T
 ): T | undefined {
   const api = useBoardsApi()
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: keys.board(boardId),
-    queryFn: () => api.getBoard(boardId),
+    queryFn: readBoard(api, queryClient, boardId),
     enabled: false,
     select
   }).data
@@ -65,10 +93,11 @@ export function useCachedBoard(boardId: string): Board | undefined {
 /** The tasks of these boards as last fetched, without fetching them. */
 export function useCachedTasks(boardIds: string[]): Task[] {
   const api = useBoardsApi()
+  const queryClient = useQueryClient()
   return useQueries({
     queries: boardIds.map(boardId => ({
       queryKey: keys.board(boardId),
-      queryFn: () => api.getBoard(boardId),
+      queryFn: readBoard(api, queryClient, boardId),
       enabled: false
     })),
     combine: results => results.flatMap(result => result.data?.tasks ?? [])
@@ -240,7 +269,7 @@ export function useBoard(boardId: string): UseQueryResult<Board> {
   }, [api, boardId, queryClient])
   return useQuery({
     queryKey: keys.board(boardId),
-    queryFn: () => api.getBoard(boardId),
+    queryFn: readBoard(api, queryClient, boardId),
     staleTime: Infinity
   })
 }

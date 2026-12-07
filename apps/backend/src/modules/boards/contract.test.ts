@@ -25,6 +25,7 @@ import {
   notificationsResponse,
   peopleResponse,
   progressResponse,
+  boardChangesResponse,
   projectsResponse,
   remindersResponse,
   searchResponse,
@@ -39,6 +40,7 @@ import {
   templatesResponse,
   transferPreviewResponse,
   transferResponse,
+  unreadCountResponse,
   unreadResponse
 } from '@twake-tasks/api-contract'
 import type { LightMyRequestResponse } from 'fastify'
@@ -297,6 +299,10 @@ describe('the API contract', () => {
       progressResponse,
       await api.as(alice).get(`${board}/progress?zone=Europe/Paris`)
     )
+    contracted(
+      boardChangesResponse,
+      await api.as(alice).get(`${board}/changes?since=0`)
+    )
     expect(
       contracted(historyResponse, await api.as(alice).get(`${at}/history`))
         .entries.length
@@ -317,6 +323,12 @@ describe('the API contract', () => {
       contracted(unreadResponse, await api.as(bob).get('/notifications/unread'))
         .projects
     ).toHaveLength(1)
+    expect(
+      contracted(
+        unreadCountResponse,
+        await api.as(bob).get('/notifications/unread-count')
+      )
+    ).toEqual({ count: 2 })
 
     // Edit after the notification check: its excerpt shows the current body.
     await api

@@ -1,3 +1,4 @@
+import { sql as dsql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
@@ -7,7 +8,7 @@ import { inSection, taskPositionIn } from '../boards/index.ts'
 
 interface Board {
   id: string
-  sections: { id: string; name: string }[]
+  sections: { id: string; name: string; category: string }[]
   tasks: {
     id: string
     key: string
@@ -145,8 +146,16 @@ describe('tasks', () => {
     const tasks = await tasksOf(alice, board.id)
     expect(titlesIn(tasks, todo.id)).toEqual(['Colors', 'Fonts'])
     expect(titlesIn(tasks, done.id)).toEqual(['Logo'])
-    expect(tasks.find(task => task.title === 'Logo')?.completedAt).toEqual(
-      expect.any(String)
+    const completed = tasks.find(task => task.title === 'Logo')
+    const stored = await db.transaction(async tx => {
+      await asTenant(tx, alice)
+      const [row] = await tx.execute<{ at: Date }>(
+        dsql`select completed_at as at from tasks where id = ${completed?.id ?? ''}`
+      )
+      return row?.at
+    })
+    expect(completed?.completedAt).toBe(
+      stored && new Date(stored).toISOString()
     )
   })
 
@@ -161,6 +170,60 @@ describe('tasks', () => {
 
     const [task] = await tasksOf(alice, board.id)
     expect(task).toMatchObject({ sectionId: todo.id, completedAt: null })
+  })
+
+  it('completes a task in a section by moving it to the board’s first completed section', async () => {
+    const alice = aUser()
+    const { board, todo, doing, done } = await aBoard(alice)
+    const shipped = (
+      await api.as(alice).post(`/boards/${board.id}/sections`, {
+        name: 'Shipped',
+        category: 'completed',
+        afterId: todo.id
+      })
+    ).json<{ id: string }>().id
+    const logo = await aTask(alice, board.id, doing.id, 'Logo')
+    const at = `/boards/${board.id}/tasks/${logo}`
+
+    const canceled = await api.as(alice).post(`${at}/complete`, {
+      state: 'canceled'
+    })
+    const completed = await api.as(alice).post(`${at}/complete`, {
+      state: 'completed'
+    })
+
+    expect(canceled.json()).toEqual({ error: 'invalid_section' })
+    expect(completed.statusCode).toBe(204)
+    const [task] = await tasksOf(alice, board.id)
+    expect(task).toMatchObject({ sectionId: shipped })
+    expect(task?.completedAt).not.toBeNull()
+    expect(done.id).not.toBe(shipped)
+  })
+
+  it('refuses to complete a task in a section on a board without a completed section', async () => {
+    const alice = aUser()
+    const { board, doing } = await aBoard(alice)
+    for (const section of (await boardOf(alice, board.id)).sections) {
+      if (section.category === 'completed') {
+        await api
+          .as(alice)
+          .patch(`/boards/${board.id}/sections/${section.id}`, {
+            category: 'started'
+          })
+      }
+    }
+    const logo = await aTask(alice, board.id, doing.id, 'Logo')
+    const before = await boardOf(alice, board.id)
+
+    const response = await api
+      .as(alice)
+      .post(`/boards/${board.id}/tasks/${logo}/complete`, {
+        state: 'completed'
+      })
+
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toEqual({ error: 'no_done_section' })
+    expect(await boardOf(alice, board.id)).toEqual(before)
   })
 
   it('refuses neighbours that are not next to each other', async () => {

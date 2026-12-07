@@ -55,6 +55,22 @@ describe('NewTaskDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('reads the board shown from the cache instead of again', async () => {
+    const design = aBoard({ name: 'Product Design', keyPrefix: 'DES' })
+    const boardsApi = fakeBoardsApi([design])
+    renderRoute(`/boards/${design.id}`, { boardsApi })
+    const button = await screen.findByRole('button', { name: 'Create task' })
+    await waitFor(() => {
+      expect(boardsApi.getBoard).toHaveBeenCalledWith(design.id)
+    })
+    const reads = boardsApi.getBoard.mock.calls.length
+
+    fireEvent.click(button)
+    await screen.findByRole('dialog', { name: 'Create a task' })
+
+    expect(boardsApi.getBoard).toHaveBeenCalledTimes(reads)
+  })
+
   it('says the task was created, with a link to it in its board', async () => {
     const { dialog, title, create } = await openNewTask()
     fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))

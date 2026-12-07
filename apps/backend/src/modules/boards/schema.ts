@@ -308,6 +308,13 @@ export const tasks = pgTable.withRLS(
     unique().on(table.tenant, table.id),
     unique().on(table.boardId, table.id),
     unique().on(table.boardId, table.number),
+    // The boards list counts the tasks of each board from this index alone,
+    // policy columns included, without reading the tasks.
+    index('tasks_listed_counts')
+      .on(table.boardId, table.organizationId, table.completedAt, table.dueDate)
+      .where(
+        sql`${table.parentId} is null and ${table.canceledAt} is null and ${table.archivedAt} is null and ${table.deletedAt} is null`
+      ),
     // However many replicas run the schedule, each run makes one task.
     uniqueIndex('tasks_one_per_scheduled_run').on(
       table.templateId,
@@ -869,5 +876,30 @@ export const taskLinks = pgTable.withRLS(
       sql`${visibleTask(table.blockingTaskId)} or ${visibleTask(table.blockedTaskId)}`,
       sql`${visibleTask(table.blockingTaskId)} and ${visibleTask(table.blockedTaskId)}`
     )
+  ]
+)
+
+// The last version of each board at which one of its tasks changed in what the
+// board shows, kept by triggers, so that a reader who has the board at a
+// version reads only the tasks changed since. A task that left the board, or
+// was purged, keeps its row: it tells the reader to drop it.
+export const taskChanges = pgTable.withRLS(
+  'task_changes',
+  {
+    boardId: uuid('board_id')
+      .notNull()
+      .references(() => boards.id, { onDelete: 'cascade' }),
+    taskId: uuid('task_id').notNull(),
+    organizationId: organizationId(),
+    version: bigint({ mode: 'number' }).notNull(),
+    // The transaction that made the change, whose board version may come after.
+    tx: text().notNull(),
+    tenant: tenant()
+  },
+  table => [
+    primaryKey({ columns: [table.boardId, table.taskId] }),
+    index().on(table.boardId, table.version),
+    index().on(table.boardId, table.tx),
+    tenantPolicy(table.organizationId, visibleBoard(table.boardId))
   ]
 )

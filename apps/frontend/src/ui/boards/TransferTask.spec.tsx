@@ -1,7 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import {
+  aBoard,
+  aTask,
+  fakeBoardsApi,
+  boardReadsOf
+} from '@/testing/fakeBoardsApi'
 import { renderRoute } from '@/testing/renderWithProviders'
 
 describe('moving a task to another board', () => {
@@ -357,18 +362,18 @@ describe('moving a task to another board', () => {
     })
     const form = await openForm(boardsApi, design.id, 'Logo')
     await chooseBoard(form, ops.id)
-    const loads = boardsApi.getBoard.mock.calls.length
+    const loads = boardReadsOf(boardsApi)
 
     fireEvent.click(form.getByRole('button', { name: 'Move' }))
     await screen.findByRole('alert')
-    expect(boardsApi.getBoard.mock.calls.length).toBe(loads)
+    expect(boardReadsOf(boardsApi)).toBe(loads)
     fireEvent.keyDown(
       screen.getByRole('dialog', { name: 'Move to another board' }),
       { key: 'Escape' }
     )
 
     await waitFor(() => {
-      expect(boardsApi.getBoard.mock.calls.length).toBeGreaterThan(loads)
+      expect(boardReadsOf(boardsApi)).toBeGreaterThan(loads)
     })
   })
 
@@ -470,7 +475,7 @@ describe('moving a task to another board', () => {
     )
     const form = await openForm(boardsApi, design.id, 'Logo')
     await chooseBoard(form, ops.id)
-    const loads = boardsApi.getBoard.mock.calls.length
+    const loads = boardReadsOf(boardsApi)
     fireEvent.click(form.getByRole('button', { name: 'Move' }))
     await waitFor(() => {
       expect(boardsApi.transferTask).toHaveBeenCalled()
@@ -487,7 +492,7 @@ describe('moving a task to another board', () => {
     finish()
 
     await waitFor(() => {
-      expect(boardsApi.getBoard.mock.calls.length).toBeGreaterThan(loads)
+      expect(boardReadsOf(boardsApi)).toBeGreaterThan(loads)
     })
   })
 
@@ -537,13 +542,13 @@ describe('moving a task to another board', () => {
         screen.queryByRole('dialog', { name: 'Move to another board' })
       ).toBeNull()
     })
-    const loads = boardsApi.getBoard.mock.calls.length
+    const loads = boardReadsOf(boardsApi)
     fail()
 
     await waitFor(() => {
-      expect(boardsApi.getBoard.mock.calls.length).toBe(loads + 1)
+      expect(boardReadsOf(boardsApi)).toBe(loads + 1)
     })
     await new Promise(resolve => setTimeout(resolve, 100))
-    expect(boardsApi.getBoard.mock.calls.length).toBe(loads + 1)
+    expect(boardReadsOf(boardsApi)).toBe(loads + 1)
   })
 })

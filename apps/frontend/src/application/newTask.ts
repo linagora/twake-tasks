@@ -24,8 +24,11 @@ export interface NewTaskDraft {
   recurrence: Recurrence | null
   reminders: NewReminder[]
   priority: Priority | null
-  /** Left out, the task lands in the board's default section. */
-  sectionId?: string
+  /**
+   * Null for none. Left out, the task lands in the board's default section,
+   * which costs a read of the board.
+   */
+  sectionId?: string | null
   /** The template the draft was filled from, which the task links to. */
   templateId?: string
 }
@@ -82,9 +85,9 @@ export async function createTask(
     (await api.createTask(boardId, {
       title: draft.title.trim(),
       sectionId:
-        draft.sectionId ??
-        defaultSection((await api.getBoard(boardId)).sections)?.id ??
-        null,
+        draft.sectionId === undefined
+          ? (defaultSection((await api.getBoard(boardId)).sections)?.id ?? null)
+          : draft.sectionId,
       ...(draft.templateId && { templateId: draft.templateId })
     }))
   try {

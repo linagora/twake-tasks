@@ -400,7 +400,8 @@ export function NewTaskDialog({
           reminders,
           title,
           description,
-          ...(section && { sectionId: section.id }),
+          // The board shown already says its sections: none to read again.
+          ...(board && { sectionId: section?.id ?? null }),
           ...(template && { templateId: template.id })
         },
         started

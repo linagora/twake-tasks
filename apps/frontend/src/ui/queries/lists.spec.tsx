@@ -72,7 +72,7 @@ describe('the lists', () => {
     expect(api.listBoards).toHaveBeenCalledTimes(1)
     expect(api.agenda).toHaveBeenCalledTimes(1)
     expect(api.listFilters).toHaveBeenCalledTimes(1)
-    expect(api.listNotifications).toHaveBeenCalledTimes(1)
+    expect(api.unreadCount).toHaveBeenCalledTimes(1)
   })
 
   it('read the boards and the agenda again where they show next after a write', async () => {

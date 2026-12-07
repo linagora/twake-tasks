@@ -332,6 +332,13 @@ export function httpBoardsApi(
       ).boards,
     getBoard: boardId =>
       parsed('board', wire.boardResponse, 'GET', route`/boards/${boardId}`),
+    getBoardChanges: (boardId, since) =>
+      parsed(
+        'board changes',
+        wire.boardChangesResponse,
+        'GET',
+        `${route`/boards/${boardId}/changes`}?${new URLSearchParams({ since: String(since) } satisfies Body<'boardChangesQuery'>).toString()}`
+      ),
     watchBoard: (boardId, onVersion) =>
       watch(route`/boards/${boardId}/events`, onVersion),
     createBoard: board =>
@@ -709,6 +716,15 @@ export function httpBoardsApi(
           '/notifications'
         )
       ).notifications,
+    unreadCount: async () =>
+      (
+        await parsed(
+          'unread notifications count',
+          wire.unreadCountResponse,
+          'GET',
+          '/notifications/unread-count'
+        )
+      ).count,
     unreadByProject: async () =>
       (
         await parsed(

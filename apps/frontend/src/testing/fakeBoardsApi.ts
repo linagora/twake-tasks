@@ -169,6 +169,11 @@ function sectionOf(board: Board, sectionId: string) {
   return section
 }
 
+/** The reads of its boards: whole first, then of their changes. */
+export const boardReadsOf = (boardsApi: ReturnType<typeof fakeBoardsApi>) =>
+  boardsApi.getBoard.mock.calls.length +
+  boardsApi.getBoardChanges.mock.calls.length
+
 export function fakeBoardsApi(boards: Board[] = []) {
   const store = new Map(boards.map(board => [board.id, board]))
   const find = (boardId: string) => {
@@ -256,6 +261,19 @@ export function fakeBoardsApi(boards: Board[] = []) {
   }
   let calendarFeed: CalendarFeed | null = null
   let calendarLinks = 0
+  // The ids each board's reads served, so that a read of its changes can say
+  // which tasks are gone since.
+  const seen = new Map<string, Set<string>>()
+  // As the server: each task with its place in the board's order.
+  const placed = (boardId: string): Board => {
+    const board = structuredClone(find(boardId))
+    board.tasks = board.tasks.map((task, index) => ({
+      ...task,
+      position: `a${index.toString(36).padStart(6, '0')}`
+    }))
+    seen.set(boardId, new Set(board.tasks.map(task => task.id)))
+    return board
+  }
   const findTask = (boardId: string, taskId: string) => {
     const task = find(boardId).tasks.find(candidate => candidate.id === taskId)
     if (!task) throw new ApiError(404, 'not_found')
@@ -865,7 +883,20 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve(new Blob(['picture'], { type: 'image/jpeg' }))
     ),
     getBoard: vi.fn((boardId: string) =>
-      Promise.resolve().then(() => structuredClone(find(boardId)))
+      Promise.resolve().then(() => placed(boardId))
+    ),
+    // Every task as changed, and the ones served before and gone as removed.
+    getBoardChanges: vi.fn<BoardsApi['getBoardChanges']>(boardId =>
+      Promise.resolve().then(() => {
+        const served = new Set(seen.get(boardId))
+        const board = placed(boardId)
+        return {
+          ...board,
+          removed: [...served].filter(
+            id => !board.tasks.some(task => task.id === id)
+          )
+        }
+      })
     ),
     watchBoard: vi.fn<BoardsApi['watchBoard']>((boardId, onVersion) => {
       const listeners = watchers.get(boardId) ?? new Set()
@@ -1032,6 +1063,21 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         const task = findTask(boardId, taskId)
         const now = new Date().toISOString()
+        // As the server: a task in a section goes to the first completed one.
+        if (task.sectionId !== null) {
+          if (state !== 'completed') throw new ApiError(400, 'invalid_section')
+          const board = find(boardId)
+          const done = board.sections.find(
+            each => each.category === 'completed'
+          )
+          if (!done) throw new ApiError(409, 'no_done_section')
+          board.tasks = [
+            ...board.tasks.filter(candidate => candidate !== task),
+            task
+          ]
+          task.sectionId = done.id
+          board.version += 1
+        }
         task.completedAt = state === 'completed' ? now : null
         task.canceledAt = state === 'canceled' ? now : null
       })
@@ -1180,6 +1226,12 @@ export function fakeBoardsApi(boards: Board[] = []) {
     ),
     listNotifications: vi.fn<BoardsApi['listNotifications']>(() =>
       Promise.resolve(structuredClone(notifications))
+    ),
+    unreadCount: vi.fn<BoardsApi['unreadCount']>(() =>
+      Promise.resolve(
+        notifications.filter(notification => notification.readAt === null)
+          .length
+      )
     ),
     unreadByProject: vi.fn<BoardsApi['unreadByProject']>(() =>
       Promise.resolve().then(() => {

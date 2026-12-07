@@ -2,7 +2,12 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/application/boards'
-import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import {
+  aBoard,
+  aTask,
+  boardReadsOf,
+  fakeBoardsApi
+} from '@/testing/fakeBoardsApi'
 import { renderRoute } from '@/testing/renderWithProviders'
 import { typeRichText } from '@/testing/richText'
 
@@ -30,7 +35,7 @@ async function openLogo() {
   return {
     board,
     boardsApi,
-    boardReads: boardsApi.getBoard.mock.calls.length,
+    boardReads: boardReadsOf(boardsApi),
     commentReads: boardsApi.listComments.mock.calls.length,
     send
   }
@@ -151,32 +156,32 @@ describe('a board open in two places', () => {
     })
     await settle()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads + 1)
+    expect(boardReadsOf(boardsApi)).toBe(boardReads + 1)
     expect(boardsApi.listComments).toHaveBeenCalledTimes(commentReads + 1)
   })
 
   it('does not read the board again for the version it is already reading', async () => {
     const { boardsApi, boardReads, commentReads, send } = await openLogo()
-    const read = boardsApi.getBoard.getMockImplementation()
-    boardsApi.getBoard.mockImplementationOnce(async boardId => {
+    const read = boardsApi.getBoardChanges.getMockImplementation()
+    boardsApi.getBoardChanges.mockImplementationOnce(async (boardId, since) => {
       await Promise.resolve()
       act(() => {
         boardsApi.changeElsewhere(boardId, () => undefined)
       })
-      return read?.(boardId) ?? Promise.reject(new Error('no board'))
+      return read?.(boardId, since) ?? Promise.reject(new Error('no board'))
     })
 
     await send()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads + 1)
+    expect(boardReadsOf(boardsApi)).toBe(boardReads + 1)
     expect(boardsApi.listComments).toHaveBeenCalledTimes(commentReads + 1)
   })
 
   it('reads the board once more when the read under way brings an older version', async () => {
     const { boardsApi, boardReads, send } = await openLogo()
-    const read = boardsApi.getBoard.getMockImplementation()
-    boardsApi.getBoard.mockImplementationOnce(async boardId => {
-      const before = await (read?.(boardId) ??
+    const read = boardsApi.getBoardChanges.getMockImplementation()
+    boardsApi.getBoardChanges.mockImplementationOnce(async (boardId, since) => {
+      const before = await (read?.(boardId, since) ??
         Promise.reject(new Error('no board')))
       act(() => {
         boardsApi.changeElsewhere(boardId, () => undefined)
@@ -186,12 +191,12 @@ describe('a board open in two places', () => {
 
     await send()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads + 2)
+    expect(boardReadsOf(boardsApi)).toBe(boardReads + 2)
   })
 
   it('does not read the board again when a view of it mounts and its version has not moved', async () => {
     const { board, boardsApi, router } = await openDesign()
-    const reads = boardsApi.getBoard.mock.calls.length
+    const reads = boardReadsOf(boardsApi)
 
     await act(() => router.navigate(`/boards/${board.id}?task=DES-1`))
     await screen.findByRole('dialog', { name: 'DES-1 Logo' })
@@ -201,7 +206,7 @@ describe('a board open in two places', () => {
     await screen.findByRole('heading', { name: 'Design' })
     await settle()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(reads)
+    expect(boardReadsOf(boardsApi)).toBe(reads)
   })
 
   it('reads the board again on its next view when it changed while nobody watched it', async () => {
@@ -236,6 +241,9 @@ describe('a board open in two places', () => {
       await screen.findByRole(role, { name })
 
       boardsApi.getBoard.mockRejectedValue(new ApiError(404, 'not_found'))
+      boardsApi.getBoardChanges.mockRejectedValue(
+        new ApiError(404, 'not_found')
+      )
       act(() => {
         boardsApi.changeElsewhere(board.id, () => undefined)
       })

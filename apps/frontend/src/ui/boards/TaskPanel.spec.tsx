@@ -2,7 +2,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/application/boards'
-import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import {
+  aBoard,
+  aTask,
+  fakeBoardsApi,
+  boardReadsOf
+} from '@/testing/fakeBoardsApi'
 import { renderRoute } from '@/testing/renderWithProviders'
 import { typeRichText } from '@/testing/richText'
 
@@ -314,7 +319,7 @@ describe('TaskPanel', () => {
     renderRoute(`/boards/${board.id}`, { boardsApi })
 
     const panel = await openLogo()
-    const reads = boardsApi.getBoard.mock.calls.length
+    const reads = boardReadsOf(boardsApi)
     const priority = panel.getByRole('combobox', { name: 'Priority' })
     fireEvent.mouseDown(priority)
     fireEvent.click(await screen.findByRole('option', { name: 'Priority 2' }))
@@ -372,7 +377,7 @@ describe('TaskPanel', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Priority 2' }))
 
     await waitFor(() => {
-      expect(boardsApi.getBoard).toHaveBeenCalledTimes(reads + 1)
+      expect(boardReadsOf(boardsApi)).toBe(reads + 1)
     })
   })
 

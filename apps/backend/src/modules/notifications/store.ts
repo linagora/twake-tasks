@@ -112,6 +112,34 @@ export function createNotificationStore(db: Db) {
       )
     },
 
+    // The unread notifications among those the list shows, counted without
+    // reading them: the badge shows what the list would show unread.
+    unreadCount(identity: Identity) {
+      return writeOrRefuse(db, identity, async tx => {
+        const listed = tx
+          .select({ readAt: notifications.readAt })
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, identity.userId),
+              openableBy(tx, identity.userId)
+            )
+          )
+          .orderBy(desc(notifications.createdAt), desc(notifications.id))
+          .limit(NOTIFICATIONS_LISTED)
+          .as('listed')
+        const [row] = await tx
+          .select({
+            count:
+              sql`count(*) filter (where ${listed.readAt} is null)`.mapWith(
+                Number
+              )
+          })
+          .from(listed)
+        return { count: row?.count ?? 0 }
+      })
+    },
+
     notificationsOf(identity: Identity) {
       return writeOrRefuse(db, identity, async tx => {
         const rows = await tx

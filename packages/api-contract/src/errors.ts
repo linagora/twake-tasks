@@ -25,6 +25,7 @@ export const REFUSALS = z.enum([
   'invalid_template',
   'invalid_link',
   'link_cycle',
+  'no_done_section',
   'invalid_request',
   'unavailable',
   'server_error'

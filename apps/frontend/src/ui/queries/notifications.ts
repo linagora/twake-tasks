@@ -109,10 +109,7 @@ export function useUnreadNotifications(): UseQueryResult<number> {
   const api = useBoardsApi()
   return useQuery({
     queryKey: keys.unreadNotifications(),
-    queryFn: async () =>
-      (await api.listNotifications()).filter(
-        notification => notification.readAt === null
-      ).length,
+    queryFn: () => api.unreadCount(),
     staleTime: LIST_STALE_MS,
     refetchInterval: POLL_MS
   })

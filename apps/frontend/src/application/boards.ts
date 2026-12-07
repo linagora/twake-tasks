@@ -1,6 +1,7 @@
 import type {
   Background,
   Board,
+  BoardChanges,
   BoardSummary,
   Label,
   Layout,
@@ -463,6 +464,8 @@ export interface BoardsApi {
   /** Late tasks are counted from today in `zone`, UTC without one. */
   listBoards: (zone?: string) => Promise<BoardSummary[]>
   getBoard: (boardId: string) => Promise<Board>
+  /** What changed on the board after its version `since`. */
+  getBoardChanges: (boardId: string, since: number) => Promise<BoardChanges>
   createBoard: (board: NewBoard) => Promise<Board>
   /** Whether no other board of the organization uses `keyPrefix`. */
   checkKeyPrefix: (keyPrefix: string) => Promise<KeyPrefixCheck>
@@ -612,6 +615,8 @@ export interface BoardsApi {
     following: boolean
   ) => Promise<void>
   listNotifications: () => Promise<Notification[]>
+  /** The unread notifications among those listed. */
+  unreadCount: () => Promise<number>
   unreadByProject: () => Promise<ProjectUnread[]>
   markNotificationsRead: (ids: string[]) => Promise<void>
   markNotificationRead: (notificationId: string) => Promise<void>

@@ -27,5 +27,6 @@ export const REFUSAL_STATUS: Record<Refusal | 'invalid_request', number> = {
   same_board: 400,
   invalid_template: 400,
   invalid_link: 400,
-  link_cycle: 409
+  link_cycle: 409,
+  no_done_section: 409
 }

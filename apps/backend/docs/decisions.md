@@ -95,6 +95,41 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: building the formatter was about 70% of the CPU of parsing a task edit with a zone.
 - Scope: every body with a zone (task edits, reminders, templates, saved filters).
 
+## 2026-12-06, [Tech] Request transactions run without JIT, and a list of tasks reads its extras once, keyed by task
+
+- Decision: every tenant transaction sets `jit` to off in the statement that opens it. The extras of a list of tasks (assignees, labels, comment count, template, blockers) are each aggregated once by a subquery that depends on no row, into an object keyed by task id; the board reads them in its first statement, and its second statement reads the tasks alone. The board still opens in two statements, and its rows are described once the transaction committed. This replaces "correlated subqueries aggregated with `json_agg`" in "A board opens in two statements"; the rest of that decision holds.
+- Decided by: agent (issue [#944](https://github.com/linagora/twake-tasks/issues/944)), to be confirmed by Khaled Ferjani
+- Why: on a board of 12,500 tasks, the tasks statement took 2.9 s, of which 2.8 s compiling it with JIT, again on each run since statements are not prepared; without JIT the two statements take 75 ms instead of 144 ms. The aggregates are not joined to the tasks: where the planner expected one task on a board, as after an import, it ran a joined aggregate again for each task, and a board of 1,000 tasks did not open in 90 s.
+- Scope: `asTenant`, `loadBoard` (now `readBoard` and `describeBoard`), `describeTasksOf`. Sending fewer tasks, such as the completed ones on demand, is a product decision left open.
+
+## 2026-12-06, [Architecture] A board once read is read again from what changed since its version
+
+- Decision: triggers keep, in `task_changes`, the board version at which each task of a board last changed in what the board shows: the task itself, its assignees, labels, comment count and links, and the tasks it blocks when it opens, completes or leaves, as well as the tasks of a template renamed. A blocked task on another board is stamped with that board's next version, without bumping or locking it (see "A write that bumps several boards locks them in id order first"): the write bumps only its own board, and the change would otherwise carry a version its readers already have. Its readers get it with that board's next version; one who reads that version in the moment between its bump and this write's commit misses it until a whole read. A change made before the board's version bump is stamped with the version the transaction ends at. `GET /boards/:boardId/changes?since=N` answers the board's own fields, its tasks changed after `N` with their position, and the ids of the changed tasks it no longer shows. The web app reads a board whole the first time, then from its changes on every refresh, after a write or a live version alike, and reads it whole again when its key prefix changes, a member or label comes or goes, or a task has no position. Board tasks carry their position, and the board orders them by position then id. A change made outside the task's tenant, such as a migration, is not tracked.
+- Decided by: agent (issue [#945](https://github.com/linagora/twake-tasks/issues/945), and the board size issue of the load test), to be confirmed by Khaled Ferjani
+- Why: every write and every live version read the whole board again, 2.7 MB on a board of 12,500 tasks, in each tab showing it: about 1,758 of the 4,035 board reads of the load test, and 28% of the Node thread in building and sending them.
+- Scope: `task_changes`, its triggers, `readBoard`, the new route; on the frontend, `readBoard` in `ui/queries/boards.ts` for every board query, `withChanges` in the domain, `BoardsApi.getBoardChanges`. The tasks sent on a whole read are unchanged; sending fewer of them is still open.
+
+## 2026-12-06, [Tech] The boards list counts its tasks from a partial index
+
+- Decision: the partial index `tasks_listed_counts` on `(board_id, org_id, completed_at, due_date)`, over the tasks the boards list counts (top level, not canceled, archived or deleted), lets `taskCountsOf` count from the index alone, the tenant policy's column included. The counts stay exact and computed on each call; counters kept on the board were not chosen, since the late count depends on the person's day and would stay a count anyway.
+- Decided by: agent (issue "GET /api/boards counts every task of every listed board", load test run 20261206-211442), to be confirmed by Khaled Ferjani
+- Why: the list is polled every 60 s per open tab, and each call fetched from the heap every task of every board the person can open: 2,415 counts and 49.7 s of database time in a 5-minute hold, the 3rd statement by total time. On the 12,500-task board, the plan goes from a sequential scan to an index-only scan with no heap fetch.
+- Scope: `tasks` indexes, `taskCountsOf`.
+
+## 2026-12-07, [Tech] A board request reads its role with the statement that opens its transaction
+
+- Decision: for a route on a board, the statement that opens the transaction of its access check reads the person's role on the board and whether its project is managed, next to the session's revocation, and the check uses it. A read shares that transaction with its handler, as before. The check reads the role again on its own only after claiming an invite, and the stores' own check of a write, in the handler's transaction, is unchanged. The select list sets the tenant settings before the role's lookup, which the policies of `boards`, `projects` and `project_members` then see.
+- Decided by: agent (issue "every board request reads the person's role in a statement of its own", load test run 20261206-225736), to be confirmed by Khaled Ferjani
+- Why: the role was a statement of its own on every board request, 22,093 in a 5-minute hold and the largest SQL total of the run (51.1 s), mostly round trips. It extends "A request checks its session in its transaction".
+- Scope: `asTenant`, `inTenant`, `shareTransaction`, `registerRoutes`, `checkBoardAccess`.
+
+## 2026-12-07, [Tech] A board's tasks are read with their instants as text
+
+- Decision: the described task columns select `completedAt` and `canceledAt` as the ISO text `Date.toISOString` writes, in milliseconds and UTC, so a board read builds no `Date` per task for the serializer to format back.
+- Decided by: agent (issue "GET /api/boards/:id builds and serializes every task of the board on the one Node thread", load test run 20261206-225736), to be confirmed by Khaled Ferjani
+- Why: on a 12,500-task board, Drizzle's date decoding and the serializer's date formatting were about 2.5% of the Node thread.
+- Scope: `describedColumns`, so the board read, its changes and the views.
+
 ## 2026-12-07, [Architecture] A write that bumps several boards locks them in id order first
 
 - Decision: `lockBoards` takes the boards' row locks in id order before any bump; `bumpBoards` calls it for the boards it matches, and a write that bumps two boards one at a time (a move to another board, a link across two boards) calls it for both before the first bump.

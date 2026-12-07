@@ -1,0 +1,1 @@
+CREATE OR REPLACE TRIGGER task_templates_track_change AFTER UPDATE OF title ON public.task_templates FOR EACH ROW WHEN ((old.title IS DISTINCT FROM new.title)) EXECUTE FUNCTION track_template_change();

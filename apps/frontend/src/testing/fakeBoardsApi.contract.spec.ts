@@ -103,6 +103,10 @@ describe('the fake boards API', () => {
         myTasks: [wire.tasksResponse, { tasks: await fake.myTasks() }],
         listBoards: [wire.boardsResponse, { boards: await fake.listBoards() }],
         getBoard: [wire.boardResponse, await fake.getBoard(board.id)],
+        getBoardChanges: [
+          wire.boardChangesResponse,
+          await fake.getBoardChanges(board.id, 0)
+        ],
         completions: [
           wire.progressResponse,
           { days: await fake.completions(board.id, 'Europe/Paris') }
@@ -143,6 +147,10 @@ describe('the fake boards API', () => {
         listNotifications: [
           wire.notificationsResponse,
           { notifications: await fake.listNotifications() }
+        ],
+        unreadCount: [
+          wire.unreadCountResponse,
+          { count: await fake.unreadCount() }
         ],
         unreadByProject: [
           wire.unreadResponse,
