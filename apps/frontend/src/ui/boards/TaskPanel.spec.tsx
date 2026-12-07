@@ -725,6 +725,25 @@ describe('TaskPanel', () => {
       })
     })
 
+    it('closes on Escape with the focus on the body or the sidebar', async () => {
+      const { board, boardsApi } = logoBoard()
+      const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      await openLogo()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'DES-1 Logo' })).toBeNull()
+      })
+
+      await openLogo()
+      fireEvent.keyDown(screen.getByRole('link', { name: 'My tasks' }), {
+        key: 'Escape'
+      })
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('')
+      })
+    })
+
     it('asks before another task takes the place of an unsaved one', async () => {
       const { board, boardsApi } = logoBoard()
       board.tasks.push(
