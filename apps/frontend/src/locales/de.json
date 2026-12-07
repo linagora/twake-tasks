@@ -611,6 +611,7 @@
     "create": "Erstellen",
     "failed": "Die Aufgabe konnte nicht erstellt werden.",
     "unfinished": "Die Aufgabe wurde erstellt, aber einige Details wurden nicht gespeichert. Speichern Sie erneut, um sie hinzuzufügen.",
+    "pastReminder": "Eine Erinnerung läge in der Vergangenheit. Entfernen Sie sie oder ändern Sie das Fälligkeitsdatum.",
     "save": "Speichern",
     "destination": "In %{board} · %{section}",
     "destinationBoard": "In %{board}",

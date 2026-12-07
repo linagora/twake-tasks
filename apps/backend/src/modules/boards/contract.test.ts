@@ -220,7 +220,7 @@ describe('the API contract', () => {
     ).toHaveLength(1)
     contracted(
       editedTaskResponse,
-      await api.as(alice).patch(at, { dueDate: '2020-01-02', dueTime: '09:30' })
+      await api.as(alice).patch(at, { dueDate: '2099-01-02', dueTime: '09:30' })
     )
     expect(
       contracted(
@@ -286,6 +286,7 @@ describe('the API contract', () => {
       contracted(remindersResponse, await api.as(alice).get(`${at}/reminders`))
         .reminders
     ).toHaveLength(2)
+    await api.as(alice).patch(at, { dueDate: '2020-01-02' })
     contracted(followingResponse, await api.as(alice).get(`${at}/follow`))
     const blockerId = await newTask('Kick-off')
     await api

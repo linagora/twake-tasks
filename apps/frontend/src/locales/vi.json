@@ -611,6 +611,7 @@
     "create": "Tạo",
     "failed": "Không thể tạo công việc.",
     "unfinished": "Công việc đã được tạo, nhưng một số chi tiết chưa được lưu. Hãy lưu lại để thêm chúng.",
+    "pastReminder": "Một lời nhắc sẽ rơi vào quá khứ. Hãy xóa nó hoặc đổi hạn chót.",
     "save": "Lưu",
     "destination": "Trong %{board} · %{section}",
     "destinationBoard": "Trong %{board}",
