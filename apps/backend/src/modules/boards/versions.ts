@@ -1,8 +1,20 @@
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import type { Tx } from '../../infra/db.ts'
 import { Refused } from '../kernel/index.ts'
 import { tellBoardChanged } from '../live/index.ts'
 import { boards } from './schema.ts'
+
+// Locking in id order makes two writes over the same boards wait for each other
+// instead of deadlocking. A write that bumps boards one at a time calls it first.
+// `no key update` is the lock the bump's UPDATE takes, so the bumps find it held.
+export async function lockBoards(tx: Tx, where: SQL | undefined) {
+  await tx
+    .select({ id: boards.id })
+    .from(boards)
+    .where(where)
+    .orderBy(asc(boards.id))
+    .for('no key update')
+}
 
 // Updating the board row serializes writes to the board, so call it before
 // reading what the write depends on. The version bump rides in the same
@@ -12,7 +24,7 @@ export async function bumpBoard(
   boardId: string,
   extra: { taskCounter?: SQL } = {}
 ) {
-  const [board] = await bumpBoards(
+  const [board] = await bump(
     tx,
     and(eq(boards.id, boardId), sql`${boards.archivedAt} is null`),
     extra
@@ -21,16 +33,23 @@ export async function bumpBoard(
   return board
 }
 
+interface Extra {
+  taskCounter?: SQL
+  archivedAt?: SQL | null
+  boardTemplate?: boolean
+}
+
 /** Bumps the version of the boards matched, and tells their live viewers. */
 export async function bumpBoards(
   tx: Tx,
   where: SQL | undefined,
-  extra: {
-    taskCounter?: SQL
-    archivedAt?: SQL | null
-    boardTemplate?: boolean
-  } = {}
+  extra: Extra = {}
 ) {
+  await lockBoards(tx, where)
+  return bump(tx, where, extra)
+}
+
+async function bump(tx: Tx, where: SQL | undefined, extra: Extra) {
   const bumped = await tx
     .update(boards)
     .set({ version: sql`${boards.version} + 1`, ...extra })

@@ -5,7 +5,7 @@ import { Refused, writeOrRefuse, type Result } from '../kernel/index.ts'
 import { checkRole } from './access.ts'
 import { boards, labels, taskLabels } from './schema.ts'
 import { shownTaskOf } from './taskRows.ts'
-import { bumpBoard, bumpBoards } from './versions.ts'
+import { bumpBoard, bumpBoards, lockBoards } from './versions.ts'
 
 const shape = { id: labels.id, name: labels.name, color: labels.color }
 
@@ -54,12 +54,7 @@ export function createLabelStore(db: Db) {
         .from(boards)
         .where(eq(boards.id, boardId))
       if (!owner) throw new Refused('not_found')
-      await tx
-        .select({ id: boards.id })
-        .from(boards)
-        .where(eq(boards.projectId, owner.projectId))
-        .orderBy(asc(boards.id))
-        .for('update')
+      await lockBoards(tx, eq(boards.projectId, owner.projectId))
       const board = await bumpBoard(tx, boardId)
       const done = await work(tx, board.projectId)
       await bumpBoards(

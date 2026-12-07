@@ -85,4 +85,4 @@ export {
   taskOf,
   taskPositionIn
 } from './taskRows.ts'
-export { bumpBoard, bumpBoards, bumpProjects } from './versions.ts'
+export { bumpBoard, bumpBoards, bumpProjects, lockBoards } from './versions.ts'

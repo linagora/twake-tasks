@@ -301,4 +301,26 @@ describe('task dependencies', () => {
     await api.as(alice).post(`${venue.at}/restore`, {})
     expect((await linksOf(alice, release.at)).blockedBy).toHaveLength(1)
   })
+
+  it('links tasks across two boards from both sides at once', async () => {
+    const alice = aUser()
+    const front = await aBoard(alice, 'FRO')
+    const back = await aBoard(alice, 'BAC')
+
+    for (let round = 0; round < 5; round++) {
+      const page = await front.task('Build the page')
+      const copy = await front.task('Write the copy')
+      const endpoint = await back.task('Build the endpoint')
+      const docs = await back.task('Document the endpoint')
+      const links = await Promise.all([
+        api
+          .as(alice)
+          .post(`${page.at}/links`, { kind: 'blockedBy', taskId: endpoint.id }),
+        api
+          .as(alice)
+          .post(`${docs.at}/links`, { kind: 'blockedBy', taskId: copy.id })
+      ])
+      expect(links.map(link => link.statusCode)).toEqual([204, 204])
+    }
+  })
 })
