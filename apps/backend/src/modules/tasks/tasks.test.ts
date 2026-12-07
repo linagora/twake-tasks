@@ -1,3 +1,4 @@
+import { sql as dsql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
@@ -145,8 +146,16 @@ describe('tasks', () => {
     const tasks = await tasksOf(alice, board.id)
     expect(titlesIn(tasks, todo.id)).toEqual(['Colors', 'Fonts'])
     expect(titlesIn(tasks, done.id)).toEqual(['Logo'])
-    expect(tasks.find(task => task.title === 'Logo')?.completedAt).toEqual(
-      expect.any(String)
+    const completed = tasks.find(task => task.title === 'Logo')
+    const stored = await db.transaction(async tx => {
+      await asTenant(tx, alice)
+      const [row] = await tx.execute<{ at: Date }>(
+        dsql`select completed_at as at from tasks where id = ${completed?.id ?? ''}`
+      )
+      return row?.at
+    })
+    expect(completed?.completedAt).toBe(
+      stored && new Date(stored).toISOString()
     )
   })
 

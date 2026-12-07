@@ -1,4 +1,5 @@
 import { and, isNull, sql, type SQL } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { currentUser, type Tx } from '../../infra/db.ts'
 import type { Member } from './access.ts'
 import { recurrenceOf } from './recurrence.ts'
@@ -82,6 +83,14 @@ function extrasFor(id: string, by: ExtrasByTask): Extras {
   }
 }
 
+// An instant as the text the contract answers, as Date.toISOString writes it:
+// a board's thousands of tasks skip a Date built from the text, then the
+// text built again from the Date.
+const isoInstant = (column: AnyPgColumn) =>
+  sql<
+    string | null
+  >`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+
 export const describedColumns = {
   id: tasks.id,
   sectionId: tasks.sectionId,
@@ -99,14 +108,14 @@ export const describedColumns = {
   recurUnit: tasks.recurUnit,
   recurFromCompletion: tasks.recurFromCompletion,
   templateId: tasks.templateId,
-  completedAt: tasks.completedAt,
-  canceledAt: tasks.canceledAt
+  completedAt: isoInstant(tasks.completedAt),
+  canceledAt: isoInstant(tasks.canceledAt)
 }
 
-type DescribedTask = Pick<
-  typeof tasks.$inferSelect,
-  keyof typeof describedColumns
->
+type DescribedTask = Omit<
+  Pick<typeof tasks.$inferSelect, keyof typeof describedColumns>,
+  'completedAt' | 'canceledAt'
+> & { completedAt: Date | string | null; canceledAt: Date | string | null }
 
 interface Extras {
   assigneeIds: string[]

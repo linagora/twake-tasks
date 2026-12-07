@@ -123,3 +123,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the role was a statement of its own on every board request, 22,093 in a 5-minute hold and the largest SQL total of the run (51.1 s), mostly round trips. It extends "A request checks its session in its transaction".
 - Scope: `asTenant`, `inTenant`, `shareTransaction`, `registerRoutes`, `checkBoardAccess`.
 
+## 2026-12-07, [Tech] A board's tasks are read with their instants as text
+
+- Decision: the described task columns select `completedAt` and `canceledAt` as the ISO text `Date.toISOString` writes, in milliseconds and UTC, so a board read builds no `Date` per task for the serializer to format back.
+- Decided by: agent (issue "GET /api/boards/:id builds and serializes every task of the board on the one Node thread", load test run 20261206-225736), to be confirmed by Khaled Ferjani
+- Why: on a 12,500-task board, Drizzle's date decoding and the serializer's date formatting were about 2.5% of the Node thread.
+- Scope: `describedColumns`, so the board read, its changes and the views.
