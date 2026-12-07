@@ -149,4 +149,11 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: a write that does not bump the board but leaves a row for its author (follow, reminder) takes a share lock on the board row before its role check. A write that bumps the board and leaves such a row (comment, new, duplicated or imported task) checks the role again after its bump.
 - Decided by: agent (issue [#949](https://github.com/linagora/twake-tasks/issues/949)), to be confirmed by Khaled Ferjani
 - Why: a removal ends the person's access under the board lock, and a write that checked the role before that lock left a follow or a reminder in a project the person had left.
-- Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered once it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).
+- Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered since it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).
+
+## 2026-12-07, [Architecture] A member removal locks the project's boards before ending the access
+
+- Decision: removing people from a project, by hand or from a space event, bumps the project's boards before it deletes their assignments, follows, reminders and notifications and their membership.
+- Decided by: agent (issue [#948](https://github.com/linagora/twake-tasks/issues/948)), to be confirmed by Khaled Ferjani
+- Why: a space removal locked the boards last, so an assignment that read the members just before it committed after the cleanup and left a non-member assigned.
+- Scope: `removeMembers` of the space events (`twake.space.member.removed`, `twake.space.synced`, the nightly reconciliation); `removeMember` of the sharing routes already did it.
