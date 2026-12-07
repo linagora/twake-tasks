@@ -164,3 +164,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#959](https://github.com/linagora/twake-tasks/issues/959)), to be confirmed by Khaled Ferjani
 - Why: such a reminder was saved without a word and waited for the due date to move, so it never fired on an overdue task.
 - Scope: `addReminder`, and the new task dialog, which checks its reminders before it creates the task. A relative reminder whose time passes after it was set still waits for the next due date.
+
+## 2026-12-07, [Tech] A label or section name keeps one space where it had a run of whitespace
+
+- Decision: `uniqueName(max)` replaces every run of whitespace in a name with one space after the folding, ASCII names included, and the web app's `labelName` does the same. Names already stored are left as they are, as with the earlier foldings.
+- Decided by: agent (issue [#960](https://github.com/linagora/twake-tasks/issues/960)), to be confirmed by Khaled Ferjani
+- Why: HTML renders a run of whitespace as one space, so "To  do" passed the unique name check and showed as a second "To do".
+- Scope: label and section names, from the web app and the API.

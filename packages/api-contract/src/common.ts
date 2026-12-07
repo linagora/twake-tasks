@@ -51,6 +51,8 @@ export const uniqueName = (max: number) =>
       )
       return cleaned === folded ? cleaned : cleaned.normalize('NFKC')
     })
+    // HTML renders a run of whitespace as one space.
+    .overwrite(name => name.replace(/\s+/g, ' '))
     .trim()
     .min(1)
     .max(max)

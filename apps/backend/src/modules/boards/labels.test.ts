@@ -221,13 +221,16 @@ describe('labels', () => {
     ['a word joiner', 'Ur\u{2060}gent'],
     ['decomposed accents', 'Cafe\u{301}'],
     ['full width letters', 'Ｕｒｇｅｎｔ'],
-    ['a ligature', '\u{FB01}x']
+    ['a ligature', '\u{FB01}x'],
+    ['a run of spaces', 'Big  deal'],
+    ['a tab', 'Big\tdeal']
   ])('refuses a name that differs only by %s', async (_, lookalike) => {
     const alice = aUser()
     const board = await aBoard(alice)
     await board.addLabel('Urgent')
     await board.addLabel('Café')
     await board.addLabel('fix')
+    await board.addLabel('Big deal')
 
     const again = await board.addLabel(lookalike)
 

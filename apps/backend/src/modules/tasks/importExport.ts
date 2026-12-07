@@ -46,7 +46,8 @@ async function insertChunked<T>(
   }
 }
 
-const folded = (name: string) => name.toLowerCase()
+// A name stored before whitespace runs were folded still matches its import.
+const folded = (name: string) => name.replace(/\s+/g, ' ').toLowerCase()
 
 function distinct(names: string[]): string[] {
   const seen = new Map<string, string>()

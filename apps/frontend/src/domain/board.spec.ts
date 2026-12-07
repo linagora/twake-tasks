@@ -159,4 +159,11 @@ describe('labelName', () => {
 
     expect(labelName(flag)).toBe(flag)
   })
+
+  it.each(['Big  deal', 'Big\tdeal', 'Big\u{A0}\u{3000}deal'])(
+    'folds the whitespace of %j to one space',
+    name => {
+      expect(labelName(name)).toBe('Big deal')
+    }
+  )
 })
