@@ -365,6 +365,9 @@ export function createImportExportStore(db: Db) {
         const board = await bumpBoard(tx, boardId, {
           taskCounter: sql`${boards.taskCounter} + ${kept.length}`
         })
+        // Again once the bump waited out a removal in flight, or the importer
+        // would follow tasks on a board they no longer see.
+        await checkRole(tx, identity, boardId, 'editor')
 
         const sectionNames = new Map(
           kept.map(({ row, index }) => [index, valid(sectionName, row.section)])

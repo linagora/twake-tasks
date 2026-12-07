@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import { writeOrRefuse } from '../kernel/index.ts'
-import { taskFollowers } from '../boards/index.ts'
+import { shareBoard, taskFollowers } from '../boards/index.ts'
 import { visibleTask } from '../tasks/index.ts'
 
 export async function follows(tx: Tx, userId: string, taskId: string) {
@@ -31,6 +31,7 @@ export function createFollowerStore(db: Db) {
       following: boolean
     ) {
       return writeOrRefuse(db, identity, async tx => {
+        await shareBoard(tx, boardId)
         const task = await visibleTask(tx, identity, boardId, taskId)
         if (following) {
           await tx

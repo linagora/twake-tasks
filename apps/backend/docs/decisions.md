@@ -143,3 +143,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#950](https://github.com/linagora/twake-tasks/issues/950)), to be confirmed by Khaled Ferjani
 - Why: two links added together on two boards each passed the cycle check, and together made tasks block themselves.
 - Scope: `addLink`. Link additions of one organization wait for each other, and so do all B2C ones, since a task or board moved to another project keeps its links; removals and other writes do not.
+
+## 2026-12-07, [Architecture] A write that leaves a person's row waits for a removal in flight
+
+- Decision: a write that does not bump the board but leaves a row for its author (follow, reminder) takes a share lock on the board row before its role check. A write that bumps the board and leaves such a row (comment, new, duplicated or imported task) checks the role again after its bump.
+- Decided by: agent (issue [#949](https://github.com/linagora/twake-tasks/issues/949)), to be confirmed by Khaled Ferjani
+- Why: a removal ends the person's access under the board lock, and a write that checked the role before that lock left a follow or a reminder in a project the person had left.
+- Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered once it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).

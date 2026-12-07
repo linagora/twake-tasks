@@ -33,6 +33,19 @@ export async function bumpBoard(
   return board
 }
 
+// For a write that depends on who may open the board but does not bump it:
+// waits out a bump in flight, such as a removal, and holds off the next until
+// commit, without serializing with other such writes. Call it before the role
+// check, and never bump the same board later in the transaction: two share
+// holders upgrading would deadlock.
+export async function shareBoard(tx: Tx, boardId: string) {
+  await tx
+    .select({ id: boards.id })
+    .from(boards)
+    .where(eq(boards.id, boardId))
+    .for('share')
+}
+
 interface Extra {
   taskCounter?: SQL
   archivedAt?: SQL | null

@@ -36,6 +36,9 @@ export function createDuplicateStore(db: Db) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
         const board = await bumpBoard(tx, boardId)
+        // Again once the bump waited out a removal in flight, or the copy
+        // would make its author follow a task they no longer see.
+        await checkRole(tx, identity, boardId, 'editor')
         const original = await shownTaskOf(tx, boardId, taskId)
         const levels = await subtreeOf(tx, original)
         const copied = levels.flat()
