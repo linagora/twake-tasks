@@ -171,3 +171,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#960](https://github.com/linagora/twake-tasks/issues/960)), to be confirmed by Khaled Ferjani
 - Why: HTML renders a run of whitespace as one space, so "To  do" passed the unique name check and showed as a second "To do".
 - Scope: label and section names, from the web app and the API.
+
+## 2026-12-07, [Architecture] A link locks the other task's board again when that task moved meanwhile
+
+- Decision: `addLink` and `removeLink` read the other task's board, lock both boards in id order behind a savepoint, then read it again. When the task moved to another board meanwhile, they roll back to the savepoint, which releases those locks, and lock the two boards again. This completes "A write that bumps several boards locks them in id order first"; the advisory lock of "Task links of an organization are added one at a time" is still taken before.
+- Decided by: agent (issue [#976](https://github.com/linagora/twake-tasks/issues/976)), to be confirmed by Khaled Ferjani
+- Why: a move committed while the link waited for the task's old board, so the link bumped the new board last, out of id order, and deadlocked with a write that held that board.
+- Scope: `addLink`, `removeLink`.
