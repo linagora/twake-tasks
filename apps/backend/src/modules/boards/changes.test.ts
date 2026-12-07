@@ -186,6 +186,68 @@ describe('the changes of a board', () => {
     expect(withoutRemoved(changes)).toEqual(await boardOf(alice, board.id))
   })
 
+  it('carry a task whose blocker on another board changed', async () => {
+    const alice = aUser()
+    const design = await aBoard(alice, 'DES')
+    const ops = await aBoard(alice, 'OPS')
+    const logo = await aTask(alice, design.id, null, 'Logo')
+    const fonts = await aTask(alice, design.id, null, 'Fonts')
+    const poster = await aTask(alice, ops.id, null, 'Poster')
+    for (const blocker of [logo, fonts]) {
+      await api.as(alice).post(`/boards/${ops.id}/tasks/${poster}/links`, {
+        kind: 'blockedBy',
+        taskId: blocker
+      })
+    }
+    const before = await boardOf(alice, ops.id)
+
+    await api
+      .as(alice)
+      .patch(`/boards/${design.id}/tasks/${logo}`, { title: 'New logo' })
+    await api.as(alice).post(`/boards/${design.id}/tasks/${fonts}/complete`, {
+      state: 'completed'
+    })
+
+    const changes = await changesOf(alice, ops.id, before.version)
+    expect(changes.tasks.map(task => task.id)).toEqual([poster])
+    expect(applied(before, changes)).toEqual(await boardOf(alice, ops.id))
+  })
+
+  it('carry the tasks of a template renamed', async () => {
+    const alice = aUser()
+    const board = await aBoard(alice)
+    const { project } = (await api.as(alice).get(`/boards/${board.id}`)).json<{
+      project: { id: string }
+    }>()
+    const template = {
+      title: 'Monthly report',
+      description: '',
+      priority: null,
+      labelIds: [],
+      assigneeIds: []
+    }
+    const { id: templateId } = (
+      await api.as(alice).post(`/projects/${project.id}/templates`, template)
+    ).json<{ id: string }>()
+    const report = (
+      await api.as(alice).post(`/boards/${board.id}/tasks`, {
+        sectionId: null,
+        title: 'Report',
+        templateId
+      })
+    ).json<{ id: string }>().id
+    const before = await boardOf(alice, board.id)
+
+    await api.as(alice).put(`/projects/${project.id}/templates/${templateId}`, {
+      ...template,
+      title: 'Weekly report'
+    })
+
+    const changes = await changesOf(alice, board.id, before.version)
+    expect(changes.tasks.map(task => task.id)).toEqual([report])
+    expect(applied(before, changes)).toEqual(await boardOf(alice, board.id))
+  })
+
   it('stamp a change with the version its write ends at, bumped before or after it', async () => {
     const alice = aUser()
     const board = await aBoard(alice)
