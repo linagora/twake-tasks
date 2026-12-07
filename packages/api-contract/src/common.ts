@@ -6,15 +6,58 @@ export const instant = z.iso.datetime({ offset: true })
 // formatter. Fixed, so a client cannot grow it with endless case variants.
 const listedZones = new Set(Intl.supportedValuesOf('timeZone'))
 
-export function isTimeZone(zone: string): boolean {
-  if (listedZones.has(zone)) return true
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone })
-    return true
-  } catch {
-    return false
-  }
+// ICU still calls these zones by their old names, which a tzdata without its
+// legacy links (Debian's, under the Postgres image) no longer holds.
+const currentNames: Record<string, string> = {
+  'Africa/Asmera': 'Africa/Asmara',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'America/Catamarca': 'America/Argentina/Catamarca',
+  'America/Cordoba': 'America/Argentina/Cordoba',
+  'America/Godthab': 'America/Nuuk',
+  'America/Indianapolis': 'America/Indiana/Indianapolis',
+  'America/Jujuy': 'America/Argentina/Jujuy',
+  'America/Louisville': 'America/Kentucky/Louisville',
+  'America/Mendoza': 'America/Argentina/Mendoza',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'Pacific/Enderbury': 'Pacific/Kanton',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Truk': 'Pacific/Chuuk'
 }
+const currentZones = new Set(Object.values(currentNames))
+
+/**
+ * The name Postgres knows for a zone, or undefined. An alias resolves to its
+ * zone. An offset such as `+03:00` is refused, as Postgres reads its sign the
+ * other way.
+ */
+export function timeZoneName(zone: string): string | undefined {
+  let name = zone
+  if (!listedZones.has(name)) {
+    try {
+      name = new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions()
+        .timeZone
+    } catch {
+      return undefined
+    }
+  }
+  if (listedZones.has(name)) return currentNames[name] ?? name
+  return name === 'UTC' ||
+    currentZones.has(name) ||
+    /^Etc\/GMT[+-]\d+$/.test(name)
+    ? name
+    : undefined
+}
+
+export const timeZone = z
+  .string()
+  .max(64)
+  .refine(zone => timeZoneName(zone) !== undefined, { abort: true })
+  .overwrite(zone => timeZoneName(zone) ?? zone)
 
 // Two names that render alike are the same name: invisible format characters
 // go, accents are composed, and compatibility forms such as full width letters

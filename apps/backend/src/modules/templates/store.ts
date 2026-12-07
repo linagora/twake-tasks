@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from 'node:util'
-import type { DueRule, ScheduleRule } from '@twake-tasks/api-contract'
+import {
+  timeZoneName,
+  type DueRule,
+  type ScheduleRule
+} from '@twake-tasks/api-contract'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db, Tx } from '../../infra/db.ts'
@@ -184,23 +188,13 @@ async function checkProjectFields(
   return { labelIds, assigneeIds }
 }
 
-function knownZone(zone: string | null | undefined): string | null {
-  if (!zone) return null
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone })
-    return zone
-  } catch {
-    return null
-  }
-}
-
 // The zone of the person's settings, else of their browser.
 async function zoneOf(tx: Tx, identity: Identity, browserZone: string) {
   const [settings] = await tx
     .select({ timezone: userSettings.timezone })
     .from(userSettings)
     .where(eq(userSettings.email, identity.email.toLowerCase()))
-  return knownZone(settings?.timezone) ?? browserZone
+  return (settings?.timezone && timeZoneName(settings.timezone)) || browserZone
 }
 
 const ruleOf = (rule: ScheduleRule): ScheduleRule =>
@@ -253,7 +247,11 @@ async function saveSchedule(
     current !== undefined &&
     current.boardId === fields.boardId &&
     isDeepStrictEqual(
-      { ...cadenceOf(current), startsOn: null },
+      {
+        ...cadenceOf(current),
+        zone: timeZoneName(current.zone) ?? current.zone,
+        startsOn: null
+      },
       { ...cadence, startsOn: null }
     )
   if (unchanged) cadence.startsOn = current.startsOn

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { instant, isTimeZone } from './common.ts'
+import { instant, timeZone } from './common.ts'
 import { taskTitle } from './tasks.ts'
 
 export const projectParams = z.object({ projectId: z.uuid() })
@@ -79,7 +79,7 @@ export const scheduleFields = z.strictObject({
   boardId: z.uuid(),
   rule: scheduleRule,
   time: wallTime,
-  zone: z.string().max(64).refine(isTimeZone),
+  zone: timeZone,
   workingDays: z.boolean(),
   endsOn: z.iso.date().nullable(),
   paused: z.boolean(),

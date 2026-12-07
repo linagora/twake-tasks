@@ -185,3 +185,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#977](https://github.com/linagora/twake-tasks/issues/977)), to be confirmed by Khaled Ferjani
 - Why: a B2C link is visible only to someone who sees one of its tasks, so a chain through a project the person is not in stopped the check, and the new link closed a cycle.
 - Scope: the cycle check of `addLink`; listing and removing links keep the person's view.
+
+## 2026-12-07, [Tech] A time zone is kept under the name Postgres knows for it
+
+- Decision: a zone in a request resolves to its zone through ICU, and is kept under its current IANA name: an alias (`US/Pacific`) becomes its zone (`America/Los_Angeles`), and the old names ICU still lists (`Asia/Calcutta`) become the current ones (`Asia/Kolkata`) by a fixed table. A name that resolves to neither a listed zone, `UTC` nor `Etc/GMT±N` is refused with 400, offsets such as `+03:00` included. The zone of a person's settings, used by a schedule, goes through the same resolution. The web app shows no zone next to a time when the task's zone and the reader's resolve to the same one. This completes "A time zone is looked up in the fixed list of canonical names before a formatter is built".
+- Decided by: agent (issue [#978](https://github.com/linagora/twake-tasks/issues/978)), to be confirmed by Khaled Ferjani
+- Why: Postgres reads zones from Debian's tzdata, which holds no legacy links, so a name ICU accepts (`Asia/Calcutta`, the name Chrome gives in India) failed the statement with a 500, or was stored and failed the reminders and emails later. Postgres reads an offset's sign the other way, so `+03:00` ran three hours off in the other direction.
+- Scope: every body or query with a zone (task edits, reminders, templates, saved filters, progress, agenda). Zones stored before this change keep their name.
