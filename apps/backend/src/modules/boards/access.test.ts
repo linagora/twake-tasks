@@ -84,4 +84,53 @@ describe('board access', () => {
       })
     })
   })
+
+  it('finds the role with the statement that opens the transaction', async () => {
+    const { user, boardId } = await aTask()
+    const identity = anIdentity(user)
+    const check = (role: 'viewer' | 'admin') =>
+      checkBoardAccess(api.db)(identity, { boardId }, { on: 'board', role })
+
+    const sent = await shareTransaction(
+      api.db,
+      identity,
+      async () => {
+        const tx = await inTenant(api.db, identity, shared =>
+          Promise.resolve(shared)
+        )
+        const execute = vi.spyOn(tx, 'execute')
+        await expect(check('admin')).resolves.toBeNull()
+        return execute.mock.calls.length
+      },
+      boardId
+    )
+
+    expect(sent).toBe(0)
+  })
+
+  it('refuses from the opening statement, and still claims an invite for someone without a role', async () => {
+    const { user, boardId } = await aTask()
+    const stranger = anIdentity(aUser())
+
+    await expect(
+      shareTransaction(
+        api.db,
+        stranger,
+        () =>
+          checkBoardAccess(api.db)(
+            stranger,
+            { boardId },
+            { on: 'board', role: 'viewer' }
+          ),
+        boardId
+      )
+    ).resolves.toBe('not_found')
+    await expect(
+      checkBoardAccess(api.db)(
+        anIdentity(user),
+        { boardId },
+        { on: 'board', role: 'admin', refusedOnManaged: true }
+      )
+    ).resolves.toBeNull()
+  })
 })

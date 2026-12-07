@@ -211,30 +211,74 @@ export class SessionRevoked extends Error {
   }
 }
 
+/** A person's role on a board, and whether its project is managed. */
+export interface Standing {
+  role: 'viewer' | 'editor' | 'admin'
+  managed: boolean
+}
+
+// The standing the opening statement read, for the board the request names.
+const openingStandings = new WeakMap<
+  Tx,
+  { boardId: string; standing: Standing | null }
+>()
+
+/**
+ * The standing read with the transaction's opening statement, once: null when
+ * the person has none, undefined when it was not read for this board.
+ */
+export function openingStanding(
+  tx: Tx,
+  boardId: string
+): Standing | null | undefined {
+  const read = openingStandings.get(tx)
+  if (read?.boardId !== boardId) return undefined
+  openingStandings.delete(tx)
+  return read.standing
+}
+
 // The revocation lookup is part of the statement every transaction sends
 // anyway, so a request checks its session without a round trip of its own.
+// So is the person's standing on the board a request names: its policies run
+// after the settings, which the select list sets first.
 // The table is named as text: its schema imports this module. JIT is off:
 // statements are not prepared, so Postgres compiled a large one again on each
 // run, which took 2.8 s of the 2.9 s a board of 12,500 tasks cost.
 export async function asTenant(
   tx: Tx,
   identity: TenantIdentity,
-  statementTimeoutMs = 0
+  statementTimeoutMs = 0,
+  boardId?: string
 ) {
+  const standing =
+    boardId === undefined
+      ? sql`null`
+      : sql`(select json_build_object('role', m.role, 'managed', p.managed)
+             from boards b
+             join projects p on p.id = b.project_id and p.deleted_at is null
+             join project_members m on m.project_id = p.id and m.user_id = ${identity.userId}
+             where b.id = ${boardId})`
   const revoked =
     identity.sessionId === undefined
       ? sql`false`
       : sql`exists (select 1 from oidc_revoked_sessions where sid = ${identity.sessionId})`
-  const [row] = await tx.execute<{ revoked: boolean }>(
+  const [row] = await tx.execute<{
+    revoked: boolean
+    standing: Standing | null
+  }>(
     sql`select set_config('app.org_id', ${identity.organizationId ?? ''}, true),
                set_config('app.user_id', ${identity.userId}, true),
                set_config('app.user_email', ${identity.email}, true),
                set_config('app.request_id', ${currentRequestId() ?? ''}, true),
                set_config('statement_timeout', ${String(statementTimeoutMs)}, true),
                set_config('jit', 'off', true),
-               ${revoked} as revoked`
+               ${revoked} as revoked,
+               ${standing} as standing`
   )
   if (row?.revoked) throw new SessionRevoked()
+  if (boardId !== undefined) {
+    openingStandings.set(tx, { boardId, standing: row?.standing ?? null })
+  }
 }
 
 // For work on behalf of no one, such as applying a platform event.
@@ -272,34 +316,42 @@ class RolledBack<T> extends Error {
 export async function shareTransaction<T>(
   db: Db,
   identity: TenantIdentity,
-  work: () => Promise<T>
+  work: () => Promise<T>,
+  boardId?: string
 ): Promise<T> {
   try {
-    return await inTenant(db, identity, tx => {
-      const shared: Shared = { db, identity, tx, open: true, failed: false }
-      return sharedTransactions.run(shared, async () => {
-        let value: T
-        try {
-          value = await work()
-        } finally {
-          // Closed before COMMIT is sent: work it left running takes its own
-          // transactions.
-          shared.open = false
-        }
-        if (shared.failed) throw new RolledBack(value)
-        return value
-      })
-    })
+    return await inTenant(
+      db,
+      identity,
+      tx => {
+        const shared: Shared = { db, identity, tx, open: true, failed: false }
+        return sharedTransactions.run(shared, async () => {
+          let value: T
+          try {
+            value = await work()
+          } finally {
+            // Closed before COMMIT is sent: work it left running takes its own
+            // transactions.
+            shared.open = false
+          }
+          if (shared.failed) throw new RolledBack(value)
+          return value
+        })
+      },
+      boardId
+    )
   } catch (error) {
     if (error instanceof RolledBack) return error.value as T
     throw error
   }
 }
 
+// With a board, the opening statement reads the person's standing on it too.
 export function inTenant<T>(
   db: Db,
   identity: TenantIdentity,
-  work: (tx: Tx) => Promise<T>
+  work: (tx: Tx) => Promise<T>,
+  boardId?: string
 ): Promise<T> {
   const shared = sharedTransactions.getStore()
   if (shared?.open && shared.db === db && shared.identity === identity) {
@@ -313,7 +365,7 @@ export function inTenant<T>(
   const { statementTimeoutMs, connectTimeoutMs } = requestTimeouts.get(db) ?? {}
   if (connectTimeoutMs === undefined) {
     return db.transaction(async tx => {
-      await asTenant(tx, identity, statementTimeoutMs)
+      await asTenant(tx, identity, statementTimeoutMs, boardId)
       return work(tx)
     })
   }
@@ -338,7 +390,7 @@ export function inTenant<T>(
   const done = db.transaction(async tx => {
     clearTimeout(timer)
     if (late) throw noConnection()
-    await asTenant(tx, identity, statementTimeoutMs)
+    await asTenant(tx, identity, statementTimeoutMs, boardId)
     return work(tx)
   })
   return Promise.race([done, waited]).finally(() => {

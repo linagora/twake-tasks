@@ -115,3 +115,11 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue "GET /api/boards counts every task of every listed board", load test run 20261206-211442), to be confirmed by Khaled Ferjani
 - Why: the list is polled every 60 s per open tab, and each call fetched from the heap every task of every board the person can open: 2,415 counts and 49.7 s of database time in a 5-minute hold, the 3rd statement by total time. On the 12,500-task board, the plan goes from a sequential scan to an index-only scan with no heap fetch.
 - Scope: `tasks` indexes, `taskCountsOf`.
+
+## 2026-12-07, [Tech] A board request reads its role with the statement that opens its transaction
+
+- Decision: for a route on a board, the statement that opens the transaction of its access check reads the person's role on the board and whether its project is managed, next to the session's revocation, and the check uses it. A read shares that transaction with its handler, as before. The check reads the role again on its own only after claiming an invite, and the stores' own check of a write, in the handler's transaction, is unchanged. The select list sets the tenant settings before the role's lookup, which the policies of `boards`, `projects` and `project_members` then see.
+- Decided by: agent (issue "every board request reads the person's role in a statement of its own", load test run 20261206-225736), to be confirmed by Khaled Ferjani
+- Why: the role was a statement of its own on every board request, 22,093 in a 5-minute hold and the largest SQL total of the run (51.1 s), mostly round trips. It extends "A request checks its session in its transaction".
+- Scope: `asTenant`, `inTenant`, `shareTransaction`, `registerRoutes`, `checkBoardAccess`.
+

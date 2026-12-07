@@ -1,5 +1,11 @@
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
-import { inTenant, shareTransaction, type Db, type Tx } from '../../infra/db.ts'
+import {
+  inTenant,
+  openingStanding,
+  shareTransaction,
+  type Db,
+  type Tx
+} from '../../infra/db.ts'
 import type {
   BoardAccess,
   CheckBoardAccess,
@@ -254,7 +260,11 @@ async function boardRefusal(
   params: { boardId: string; userId?: string },
   access: BoardAccess
 ): Promise<'not_found' | 'forbidden' | null> {
-  let standing = await standingOn(tx, userId, params.boardId)
+  const opening = openingStanding(tx, params.boardId)
+  let standing =
+    opening === undefined
+      ? await standingOn(tx, userId, params.boardId)
+      : opening
   if (!standing) {
     // They may hold an invite not claimed yet.
     await claimInvites(tx)
@@ -275,8 +285,11 @@ async function boardRefusal(
 export const checkBoardAccess =
   (db: Db): CheckBoardAccess<Identity> =>
   (identity, params, access) =>
-    inTenant(db, identity, tx =>
-      boardRefusal(tx, identity.userId, params, access)
+    inTenant(
+      db,
+      identity,
+      tx => boardRefusal(tx, identity.userId, params, access),
+      params.boardId
     )
 
 export const checkProjectAccess =
@@ -295,8 +308,11 @@ export const checkProjectAccess =
 export const accessChecks = (db: Db) => ({
   checkBoardAccess: checkBoardAccess(db),
   checkProjectAccess: checkProjectAccess(db),
-  shareTransaction: <T>(identity: Identity, work: () => Promise<T>) =>
-    shareTransaction(db, identity, work)
+  shareTransaction: <T>(
+    identity: Identity,
+    work: () => Promise<T>,
+    boardId?: string
+  ) => shareTransaction(db, identity, work, boardId)
 })
 
 export const liveBoards: LiveBoards = {
