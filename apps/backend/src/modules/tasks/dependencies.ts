@@ -49,6 +49,16 @@ async function check(tx: Tx, condition: SQL) {
   return row?.yes === true
 }
 
+// The cycle check reads every link of the organization, so its links are added
+// one at a time. B2C links share one lock: a moved task or board keeps its
+// links, so a cycle can cross projects. Taken before any board lock, since a
+// link across two boards locks the other board last.
+async function lockLinkGraph(tx: Tx, identity: Identity) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`task_links:${identity.organizationId ?? ''}`}, 0))`
+  )
+}
+
 // A linked task on a board the person cannot open shows as such, without its
 // key or title. An archived or trashed one is left out until it is restored.
 export async function linksOf(tx: Tx, userId: string, taskId: string) {
@@ -141,6 +151,7 @@ export function createDependencyStore(db: Db) {
     ) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
+        await lockLinkGraph(tx, identity)
         await lockBoards(tx, bothBoards(tx, boardId, link.taskId))
         const board = await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)

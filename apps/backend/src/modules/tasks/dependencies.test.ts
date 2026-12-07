@@ -180,6 +180,31 @@ describe('task dependencies', () => {
     ).toMatchObject({ error: 'invalid_link' })
   })
 
+  it('refuses one of two links added together on two boards that close a cycle', async () => {
+    const alice = aUser()
+    const front = await aBoard(alice, 'FRO')
+    const back = await aBoard(alice, 'BAC')
+    for (let round = 0; round < 10; round++) {
+      const [x, y] = [await front.task('X'), await front.task('Y')]
+      const [w, v] = [await back.task('W'), await back.task('V')]
+      await api
+        .as(alice)
+        .post(`${y.at}/links`, { kind: 'blocks', taskId: w.id })
+      await api
+        .as(alice)
+        .post(`${v.at}/links`, { kind: 'blocks', taskId: x.id })
+
+      const answers = await Promise.all([
+        api.as(alice).post(`${x.at}/links`, { kind: 'blocks', taskId: y.id }),
+        api.as(alice).post(`${w.at}/links`, { kind: 'blocks', taskId: v.id })
+      ])
+
+      expect(answers.map(answer => answer.statusCode).sort()).toEqual([
+        204, 409
+      ])
+    }
+  })
+
   it('refuses a sub-task of the task', async () => {
     const alice = aUser()
     const board = await aBoard(alice, 'FEA')
