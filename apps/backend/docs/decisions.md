@@ -136,3 +136,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#951](https://github.com/linagora/twake-tasks/issues/951)), to be confirmed by Khaled Ferjani
 - Why: two moves between the same two boards in opposite directions locked them in opposite orders, deadlocked, and one answered 503 after a second.
 - Scope: `transferTask`, `addLink`, `removeLink`, label changes and every `bumpBoards` caller.
+
+## 2026-12-07, [Architecture] Task links of an organization are added one at a time
+
+- Decision: adding a task link takes a transaction advisory lock on its organization (one shared lock for every B2C link) before any board lock, so the cycle check of one link sees the link committed before it.
+- Decided by: agent (issue [#950](https://github.com/linagora/twake-tasks/issues/950)), to be confirmed by Khaled Ferjani
+- Why: two links added together on two boards each passed the cycle check, and together made tasks block themselves.
+- Scope: `addLink`. Link additions of one organization wait for each other, and so do all B2C ones, since a task or board moved to another project keeps its links; removals and other writes do not.
