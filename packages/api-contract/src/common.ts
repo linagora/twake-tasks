@@ -26,7 +26,13 @@ const currentNames: Record<string, string> = {
   'Europe/Kiev': 'Europe/Kyiv',
   'Pacific/Enderbury': 'Pacific/Kanton',
   'Pacific/Ponape': 'Pacific/Pohnpei',
-  'Pacific/Truk': 'Pacific/Chuuk'
+  'Pacific/Truk': 'Pacific/Chuuk',
+  // An ICU on tzdata 2026 keeps these as zones of their own, left out of its
+  // list; older ones resolve them to the zone tzdata now links them to.
+  CST6CDT: 'America/Chicago',
+  EST5EDT: 'America/New_York',
+  MST7MDT: 'America/Denver',
+  PST8PDT: 'America/Los_Angeles'
 }
 const currentZones = new Set(Object.values(currentNames))
 
@@ -45,8 +51,9 @@ export function timeZoneName(zone: string): string | undefined {
       return undefined
     }
   }
-  if (listedZones.has(name)) return currentNames[name] ?? name
+  if (Object.hasOwn(currentNames, name)) return currentNames[name]
   return name === 'UTC' ||
+    listedZones.has(name) ||
     currentZones.has(name) ||
     /^Etc\/GMT[+-]\d+$/.test(name)
     ? name
