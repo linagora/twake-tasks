@@ -394,6 +394,7 @@
     "addLabels": "Add labels",
     "removeLabel": "Remove the label %{name}",
     "addAssignees": "Add assignees",
+    "assignYourself": "assign yourself",
     "unassign": "Unassign %{name}",
     "breadcrumb": "Where the task is",
     "reactions": "Reactions",

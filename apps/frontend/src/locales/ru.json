@@ -394,6 +394,7 @@
     "addLabels": "Добавить метки",
     "removeLabel": "Убрать метку %{name}",
     "addAssignees": "Добавить исполнителей",
+    "assignYourself": "назначить себя",
     "unassign": "Снять %{name}",
     "breadcrumb": "Расположение задачи",
     "reactions": "Реакции",

@@ -394,6 +394,7 @@
     "addLabels": "Ajouter des étiquettes",
     "removeLabel": "Retirer l’étiquette %{name}",
     "addAssignees": "Ajouter des responsables",
+    "assignYourself": "vous l’assigner",
     "unassign": "Retirer %{name}",
     "breadcrumb": "Emplacement de la tâche",
     "reactions": "Réactions",

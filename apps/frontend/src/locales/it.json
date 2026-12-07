@@ -394,6 +394,7 @@
     "addLabels": "Aggiungi etichette",
     "removeLabel": "Rimuovi l’etichetta %{name}",
     "addAssignees": "Aggiungi assegnatari",
+    "assignYourself": "assegnala a te",
     "unassign": "Rimuovi %{name}",
     "breadcrumb": "Posizione dell’attività",
     "reactions": "Reazioni",

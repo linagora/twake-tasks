@@ -394,6 +394,7 @@
     "addLabels": "Thêm nhãn",
     "removeLabel": "Bỏ nhãn %{name}",
     "addAssignees": "Thêm người phụ trách",
+    "assignYourself": "tự nhận",
     "unassign": "Bỏ %{name}",
     "breadcrumb": "Vị trí của công việc",
     "reactions": "Bày tỏ cảm xúc",

@@ -52,3 +52,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue "the web app counts unread notifications by reading the whole 50-item list", load test run 20261206-211442), to be confirmed by Khaled Ferjani
 - Why: the badge, polled every 60 s in every tab and refreshed after each mark-read, read the whole list with its joins and quotes to count it: 2,332 of the 4,310 list reads of the run, and the list's statement was the largest SQL cost of the run (66 s).
 - Scope: `useUnreadNotifications`, `BoardsApi.unreadCount`; on the backend, the `unread-count` route and `unreadCount` in the notifications store. Counting every unread notification, past the 50 listed, would change what the badge shows and is left open.
+
+## 2026-12-07, [UX] A task nobody is assigned offers to assign yourself
+
+- Decision: in the task panel, the Assignees row of a task nobody is assigned reads "Nobody — assign yourself", as GitHub does; the link assigns the reader in one click. It shows only to a member of the board who may edit the task, and goes away as soon as anyone is assigned.
+- Decided by: Benoit Tellier
+- Why: taking a task is the most frequent assignment, and the picker needed two clicks and a search for it.
+- Scope: the task panel's Assignees row only; cards, lists and the New task dialog are unchanged.

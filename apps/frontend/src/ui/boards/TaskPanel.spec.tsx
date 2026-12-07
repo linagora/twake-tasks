@@ -853,6 +853,41 @@ describe('TaskPanel', () => {
       })
     })
 
+    it('assigns its reader a task nobody is assigned, in one click', async () => {
+      const { board, logo, boardsApi } = logoBoard()
+      board.members = [
+        { userId: 'alice', email: 'Alice@example.com', name: 'Alice Martin' }
+      ]
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const panel = await openLogo()
+      fireEvent.click(panel.getByRole('button', { name: 'assign yourself' }))
+
+      await waitFor(() => {
+        expect(boardsApi.setAssignees).toHaveBeenCalledWith(board.id, logo.id, [
+          'alice'
+        ])
+      })
+      expect(
+        await panel.findByRole('button', { name: 'Unassign Alice Martin' })
+      ).toBeVisible()
+      expect(
+        panel.queryByRole('button', { name: 'assign yourself' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('offers to assign yourself only to a member of the board', async () => {
+      const { board, boardsApi } = logoBoard()
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const panel = await openLogo()
+
+      expect(panel.getByText('Nobody')).toBeVisible()
+      expect(
+        panel.queryByRole('button', { name: 'assign yourself' })
+      ).not.toBeInTheDocument()
+    })
+
     it('copies the link of the task and says so', async () => {
       const writeText = vi.fn(() => Promise.resolve())
       stubClipboard(writeText)

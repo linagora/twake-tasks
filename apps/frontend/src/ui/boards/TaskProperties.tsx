@@ -29,6 +29,7 @@ import { useBoardName, useProjectName } from '@/ui/boards/BoardsScreen'
 import { Dates } from '@/ui/boards/Dates'
 import { Dependencies } from '@/ui/boards/Dependencies'
 import { LabelsPicker } from '@/ui/boards/LabelsPicker'
+import { Nobody } from '@/ui/boards/Nobody'
 import { PersonAvatar } from '@/ui/boards/PersonAvatar'
 import { useBoardChange, useTaskEdit } from '@/ui/queries/boards'
 import { useMoveTask } from '@/ui/queries/tasks'
@@ -105,9 +106,12 @@ export function TaskProperties({
             />
           ))}
           {task.assignees.length === 0 && (
-            <Typography variant="body2" color="textSecondary">
-              {t('task.nobody')}
-            </Typography>
+            <Nobody
+              task={task}
+              boardId={boardId}
+              board={board}
+              editable={editable}
+            />
           )}
           {editable && board && (
             <Tooltip title={t('task.addAssignees')}>
