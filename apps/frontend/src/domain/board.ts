@@ -193,6 +193,7 @@ export function labelName(text: string): string {
     .normalize('NFKC')
     .replace(invisible, (_, kept: string | undefined) => kept ?? '')
     .normalize('NFKC')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
