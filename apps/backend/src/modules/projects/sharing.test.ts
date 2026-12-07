@@ -705,12 +705,11 @@ describe('sharing a board', () => {
         const { owner, guest, boardId, taskId, release, removal } =
           await aRemovalInFlight()
 
-        const write = api
-          .as(guest)
-          [method](
-            `/boards/${boardId}/${path.replace(':taskId', taskId)}`,
-            body
-          )
+        const client = api.as(guest)
+        const write = client[method](
+          `/boards/${boardId}/${path.replace(':taskId', taskId)}`,
+          body
+        )
         const waited = !(await settled(write))
         release()
         await removal
