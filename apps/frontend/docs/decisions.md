@@ -52,3 +52,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue "the web app counts unread notifications by reading the whole 50-item list", load test run 20261206-211442), to be confirmed by Khaled Ferjani
 - Why: the badge, polled every 60 s in every tab and refreshed after each mark-read, read the whole list with its joins and quotes to count it: 2,332 of the 4,310 list reads of the run, and the list's statement was the largest SQL cost of the run (66 s).
 - Scope: `useUnreadNotifications`, `BoardsApi.unreadCount`; on the backend, the `unread-count` route and `unreadCount` in the notifications store. Counting every unread notification, past the 50 listed, would change what the badge shows and is left open.
+
+## 2026-12-07, [UX] A sub-task opened from a list closes back to the list
+
+- Decision: a list (Today, Upcoming, My tasks, a search, a saved filter) draws the panel of the open task from the row of its outermost parent the list shows, and the task's sub-tasks open over it as on a board. A sub-task listed without its parent opens alone, and closing it goes back to the list with `?task=` removed.
+- Decided by: agent (issue [#955](https://github.com/linagora/twake-tasks/issues/955)), to be confirmed by Khaled Ferjani
+- Why: closing such a sub-task set `?task=` to a parent the list has no row for, so no panel showed and the URL kept it; a sub-task listed with its parent also opened twice.
+- Scope: the panels of the lists only. Drawing the parents a list does not show, as a board does, is left open.
