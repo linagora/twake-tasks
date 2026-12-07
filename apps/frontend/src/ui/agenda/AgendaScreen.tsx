@@ -74,6 +74,7 @@ function useContextOf(): (task: AgendaTask) => string {
 export function Group({
   label,
   tasks,
+  listed = tasks,
   tone,
   dated = false,
   highlight = '',
@@ -81,13 +82,15 @@ export function Group({
 }: {
   label: string
   tasks: (AgendaTask | SearchResult)[]
+  /** The whole list, so a parent in another group holds its sub-task's panel. */
+  listed?: (AgendaTask | SearchResult)[]
   tone?: 'error'
   dated?: boolean
   highlight?: string
   quick?: boolean
 }): ReactElement {
   const contextOf = useContextOf()
-  const panels = useAgendaPanels(tasks)
+  const panels = useAgendaPanels(listed)
   return (
     <TaskGroup label={label} count={tasks.length} tone={tone}>
       {tasks.map(task => (
@@ -614,6 +617,7 @@ function ByCompletion({ tasks }: { tasks: AgendaTask[] }): ReactElement {
               : t('filters.completedOn', { day: formatDay(day, lang) })
           }
           tasks={tasks.filter(task => dayOf(task) === day)}
+          listed={tasks}
         />
       ))}
     </>
@@ -645,6 +649,7 @@ function ByDay({
         <Group
           label={t('agenda.overdue')}
           tasks={overdue}
+          listed={tasks}
           tone="error"
           quick={quick}
         />
@@ -654,12 +659,18 @@ function ByDay({
           key={day}
           label={day === today ? t('agenda.today') : formatDay(day, lang)}
           tasks={onTime.filter(task => task.dueDate === day)}
+          listed={tasks}
           dated
           quick={quick}
         />
       ))}
       {undated.length > 0 && (
-        <Group label={t('agenda.noDate')} tasks={undated} quick={quick} />
+        <Group
+          label={t('agenda.noDate')}
+          tasks={undated}
+          listed={tasks}
+          quick={quick}
+        />
       )}
     </>
   )
