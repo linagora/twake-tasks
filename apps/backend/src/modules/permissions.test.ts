@@ -45,6 +45,7 @@ interface Fixture {
   taskId: string
   sectionId: string
   labelId: string
+  fieldId: string
   commentId: string
   inviteId: string
   templateId: string
@@ -233,6 +234,10 @@ async function fixture(kind: Kind): Promise<Fixture> {
     as.post(`${at}/labels`, { name: 'Brand' }),
     'label'
   )
+  const field = await created<{ id: string }>(
+    as.post(`${at}/custom-fields`, { name: 'Signed', type: 'checkbox' }),
+    'custom field'
+  )
   const comment = await created<{ id: string }>(
     as.post(`${at}/tasks/${task.id}/comments`, { body: 'Nice' }),
     'comment'
@@ -262,6 +267,7 @@ async function fixture(kind: Kind): Promise<Fixture> {
     taskId: task.id,
     sectionId: section.id,
     labelId: label.id,
+    fieldId: field.id,
     commentId: comment.id,
     inviteId,
     templateId: template.id
@@ -507,6 +513,18 @@ const EXAMPLES: Record<string, Example> = {
   [`PUT ${task}/labels`]: fixture => ({
     body: { labelIds: [fixture.labelId] }
   }),
+  'PATCH /boards/:boardId/fields': () => ({
+    body: { fields: { priority: 'hidden' }, columnAggregate: 'spent' }
+  }),
+  'POST /boards/:boardId/custom-fields': () => ({
+    body: { name: 'Due for review', type: 'date' }
+  }),
+  'PATCH /boards/:boardId/custom-fields/:fieldId': () => ({
+    body: { display: 'card' }
+  }),
+  'DELETE /boards/:boardId/custom-fields/:fieldId': none,
+  'GET /boards/:boardId/custom-fields/:fieldId/usage': none,
+  [`PUT ${task}/fields/:fieldId`]: () => ({ body: { value: true } }),
   'GET /templates': none,
   'POST /projects/:projectId/templates': () => ({ body: templateFields }),
   'PUT /projects/:projectId/templates/:templateId': () => ({
@@ -673,6 +691,7 @@ const EMPTY: Fixture = {
   taskId: '',
   sectionId: '',
   labelId: '',
+  fieldId: '',
   commentId: '',
   inviteId: '',
   templateId: ''

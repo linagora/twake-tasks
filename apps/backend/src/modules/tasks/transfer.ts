@@ -8,6 +8,7 @@ import {
   checkRole,
   completionFor,
   endAccessOutside,
+  followFieldValues,
   leaveTemplatesOutside,
   inSection,
   lockBoards,
@@ -210,6 +211,8 @@ export function createTransferStore(db: Db) {
     // The task and its sub-tasks take new numbers on the target board, in
     // depth order, and keep their old keys. Assignees who are not on the
     // target board are dropped and stop following, and labels follow by name.
+    // A custom field's value follows to the target's field of the same name
+    // and type, or is dropped.
     transferTask(
       identity: Identity,
       boardId: string,
@@ -266,6 +269,7 @@ export function createTransferStore(db: Db) {
           .update(tasks)
           .set(completionFor(section?.category ?? null, task))
           .where(eq(tasks.id, taskId))
+        await followFieldValues(tx, ids, to.boardId)
         if (from.projectId !== target.projectId) {
           await tx.execute(
             sql`select set_config('app.following_labels', 'on', true)`

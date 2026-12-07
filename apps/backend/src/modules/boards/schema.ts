@@ -10,6 +10,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -68,6 +69,30 @@ export const BACKGROUNDS = [
 ] as const
 
 export const boardBackground = pgEnum('board_background', BACKGROUNDS)
+
+export const FIELD_DISPLAYS = ['hidden', 'detail', 'card'] as const
+
+export const fieldDisplay = pgEnum('field_display', FIELD_DISPLAYS)
+
+export const COLUMN_AGGREGATES = [
+  'count',
+  'estimate',
+  'spent',
+  'field',
+  'none'
+] as const
+
+export const columnAggregate = pgEnum('column_aggregate', COLUMN_AGGREGATES)
+
+export const CUSTOM_FIELD_TYPES = [
+  'checkbox',
+  'date',
+  'select',
+  'multiselect',
+  'number'
+] as const
+
+export const customFieldType = pgEnum('custom_field_type', CUSTOM_FIELD_TYPES)
 
 export const projects = pgTable.withRLS(
   'projects',
@@ -202,6 +227,21 @@ export const boards = pgTable.withRLS(
     // The id of the picture an admin sent, in `board_covers`, with
     // `background` custom. A new one each time, which clients cache it by.
     backgroundImage: uuid('background_image'),
+    // The display an admin chose for each built-in field, by field: the
+    // fields never chosen take their default.
+    fieldDisplays: jsonb('field_displays')
+      .$type<Partial<Record<string, (typeof FIELD_DISPLAYS)[number]>>>()
+      .notNull()
+      .default({}),
+    columnAggregate: columnAggregate('column_aggregate')
+      .notNull()
+      .default('count'),
+    // The number field of the board's own that `field` sums. Deleting the
+    // field counts the tasks again.
+    columnAggregateField: uuid('column_aggregate_field').references(
+      (): AnyPgColumn => customFields.id,
+      { onDelete: 'set null' }
+    ),
     tenant: tenant()
   },
   table => [
@@ -212,6 +252,10 @@ export const boards = pgTable.withRLS(
       .on(table.organizationId, table.keyPrefix)
       .where(sql`${table.organizationId} is not null and not ${table.inbox}`),
     index().on(table.projectId),
+    // Deleting a custom field looks for the board summing it.
+    index()
+      .on(table.columnAggregateField)
+      .where(sql`${table.columnAggregateField} is not null`),
     uniqueIndex('boards_one_inbox_per_project')
       .on(table.projectId)
       .where(sql`${table.inbox}`),
@@ -277,6 +321,9 @@ export const tasks = pgTable.withRLS(
     descriptionText: text('description_text').notNull().default(''),
     descriptionVersion: integer('description_version').notNull().default(0),
     priority: smallint(),
+    // Days spent on the task and estimated for it.
+    spent: numeric({ precision: 7, scale: 2, mode: 'number' }),
+    estimate: numeric({ precision: 7, scale: 2, mode: 'number' }),
     dueDate: date('due_date', { mode: 'string' }),
     dueTime: time('due_time', { precision: 0 }),
     // Without a zone, the time is the same wall clock time everywhere.
@@ -342,6 +389,10 @@ export const tasks = pgTable.withRLS(
       foreignColumns: [boards.tenant, boards.id]
     }),
     check('tasks_priority', sql`${table.priority} between 1 and 4`),
+    check(
+      'tasks_time_tracking',
+      sql`${table.spent} >= 0 and ${table.estimate} >= 0`
+    ),
     check(
       'tasks_due_time_on_a_date',
       sql`${table.dueTime} is null or ${table.dueDate} is not null`
@@ -442,6 +493,152 @@ export const taskLabels = pgTable.withRLS(
       columns: [table.tenant, table.labelId],
       foreignColumns: [labels.tenant, labels.id]
     }),
+    tenantPolicy(
+      table.organizationId,
+      sql`exists (select 1 from ${tasks} where ${tasks.id} = ${table.taskId})`
+    )
+  ]
+)
+
+// A field of the board's own, which each task of the board may fill.
+export const customFields = pgTable.withRLS(
+  'custom_fields',
+  {
+    id: id(),
+    boardId: uuid('board_id')
+      .notNull()
+      .references(() => boards.id, { onDelete: 'cascade' }),
+    organizationId: organizationId(),
+    name: text().notNull(),
+    type: customFieldType().notNull(),
+    display: fieldDisplay().notNull().default('detail'),
+    // What a number field's values count, shown after them.
+    unit: text(),
+    position: sortKey().notNull(),
+    tenant: tenant()
+  },
+  table => [
+    unique().on(table.tenant, table.id),
+    unique().on(table.boardId, table.position),
+    uniqueIndex('custom_fields_board_id_lower_name_index').on(
+      table.boardId,
+      sql`lower(${table.name})`
+    ),
+    foreignKey({
+      columns: [table.tenant, table.boardId],
+      foreignColumns: [boards.tenant, boards.id]
+    }),
+    tenantPolicy(table.organizationId, visibleBoard(table.boardId))
+  ]
+)
+
+const visibleField = (fieldId: AnyPgColumn): SQL =>
+  sql`exists (select 1 from ${customFields} where ${customFields.id} = ${fieldId})`
+
+// The choices of a select or multiselect field, in their order.
+export const customFieldOptions = pgTable.withRLS(
+  'custom_field_options',
+  {
+    id: id(),
+    fieldId: uuid('field_id')
+      .notNull()
+      .references(() => customFields.id, { onDelete: 'cascade' }),
+    organizationId: organizationId(),
+    name: text().notNull(),
+    color: text(),
+    position: sortKey().notNull(),
+    tenant: tenant()
+  },
+  table => [
+    unique().on(table.fieldId, table.id),
+    unique().on(table.fieldId, table.position),
+    uniqueIndex('custom_field_options_field_id_lower_name_index').on(
+      table.fieldId,
+      sql`lower(${table.name})`
+    ),
+    foreignKey({
+      columns: [table.tenant, table.fieldId],
+      foreignColumns: [customFields.tenant, customFields.id]
+    }),
+    tenantPolicy(table.organizationId, visibleField(table.fieldId))
+  ]
+)
+
+// The value of a custom field on a task, in the column of the field's type,
+// but for a multiselect, whose options are in `task_field_options`. Deleting
+// an option deletes the values that chose it.
+export const taskFieldValues = pgTable.withRLS(
+  'task_field_values',
+  {
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    fieldId: uuid('field_id')
+      .notNull()
+      .references(() => customFields.id, { onDelete: 'cascade' }),
+    organizationId: organizationId(),
+    checked: boolean(),
+    day: date({ mode: 'string' }),
+    optionId: uuid('option_id'),
+    number: numeric({ precision: 11, scale: 2, mode: 'number' }),
+    tenant: tenant()
+  },
+  table => [
+    primaryKey({ columns: [table.taskId, table.fieldId] }),
+    index().on(table.fieldId),
+    foreignKey({
+      columns: [table.tenant, table.taskId],
+      foreignColumns: [tasks.tenant, tasks.id]
+    }),
+    foreignKey({
+      columns: [table.tenant, table.fieldId],
+      foreignColumns: [customFields.tenant, customFields.id]
+    }),
+    foreignKey({
+      columns: [table.fieldId, table.optionId],
+      foreignColumns: [customFieldOptions.fieldId, customFieldOptions.id]
+    }).onDelete('cascade'),
+    check(
+      'task_field_values_one_value',
+      sql`num_nonnulls(${table.checked}, ${table.day}, ${table.optionId}, ${table.number}) = 1`
+    ),
+    tenantPolicy(
+      table.organizationId,
+      sql`exists (select 1 from ${tasks} where ${tasks.id} = ${table.taskId})`
+    )
+  ]
+)
+
+// The options a task picked in a multiselect field, a row each. Deleting an
+// option takes it off the tasks.
+export const taskFieldOptions = pgTable.withRLS(
+  'task_field_options',
+  {
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    fieldId: uuid('field_id')
+      .notNull()
+      .references(() => customFields.id, { onDelete: 'cascade' }),
+    optionId: uuid('option_id').notNull(),
+    organizationId: organizationId(),
+    tenant: tenant()
+  },
+  table => [
+    primaryKey({ columns: [table.taskId, table.fieldId, table.optionId] }),
+    index().on(table.fieldId, table.optionId),
+    foreignKey({
+      columns: [table.tenant, table.taskId],
+      foreignColumns: [tasks.tenant, tasks.id]
+    }),
+    foreignKey({
+      columns: [table.tenant, table.fieldId],
+      foreignColumns: [customFields.tenant, customFields.id]
+    }),
+    foreignKey({
+      columns: [table.fieldId, table.optionId],
+      foreignColumns: [customFieldOptions.fieldId, customFieldOptions.id]
+    }).onDelete('cascade'),
     tenantPolicy(
       table.organizationId,
       sql`exists (select 1 from ${tasks} where ${tasks.id} = ${table.taskId})`

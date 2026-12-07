@@ -445,6 +445,10 @@
     "title": "%{actor} hat sie von %{from} in %{to} umbenannt",
     "priority": "%{actor} hat die Priorität auf P%{level} gesetzt",
     "priorityCleared": "%{actor} hat die Priorität entfernt",
+    "spent": "%{actor} hat den Aufwand auf %{days} gesetzt",
+    "spentCleared": "%{actor} hat den Aufwand entfernt",
+    "estimate": "%{actor} hat die Schätzung auf %{days} gesetzt",
+    "estimateCleared": "%{actor} hat die Schätzung entfernt",
     "dueDate": "%{actor} hat das Fälligkeitsdatum auf %{date} gesetzt",
     "dueDateCleared": "%{actor} hat das Fälligkeitsdatum entfernt",
     "deadline": "%{actor} hat die Frist auf %{date} gesetzt",
@@ -1025,7 +1029,13 @@
     "count": "%{shown} von %{total}",
     "noMatch": "Keine Aufgabe dieses Boards entspricht diesen Filtern.",
     "clearAll": "Filter zurücksetzen",
-    "shortcut": "Board filtern"
+    "shortcut": "Board filtern",
+    "values": {
+      "checked": "Angehakt",
+      "unchecked": "Nicht angehakt",
+      "set": "Hat einen Wert",
+      "empty": "Leer"
+    }
   },
   "agenda": {
     "subtaskOf": "Teilaufgabe von %{title}",
@@ -1143,5 +1153,115 @@
   },
   "page": {
     "breadcrumb": "Ort der Seite"
+  },
+  "manage": {
+    "button": "Verwalten",
+    "title": "%{name} verwalten",
+    "close": "Schließen",
+    "sections": "Board-Einstellungen",
+    "general": "Allgemein",
+    "fields": "Felder",
+    "columns": "Spalten",
+    "cover": "Titelbild",
+    "builtIn": "Aufgabenfelder",
+    "custom": "Eigene Felder",
+    "customHint": "Eigene Felder für die Aufgaben dieses Boards, höchstens %{max}.",
+    "aggregate": "Spaltenköpfe zeigen",
+    "aggregateHint": "In der Kanban-Ansicht, neben dem Namen jeder Spalte.",
+    "failed": "Die Änderung konnte nicht gespeichert werden."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Zuständige",
+      "labels": "Labels",
+      "priority": "Priorität",
+      "dates": "Termine",
+      "timeTracking": "Zeiterfassung",
+      "dependencies": "Abhängigkeiten",
+      "reminders": "Erinnerungen"
+    },
+    "displays": {
+      "hidden": "Ausgeblendet",
+      "detail": "Aufgabendetails",
+      "card": "Details und Karte"
+    },
+    "types": {
+      "checkbox": "Kontrollkästchen",
+      "date": "Datum",
+      "number": "Zahl",
+      "select": "Einfachauswahl",
+      "multiselect": "Mehrfachauswahl"
+    },
+    "aggregates": {
+      "count": "Anzahl der Aufgaben",
+      "estimate": "Schätzung gesamt",
+      "spent": "Aufwand gesamt",
+      "field": "%{name} gesamt",
+      "none": "Nichts"
+    },
+    "new": "Neues Feld",
+    "newTitle": "Neues Feld",
+    "editTitle": "Feld bearbeiten",
+    "create": "Erstellen",
+    "edit": "%{name} bearbeiten",
+    "delete": "%{name} löschen",
+    "name": "Name",
+    "type": "Typ",
+    "typeFixed": "Der Typ eines Felds kann nicht geändert werden.",
+    "unit": "Einheit",
+    "unitHint": "Optional, wird nach den Zahlen angezeigt, z. B. „Pkt.“.",
+    "options": "Optionen",
+    "optionNumber": "Option %{number}",
+    "optionColor": "Farbe von %{name}",
+    "addOption": "Option hinzufügen",
+    "removeOption": "%{name} entfernen",
+    "moveUp": "%{name} nach oben",
+    "moveDown": "%{name} nach unten",
+    "removedOptions": "Eine entfernte Option wird bei den Aufgaben gelöscht, die sie haben.",
+    "duplicateOption": "Zwei Optionen haben denselben Namen.",
+    "unnamedOption": "Benennen Sie jede Option oder entfernen Sie sie mit ihrer Schaltfläche.",
+    "limit": "Ein Board hat höchstens %{max} eigene Felder.",
+    "nameTaken": "Das Board hat bereits ein Feld namens „%{name}“.",
+    "saveFailed": "Das Feld konnte nicht gespeichert werden.",
+    "deleteTitle": "„%{name}“ löschen?",
+    "deleteText": "Seine Werte bei %{smart_count} Aufgabe gehen verloren. |||| Seine Werte bei %{smart_count} Aufgaben gehen verloren.",
+    "counting": "Aufgaben mit einem Wert werden gezählt…",
+    "deleteUncounted": "Seine Werte bei den Aufgaben gehen verloren.",
+    "confirmDelete": "Löschen",
+    "deleteFailed": "Das Feld konnte nicht gelöscht werden.",
+    "none": "Keine",
+    "pickDay": "%{name} wählen, derzeit %{day}",
+    "chooseOptions": "%{name} wählen, derzeit %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Außerdem %{names}",
+    "numberRefused": {
+      "invalid": "Geben Sie eine Zahl ein.",
+      "decimals": "Höchstens zwei Dezimalstellen.",
+      "tooLarge": "Zahl zu groß."
+    },
+    "sum": "Σ %{amount}",
+    "total": "%{name} gesamt: %{amount}",
+    "valueFailed": "Der Wert konnte nicht gespeichert werden."
+  },
+  "timeTracking": {
+    "label": "Zeiterfassung",
+    "spent": "Aufwand",
+    "estimate": "Schätzung",
+    "unit": "T",
+    "days": "%{amount} Tag |||| %{amount} Tage",
+    "none": "keine",
+    "refused": {
+      "invalid": "Geben Sie eine Anzahl Tage ein.",
+      "negative": "Darf nicht negativ sein.",
+      "decimals": "Höchstens zwei Dezimalstellen.",
+      "tooLarge": "Zu viele Tage."
+    },
+    "chip": "%{spent} / %{estimate} T",
+    "chipLabel": "Aufwand %{spent}, geschätzt %{estimate}",
+    "sum": "Σ %{amount} T",
+    "estimateTotal": "Schätzung gesamt: %{amount} Tag |||| Schätzung gesamt: %{amount} Tage",
+    "spentTotal": "Aufwand gesamt: %{amount} Tag |||| Aufwand gesamt: %{amount} Tage",
+    "columnTotal": "%{section}, %{total}"
   }
 }

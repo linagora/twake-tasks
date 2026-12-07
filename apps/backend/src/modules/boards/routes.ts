@@ -1,6 +1,7 @@
 import {
   backgroundChoice,
   backgroundImageParams,
+  boardFieldSettings,
   boardParams,
   boardRename,
   boardChangesQuery,
@@ -8,18 +9,25 @@ import {
   boardResponse,
   boardsQuery,
   boardsResponse,
+  customField,
+  customFieldChanges,
+  customFieldParams,
+  fieldUsageResponse,
+  fieldValueChange,
   keyPrefixParams,
   labelChanges,
   labeling,
   labelParams,
   layoutChoice,
   newBoard,
+  newCustomField,
   newLabel,
   newSection,
   sectionChanges,
   sectionDeletion,
   sectionMove,
   sectionParams,
+  taskFieldParams,
   taskParams,
   zoneQuery
 } from '@twake-tasks/api-contract'
@@ -41,6 +49,7 @@ import {
   createBackgroundStore,
   MAX_BACKGROUND_BYTES
 } from './backgrounds.ts'
+import { createFieldStore } from './fields.ts'
 import { createLabelStore } from './labels.ts'
 import { createLayoutStore } from './layouts.ts'
 import { completionsOf } from './progress.ts'
@@ -83,6 +92,21 @@ export type ContractMatchesBackend = [
   Assert<Same<Values<typeof wire.LAYOUTS>, Values<typeof db.LAYOUTS>>>,
   Assert<Same<Values<typeof wire.BACKGROUNDS>, Values<typeof db.BACKGROUNDS>>>,
   Assert<
+    Same<Values<typeof wire.FIELD_DISPLAYS>, Values<typeof db.FIELD_DISPLAYS>>
+  >,
+  Assert<
+    Same<
+      Values<typeof wire.COLUMN_AGGREGATES>,
+      Values<typeof db.COLUMN_AGGREGATES>
+    >
+  >,
+  Assert<
+    Same<
+      Values<typeof wire.CUSTOM_FIELD_TYPES>,
+      Values<typeof db.CUSTOM_FIELD_TYPES>
+    >
+  >,
+  Assert<
     Same<
       Exclude<
         (typeof wire.REFUSALS)['options'][number],
@@ -112,6 +136,7 @@ export function registerBoards(
   const labelStore = createLabelStore(deps.db)
   const layoutStore = createLayoutStore(deps.db)
   const backgroundStore = createBackgroundStore(deps.db)
+  const fieldStore = createFieldStore(deps.db)
 
   // The picture comes as is, its type in the content type.
   app.addContentTypeParser(
@@ -320,6 +345,71 @@ export function registerBoards(
           params.boardId,
           params.taskId,
           body.labelIds
+        )
+    }),
+    defineRoute({
+      method: 'PATCH',
+      url: '/boards/:boardId/fields',
+      access: admin,
+      params: boardParams,
+      body: boardFieldSettings,
+      status: 204,
+      handler: ({ identity, params, body }) =>
+        fieldStore.setFieldSettings(identity, params.boardId, body)
+    }),
+    defineRoute({
+      method: 'POST',
+      url: '/boards/:boardId/custom-fields',
+      access: admin,
+      params: boardParams,
+      body: newCustomField,
+      status: 201,
+      response: customField,
+      handler: ({ identity, params, body }) =>
+        fieldStore.createField(identity, params.boardId, body)
+    }),
+    defineRoute({
+      method: 'PATCH',
+      url: '/boards/:boardId/custom-fields/:fieldId',
+      access: admin,
+      params: customFieldParams,
+      body: customFieldChanges,
+      response: customField,
+      handler: ({ identity, params, body }) =>
+        fieldStore.editField(identity, params.boardId, params.fieldId, body)
+    }),
+    defineRoute({
+      method: 'DELETE',
+      url: '/boards/:boardId/custom-fields/:fieldId',
+      access: admin,
+      params: customFieldParams,
+      status: 204,
+      handler: ({ identity, params }) =>
+        fieldStore.deleteField(identity, params.boardId, params.fieldId)
+    }),
+    defineRoute({
+      method: 'GET',
+      url: '/boards/:boardId/custom-fields/:fieldId/usage',
+      access: admin,
+      params: customFieldParams,
+      response: fieldUsageResponse,
+      handler: ({ identity, params }) =>
+        fieldStore.fieldUsage(identity, params.boardId, params.fieldId)
+    }),
+    defineRoute({
+      method: 'PUT',
+      url: '/boards/:boardId/tasks/:taskId/fields/:fieldId',
+      access: editor,
+      params: taskFieldParams,
+      body: fieldValueChange,
+      status: 204,
+      handler: ({ identity, params, body }) =>
+        fieldStore.setFieldValue(
+          identity,
+          params.boardId,
+          params.taskId,
+          params.fieldId,
+          body.value
         )
     }),
     defineRoute({

@@ -1,0 +1,156 @@
+import { Number as NumberIcon } from '@linagora/twake-icons'
+import {
+  Dialog,
+  DialogContent,
+  MenuItem,
+  Select,
+  Tab,
+  Tabs,
+  Typography
+} from '@linagora/twake-mui'
+import { useId, useState, type ReactElement } from 'react'
+
+import { DialogHeader } from '@/ds/DialogHeader'
+import { SettingsRow } from '@/ds/SettingsTable'
+import type { Board } from '@/domain/board'
+import { COLUMN_AGGREGATES, type ColumnAggregate } from '@/domain/fields'
+import { BackgroundPicker } from '@/ui/boards/Backgrounds'
+import { summedField } from '@/ui/boards/columnAggregate'
+import { FieldSettings, SaveError } from '@/ui/boards/FieldSettings'
+import { useI18n } from '@/ui/i18n/useI18n'
+import { useFieldSettings } from '@/ui/queries/fields'
+
+type Section = 'general' | 'fields' | 'columns'
+
+const isAggregate = (value: string): value is ColumnAggregate =>
+  (COLUMN_AGGREGATES as readonly string[]).includes(value)
+
+/**
+ * The board's settings, for its admins while it is not archived. `cover` is
+ * off in an embed, which shows no cover to choose: it opens on Fields.
+ */
+export function ManageBoardDialog({
+  board,
+  cover,
+  onClose
+}: {
+  board: Board
+  cover: boolean
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const titleId = useId()
+  const tabsId = useId()
+  const sections: Section[] = cover
+    ? ['general', 'fields', 'columns']
+    : ['fields', 'columns']
+  const [section, setSection] = useState<Section>(sections[0] ?? 'fields')
+
+  return (
+    <Dialog open onClose={onClose} aria-labelledby={titleId} size="medium">
+      <DialogHeader
+        id={titleId}
+        title={t('manage.title', { name: board.name })}
+        close={{ label: t('manage.close'), onClick: onClose }}
+      />
+      <Tabs
+        value={section}
+        aria-label={t('manage.sections')}
+        onChange={(_event, value: Section) => {
+          setSection(value)
+        }}
+        className="u-ph-2"
+      >
+        {sections.map(each => (
+          <Tab
+            key={each}
+            value={each}
+            label={t(`manage.${each}`)}
+            id={`${tabsId}-${each}`}
+            aria-controls={`${tabsId}-panel`}
+          />
+        ))}
+      </Tabs>
+      <DialogContent
+        role="tabpanel"
+        id={`${tabsId}-panel`}
+        aria-labelledby={`${tabsId}-${section}`}
+        className="u-pb-1-half"
+      >
+        {section === 'general' && (
+          <>
+            <Typography variant="h6" component="h3" className="u-mb-1">
+              {t('manage.cover')}
+            </Typography>
+            <BackgroundPicker board={board} />
+          </>
+        )}
+        {section === 'fields' && <FieldSettings board={board} />}
+        {section === 'columns' && <ColumnSettings board={board} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ColumnSettings({ board }: { board: Board }): ReactElement {
+  const { t } = useI18n()
+  const labelId = useId()
+  const save = useFieldSettings(board.id)
+  const summed = summedField(board)
+  // A summed field is chosen as `field:<id>`; a board whose field is gone counts.
+  const value = summed
+    ? `field:${summed.id}`
+    : board.columnAggregate === 'field'
+      ? 'count'
+      : board.columnAggregate
+  const numberFields = board.customFields.filter(
+    field => field.type === 'number'
+  )
+  const choices = COLUMN_AGGREGATES.flatMap(aggregate =>
+    aggregate === 'field'
+      ? numberFields.map(field => ({
+          value: `field:${field.id}`,
+          label: t('fields.aggregates.field', { name: field.name })
+        }))
+      : [{ value: aggregate, label: t(`fields.aggregates.${aggregate}`) }]
+  )
+  return (
+    <>
+      <SettingsRow
+        icon={NumberIcon}
+        label={t('manage.aggregate')}
+        labelId={labelId}
+        hint={t('manage.aggregateHint')}
+      >
+        <Select
+          size="small"
+          value={value}
+          labelId={labelId}
+          onChange={event => {
+            const chosen = event.target.value
+            if (chosen.startsWith('field:')) {
+              save.mutate({
+                columnAggregate: 'field',
+                columnAggregateField: chosen.slice('field:'.length)
+              })
+            } else if (isAggregate(chosen)) {
+              save.mutate({ columnAggregate: chosen })
+            }
+          }}
+        >
+          {choices.map(choice => (
+            <MenuItem key={choice.value} value={choice.value}>
+              {choice.label}
+            </MenuItem>
+          ))}
+        </Select>
+      </SettingsRow>
+      <SaveError
+        failed={save.isError}
+        onRetry={() => {
+          if (save.variables) save.mutate(save.variables)
+        }}
+      />
+    </>
+  )
+}

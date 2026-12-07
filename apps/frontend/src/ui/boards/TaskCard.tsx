@@ -13,7 +13,9 @@ import {
 import { Icon } from '@/ds/Icon'
 import { SortableCard } from '@/ds/Sortable'
 import { isDone } from '@/domain/board'
+import { shows, type CustomField, type FieldDisplays } from '@/domain/fields'
 import { BoardTasks, CardMenu, type CardContext } from '@/ui/boards/CardMenu'
+import { CustomFieldChips, hasCardFields } from '@/ui/boards/CustomFields'
 import { useKeySelect, usePickByClick } from '@/ui/boards/Selection'
 import { Subtasks } from '@/ui/boards/Subtasks'
 import {
@@ -22,6 +24,7 @@ import {
   DueChip,
   PriorityChip
 } from '@/ui/boards/TaskFacts'
+import { TimeChip } from '@/ui/boards/TimeTracking'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useSubtasks } from '@/ui/queries/boards'
 import { useNewTaskHighlight } from '@/ui/shell/NewTaskHighlight'
@@ -30,9 +33,14 @@ import { useNewTaskHighlight } from '@/ui/shell/NewTaskHighlight'
 // renders only its own card.
 export const TaskCard = memo(function TaskCard({
   sortable = false,
+  fields,
+  customFields,
   ...context
 }: CardContext & {
   sortable?: boolean
+  /** Where the board shows the fields of its tasks: a card shows `card` ones. */
+  fields: FieldDisplays
+  customFields: CustomField[]
   /** Unread: a new day renders the card again, so its due date turns overdue. */
   today: string
 }): ReactElement {
@@ -51,11 +59,19 @@ export const TaskCard = memo(function TaskCard({
   const [showSubtasks, setShowSubtasks] = useState(false)
   const subtasks = useSubtasks(boardId, task.id)
   const done = subtasks.filter(each => each.completedAt !== null).length
-  const blocked = task.blockers.length > 0 && !taskDone
+  const onCard = (field: keyof FieldDisplays) => shows(fields[field], 'card')
+  const blocked =
+    onCard('dependencies') && task.blockers.length > 0 && !taskDone
+  const priority = onCard('priority') ? task.priority : null
+  const assignees = onCard('assignees') ? task.assignees : []
+  const time =
+    onCard('timeTracking') && (task.spent !== null || task.estimate !== null)
   const facts =
     blocked ||
-    task.priority !== null ||
-    task.dueDate !== null ||
+    priority !== null ||
+    (onCard('dates') && task.dueDate !== null) ||
+    time ||
+    hasCardFields(task, customFields) ||
     subtasks.length > 0 ||
     task.commentCount > 0
 
@@ -63,9 +79,10 @@ export const TaskCard = memo(function TaskCard({
     <>
       <Meta>
         <SelectableKey taskKey={task.key} select={select} />
-        {task.labels.map(label => (
-          <LabelChip key={label.id} name={label.name} color={label.color} />
-        ))}
+        {onCard('labels') &&
+          task.labels.map(label => (
+            <LabelChip key={label.id} name={label.name} color={label.color} />
+          ))}
       </Meta>
       <CardTitle done={taskDone}>
         <Link
@@ -83,11 +100,13 @@ export const TaskCard = memo(function TaskCard({
           {task.title}
         </Link>
       </CardTitle>
-      {(facts || task.assignees.length > 0) && (
+      {(facts || assignees.length > 0) && (
         <Meta>
           {blocked && <BlockedChip task={task} />}
-          {task.priority !== null && <PriorityChip priority={task.priority} />}
-          <DueChip task={task} />
+          {priority !== null && <PriorityChip priority={priority} />}
+          {onCard('dates') && <DueChip task={task} />}
+          {time && <TimeChip task={task} />}
+          <CustomFieldChips task={task} fields={customFields} />
           {subtasks.length > 0 && (
             <Button
               variant="text"
@@ -115,7 +134,7 @@ export const TaskCard = memo(function TaskCard({
               {task.commentCount}
             </MetaChip>
           )}
-          {task.assignees.length > 0 && <Assignees people={task.assignees} />}
+          {assignees.length > 0 && <Assignees people={assignees} />}
         </Meta>
       )}
       {showSubtasks && (

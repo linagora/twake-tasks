@@ -211,7 +211,9 @@ export function createArchiveStore(db: Db) {
           board,
           rows,
           await membersOf(tx, board),
-          await labelsOn(tx, board)
+          await labelsOn(tx, board),
+          // A hidden task's panel shows its values.
+          { fieldValues: true }
         )
         return described.map((task, index) => ({
           ...task,

@@ -21,6 +21,7 @@ export {
   describeTasksOf,
   shown
 } from './describe.ts'
+export { followFieldValues } from './fieldCopies.ts'
 export { freeKeyPrefix } from './keyPrefixes.ts'
 export { labelsOn, labelsOnProjects } from './labels.ts'
 export {
@@ -66,6 +67,8 @@ export {
   taskAssignees,
   taskFollowers,
   taskHistory,
+  taskFieldOptions,
+  taskFieldValues,
   taskLabels,
   taskLinks,
   taskReminders,

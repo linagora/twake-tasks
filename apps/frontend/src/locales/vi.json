@@ -445,6 +445,10 @@
     "title": "%{actor} đã đổi tên từ %{from} thành %{to}",
     "priority": "%{actor} đã đặt độ ưu tiên P%{level}",
     "priorityCleared": "%{actor} đã bỏ độ ưu tiên",
+    "spent": "%{actor} đặt thời gian đã dùng là %{days}",
+    "spentCleared": "%{actor} đã xóa thời gian đã dùng",
+    "estimate": "%{actor} đặt ước tính là %{days}",
+    "estimateCleared": "%{actor} đã xóa ước tính",
     "dueDate": "%{actor} đã đặt hạn %{date}",
     "dueDateCleared": "%{actor} đã bỏ hạn",
     "deadline": "%{actor} đã đặt hạn chót %{date}",
@@ -1025,7 +1029,13 @@
     "count": "%{shown} / %{total}",
     "noMatch": "Không có công việc nào trên bảng này khớp với các bộ lọc.",
     "clearAll": "Xóa bộ lọc",
-    "shortcut": "Lọc bảng"
+    "shortcut": "Lọc bảng",
+    "values": {
+      "checked": "Đã đánh dấu",
+      "unchecked": "Chưa đánh dấu",
+      "set": "Có giá trị",
+      "empty": "Trống"
+    }
   },
   "agenda": {
     "subtaskOf": "Việc con của %{title}",
@@ -1143,5 +1153,115 @@
   },
   "page": {
     "breadcrumb": "Vị trí của trang"
+  },
+  "manage": {
+    "button": "Quản lý",
+    "title": "Quản lý %{name}",
+    "close": "Đóng",
+    "sections": "Cài đặt bảng",
+    "general": "Chung",
+    "fields": "Trường",
+    "columns": "Cột",
+    "cover": "Ảnh bìa",
+    "builtIn": "Trường của nhiệm vụ",
+    "custom": "Trường tùy chỉnh",
+    "customHint": "Các trường riêng cho nhiệm vụ của bảng này, tối đa %{max}.",
+    "aggregate": "Tiêu đề cột hiển thị",
+    "aggregateHint": "Trong bố cục Kanban, bên cạnh tên mỗi cột.",
+    "failed": "Không thể lưu thay đổi."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Người được giao",
+      "labels": "Nhãn",
+      "priority": "Mức ưu tiên",
+      "dates": "Ngày",
+      "timeTracking": "Theo dõi thời gian",
+      "dependencies": "Phụ thuộc",
+      "reminders": "Lời nhắc"
+    },
+    "displays": {
+      "hidden": "Ẩn",
+      "detail": "Chi tiết nhiệm vụ",
+      "card": "Chi tiết và thẻ"
+    },
+    "types": {
+      "checkbox": "Ô đánh dấu",
+      "date": "Ngày",
+      "number": "Số",
+      "select": "Một lựa chọn",
+      "multiselect": "Nhiều lựa chọn"
+    },
+    "aggregates": {
+      "count": "Số nhiệm vụ",
+      "estimate": "Tổng ước tính",
+      "spent": "Tổng đã dùng",
+      "field": "Tổng %{name}",
+      "none": "Không gì"
+    },
+    "new": "Trường mới",
+    "newTitle": "Trường mới",
+    "editTitle": "Sửa trường",
+    "create": "Tạo",
+    "edit": "Sửa %{name}",
+    "delete": "Xóa %{name}",
+    "name": "Tên",
+    "type": "Loại",
+    "typeFixed": "Không thể đổi loại của một trường.",
+    "unit": "Đơn vị",
+    "unitHint": "Không bắt buộc, hiển thị sau các số, như “điểm”.",
+    "options": "Tùy chọn",
+    "optionNumber": "Tùy chọn %{number}",
+    "optionColor": "Màu của %{name}",
+    "addOption": "Thêm tùy chọn",
+    "removeOption": "Bỏ %{name}",
+    "moveUp": "Đưa %{name} lên",
+    "moveDown": "Đưa %{name} xuống",
+    "removedOptions": "Tùy chọn bị bỏ sẽ được xóa khỏi các nhiệm vụ đang dùng nó.",
+    "duplicateOption": "Hai tùy chọn trùng tên.",
+    "unnamedOption": "Hãy đặt tên cho từng lựa chọn, hoặc xóa nó bằng nút của nó.",
+    "limit": "Mỗi bảng có tối đa %{max} trường tùy chỉnh.",
+    "nameTaken": "Bảng đã có một trường tên “%{name}”.",
+    "saveFailed": "Không thể lưu trường.",
+    "deleteTitle": "Xóa “%{name}”?",
+    "deleteText": "Giá trị của nó trên %{smart_count} nhiệm vụ sẽ mất.",
+    "counting": "Đang đếm các nhiệm vụ có giá trị…",
+    "deleteUncounted": "Giá trị của nó trên các nhiệm vụ sẽ mất.",
+    "confirmDelete": "Xóa",
+    "deleteFailed": "Không thể xóa trường.",
+    "none": "Không có",
+    "pickDay": "Chọn %{name}, hiện là %{day}",
+    "chooseOptions": "Chọn %{name}, hiện là %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Còn %{names}",
+    "numberRefused": {
+      "invalid": "Hãy nhập một số.",
+      "decimals": "Tối đa hai chữ số thập phân.",
+      "tooLarge": "Số quá lớn."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Tổng %{name}: %{amount}",
+    "valueFailed": "Không thể lưu giá trị."
+  },
+  "timeTracking": {
+    "label": "Theo dõi thời gian",
+    "spent": "Đã dùng",
+    "estimate": "Ước tính",
+    "unit": "ng",
+    "days": "%{amount} ngày",
+    "none": "không có",
+    "refused": {
+      "invalid": "Hãy nhập số ngày.",
+      "negative": "Không được âm.",
+      "decimals": "Tối đa hai chữ số thập phân.",
+      "tooLarge": "Quá nhiều ngày."
+    },
+    "chip": "%{spent} / %{estimate} ng",
+    "chipLabel": "Đã dùng %{spent}, ước tính %{estimate}",
+    "sum": "Σ %{amount} ng",
+    "estimateTotal": "Tổng ước tính: %{amount} ngày",
+    "spentTotal": "Tổng đã dùng: %{amount} ngày",
+    "columnTotal": "%{section}, %{total}"
   }
 }

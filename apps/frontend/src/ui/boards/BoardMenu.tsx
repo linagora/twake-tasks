@@ -7,9 +7,9 @@ import {
   Files,
   FolderMoveto,
   Logout,
-  Palette,
   Pen,
   Restore,
+  Settings,
   Stack,
   Trash,
   Upload
@@ -24,7 +24,6 @@ import { IconMenuItem } from '@/ds/IconMenuItem'
 import { Menu } from '@/ds/Menu'
 import { Toast } from '@/ds/Toast'
 import {
-  hasOwnCover,
   isArchivable,
   isEditable,
   isManageable,
@@ -35,10 +34,10 @@ import {
   ArchiveBoardDialog,
   BoardArchivedNotice
 } from '@/ui/boards/ArchiveBoardDialog'
-import { BackgroundDialog } from '@/ui/boards/Backgrounds'
 import { ExportDialog } from '@/ui/boards/ExportDialog'
 import { ImportDialog } from '@/ui/boards/ImportDialog'
 import { LeaveBoardDialog } from '@/ui/boards/LeaveBoardDialog'
+import { ManageBoardDialog } from '@/ui/boards/ManageBoard'
 import { NewBoardDialog } from '@/ui/boards/NewBoardDialog'
 import {
   useSetBoardArchived,
@@ -50,11 +49,14 @@ import { useSession } from '@/ui/session/SessionGate'
 
 export function BoardMenu({
   board,
+  cover,
   onOpenShelf,
   onMove,
   onRename
 }: {
   board: Board
+  /** Off in an embed, whose settings then have no cover to choose. */
+  cover: boolean
   onOpenShelf: (shelf: Shelf) => void
   onMove?: (() => void) | undefined
   onRename?: (() => void) | undefined
@@ -70,14 +72,14 @@ export function BoardMenu({
     | 'import'
     | 'copy'
     | 'leave'
-    | 'background'
+    | 'manage'
     | null
   >(null)
+  const [managing, setManaging] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [csv, setCsv] = useState<'export' | 'import' | null>(null)
   const [copying, setCopying] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const [choosing, setChoosing] = useState(false)
   const [archivedNotice, setArchivedNotice] = useState(false)
   const [templateNotice, setTemplateNotice] = useState(false)
   const setLayout = useSetLayout(board.id)
@@ -137,13 +139,17 @@ export function BoardMenu({
               if (next === 'export' || next === 'import') setCsv(next)
               if (next === 'copy') setCopying(true)
               if (next === 'leave') setLeaving(true)
-              if (next === 'background') setChoosing(true)
+              if (next === 'manage') setManaging(true)
             }
           }
         }}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
+        {isManageable(board) &&
+          item(Settings, t('manage.button'), () => {
+            setNext('manage')
+          })}
         {isManageable(board) &&
           board.layout !== board.defaultLayout &&
           item(Check, t('layout.useAsDefault'), () => {
@@ -191,15 +197,6 @@ export function BoardMenu({
           item(Pen, t('board.rename'), () => {
             setNext('rename')
           })}
-        {isManageable(board) &&
-          !embedded &&
-          item(
-            Palette,
-            t(hasOwnCover(board) ? 'background.change' : 'background.add'),
-            () => {
-              setNext('background')
-            }
-          )}
         {onMove && item(FolderMoveto, t('moveBoard.action'), onMove)}
         {archivable &&
           item(
@@ -220,6 +217,15 @@ export function BoardMenu({
             setNext('leave')
           })}
       </Menu>
+      {managing && (
+        <ManageBoardDialog
+          board={board}
+          cover={cover}
+          onClose={() => {
+            setManaging(false)
+          }}
+        />
+      )}
       {csv === 'export' && (
         <ExportDialog
           board={board}
@@ -284,14 +290,6 @@ export function BoardMenu({
         >
           <Alert severity="error">{t('boardTemplate.failed')}</Alert>
         </Toast>
-      )}
-      {choosing && (
-        <BackgroundDialog
-          board={board}
-          onClose={() => {
-            setChoosing(false)
-          }}
-        />
       )}
       {confirming && (
         <ArchiveBoardDialog
