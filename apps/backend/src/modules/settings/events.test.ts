@@ -110,6 +110,19 @@ describe('user.settings.updated', () => {
     expect(await settingsOf(email)).toMatchObject({ theme: null })
   })
 
+  it('keeps a zone under the name Postgres knows, and drops one it does not', async () => {
+    const legacy = anEmail()
+    const offset = anEmail()
+
+    await deliver(1, { email: legacy, timezone: 'Asia/Calcutta' })
+    await deliver(1, { email: offset, timezone: '+03:00' })
+
+    expect(await settingsOf(legacy)).toMatchObject({
+      timezone: 'Asia/Kolkata'
+    })
+    expect(await settingsOf(offset)).toMatchObject({ timezone: null })
+  })
+
   it('drops a message without an email', async () => {
     await expect(deliver(1, { language: 'fr' })).rejects.toThrow(
       MalformedEventError
