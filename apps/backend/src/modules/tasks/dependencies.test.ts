@@ -25,12 +25,12 @@ interface Linked {
   task: { key: string; boardName: string; done: boolean } | null
 }
 
-async function aBoard(owner: TestUser, keyPrefix: string) {
-  const board = (
+async function aBoard(owner: TestUser, keyPrefix: string, projectId?: string) {
+  const { id: board, project } = (
     await api
       .as(owner)
-      .post('/boards', { name: `Board ${keyPrefix}`, keyPrefix })
-  ).json<{ id: string }>().id
+      .post('/boards', { name: `Board ${keyPrefix}`, keyPrefix, projectId })
+  ).json<{ id: string; project: { id: string } }>()
   const task = async (title: string) => {
     const id = (
       await api
@@ -39,7 +39,7 @@ async function aBoard(owner: TestUser, keyPrefix: string) {
     ).json<{ id: string }>().id
     return { id, at: `/boards/${board}/tasks/${id}` }
   }
-  return { id: board, task }
+  return { id: board, projectId: project.id, task }
 }
 
 const linksOf = async (user: TestUser, at: string) =>
@@ -308,6 +308,39 @@ describe('task dependencies', () => {
         })
       ).statusCode
     ).toBe(204)
+  })
+
+  it('refuses a cycle through links of a project the person is not in, without an organization', async () => {
+    const alice = aB2cUser()
+    const bob = aB2cUser()
+    const events = await aBoard(alice, 'FEA')
+    const venues = await aBoard(alice, 'VEN', events.projectId)
+    await joinBoard(db, alice, events.id, bob, 'editor')
+    const plan = await events.task('Plan')
+    const [visit, book] = [
+      await venues.task('Visit'),
+      await venues.task('Book')
+    ]
+    const announce = await events.task('Announce')
+    for (const [blocking, blocked] of [
+      [plan, visit],
+      [visit, book],
+      [book, announce]
+    ] as const) {
+      await api
+        .as(alice)
+        .post(`${blocking.at}/links`, { kind: 'blocks', taskId: blocked.id })
+    }
+    const elsewhere = await aBoard(alice, 'OTH')
+    await api
+      .as(alice)
+      .post(`/boards/${venues.id}/move`, { projectId: elsewhere.projectId })
+
+    const cycle = await api
+      .as(bob)
+      .post(`${announce.at}/links`, { kind: 'blocks', taskId: plan.id })
+
+    expect(cycle.json()).toMatchObject({ error: 'link_cycle' })
   })
 
   it('hides an archived task’s links until it is restored', async () => {

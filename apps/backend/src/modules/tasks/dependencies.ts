@@ -200,9 +200,14 @@ export function createDependencyStore(db: Db) {
         }
         const [blocking, blocked] =
           link.kind === 'blockedBy' ? [other.id, taskId] : [taskId, other.id]
-        if (await check(tx, blocksInTurn(blocked, blocking))) {
-          throw new Refused('link_cycle')
-        }
+        await tx.execute(
+          sql`select set_config('app.link_cycle_check', 'on', true)`
+        )
+        const cycle = await check(tx, blocksInTurn(blocked, blocking))
+        await tx.execute(
+          sql`select set_config('app.link_cycle_check', '', true)`
+        )
+        if (cycle) throw new Refused('link_cycle')
         await tx
           .insert(taskLinks)
           .values({

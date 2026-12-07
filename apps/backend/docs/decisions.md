@@ -178,3 +178,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#976](https://github.com/linagora/twake-tasks/issues/976)), to be confirmed by Khaled Ferjani
 - Why: a move committed while the link waited for the task's old board, so the link bumped the new board last, out of id order, and deadlocked with a write that held that board.
 - Scope: `addLink`, `removeLink`.
+
+## 2026-12-07, [Architecture] The cycle check of a new link reads every link of the tenant
+
+- Decision: `addLink` turns on the transaction setting `app.link_cycle_check` for its cycle check only, and the `task_links` policy lets a B2C link through while it is on, whoever can see its tasks. The tenant check of the policy stays.
+- Decided by: agent (issue [#977](https://github.com/linagora/twake-tasks/issues/977)), to be confirmed by Khaled Ferjani
+- Why: a B2C link is visible only to someone who sees one of its tasks, so a chain through a project the person is not in stopped the check, and the new link closed a cycle.
+- Scope: the cycle check of `addLink`; listing and removing links keep the person's view.

@@ -871,9 +871,11 @@ export const taskLinks = pgTable.withRLS(
       'task_links_not_self',
       sql`${table.blockingTaskId} <> ${table.blockedTaskId}`
     ),
+    // app.link_cycle_check is on while a new link is checked for a cycle,
+    // which can run through links of tasks the person cannot see.
     tenantPolicy(
       table.organizationId,
-      sql`${visibleTask(table.blockingTaskId)} or ${visibleTask(table.blockedTaskId)}`,
+      sql`${visibleTask(table.blockingTaskId)} or ${visibleTask(table.blockedTaskId)} or current_setting('app.link_cycle_check', true) = 'on'`,
       sql`${visibleTask(table.blockingTaskId)} and ${visibleTask(table.blockedTaskId)}`
     )
   ]
