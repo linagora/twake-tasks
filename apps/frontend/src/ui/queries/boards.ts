@@ -410,11 +410,11 @@ export function useSetLayout(
     onMutate: ({ layout, everyone }) => {
       queryClient.setQueryData<Board>(
         keys.board(boardId),
-        board =>
-          board && {
-            ...board,
+        cached =>
+          cached && {
+            ...cached,
             layout,
-            defaultLayout: everyone ? layout : board.defaultLayout
+            defaultLayout: everyone ? layout : cached.defaultLayout
           }
       )
     },
