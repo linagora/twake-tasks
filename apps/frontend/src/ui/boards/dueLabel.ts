@@ -20,6 +20,22 @@ export function followZone(zone: string | null): void {
 export const localZone = (): string =>
   followedZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
+const resolvedZone = (zone: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions()
+      .timeZone
+  } catch {
+    return zone
+  }
+}
+
+// The server keeps a zone under its current name (Asia/Kolkata), where the
+// browser may still use an old one (Asia/Calcutta).
+export function isLocalZone(zone: string): boolean {
+  const local = localZone()
+  return zone === local || resolvedZone(zone) === resolvedZone(local)
+}
+
 // From parts, as the default pattern of a locale (even en-CA) varies by engine.
 export function localDay(at: Date): string {
   const parts = Object.fromEntries(
@@ -147,7 +163,7 @@ export function timeLabel(
 ): string | null {
   if (!task.dueTime) return null
   const zone =
-    task.dueZone && task.dueZone !== localZone() ? ` ${task.dueZone}` : ''
+    task.dueZone && !isLocalZone(task.dueZone) ? ` ${task.dueZone}` : ''
   return `${task.dueTime}${zone}`
 }
 

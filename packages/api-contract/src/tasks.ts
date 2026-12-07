@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { instant, isTimeZone } from './common.ts'
+import { instant, timeZone } from './common.ts'
 import { label } from './labels.ts'
 import { person } from './people.ts'
 import { category } from './sections.ts'
@@ -38,7 +38,7 @@ const taskFields = z.object({
   priority: z.int().min(1).max(4).nullable(),
   dueDate: z.iso.date().nullable(),
   dueTime: z.iso.time({ precision: -1 }).nullable(),
-  dueZone: z.string().max(64).refine(isTimeZone).nullable(),
+  dueZone: timeZone.nullable(),
   deadline: z.iso.date().nullable(),
   duration: z
     .object({
@@ -123,7 +123,7 @@ export const searchQuery = z.object({
 })
 
 export const agendaQuery = z.object({
-  zone: z.string().max(64).refine(isTimeZone),
+  zone: timeZone,
   days: z.coerce.number().int().min(1).max(60)
 })
 
