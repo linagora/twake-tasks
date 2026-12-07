@@ -148,76 +148,13 @@ const reactCompilerRules = Object.fromEntries(
     ])
 )
 
-// Rslint's no-restricted-syntax does not match TypeScript nodes such as
-// TSAsExpression. ESLint's rule runs those selectors, through the JS plugins.
-const TS_NODE = /\bTS(?!EnumDeclaration)/
-
-const tsSyntax = {
-  rules: {
-    'no-restricted-syntax': {
-      meta: { schema: false },
-      create: context =>
-        Object.fromEntries(
-          context.options.map(({ selector, message }) => [
-            selector,
-            node => context.report({ node, message })
-          ])
-        )
-    }
-  }
-}
-
-// Splits "a, b" at the commas outside brackets, parentheses and quotes
-const splitSelector = selector => {
-  const parts = []
-  let depth = 0
-  let quote = null
-  let start = 0
-  for (let i = 0; i < selector.length; i++) {
-    const char = selector[i]
-    if (quote) {
-      if (char === quote) quote = null
-    } else if (char === '"' || char === "'") quote = char
-    else if (char === '(' || char === '[') depth++
-    else if (char === ')' || char === ']') depth--
-    else if (char === ',' && depth === 0) {
-      parts.push(selector.slice(start, i).trim())
-      start = i + 1
-    }
-  }
-  return [...parts, selector.slice(start).trim()]
-}
-
-const splitRestrictedSyntax = ([level, ...restrictions]) => {
-  const native = []
-  const ts = []
-  for (const { selector, message } of restrictions) {
-    const parts = splitSelector(selector)
-    const nativeParts = parts.filter(part => !TS_NODE.test(part))
-    const tsParts = parts.filter(part => TS_NODE.test(part))
-    if (nativeParts.length > 0) {
-      native.push({ selector: nativeParts.join(', '), message })
-    }
-    if (tsParts.length > 0) ts.push({ selector: tsParts.join(', '), message })
-  }
-  return {
-    'no-restricted-syntax': [level, ...native],
-    'ts-syntax/no-restricted-syntax': [level, ...ts]
-  }
-}
-
 // Paths below are relative to the repository root, whichever workspace runs
 // the lint with --config.
-const frontend = ({ rules, ...entry }) => ({
+const frontend = entry => ({
   ...entry,
   files: entry.files.map(file => `${FRONTEND}/${file}`),
   ...(entry.ignores && {
     ignores: entry.ignores.map(file => `${FRONTEND}/${file}`)
-  }),
-  ...(rules && {
-    rules: rules['no-restricted-syntax']
-      ? { ...rules, ...splitRestrictedSyntax(rules['no-restricted-syntax']) }
-      : rules
   })
 })
 
@@ -316,10 +253,6 @@ const frontendConfig = ({ jsxA11yPlugin }) => [
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-compiler': reactHooks },
     rules: reactCompilerRules
-  },
-  {
-    files: ['src/**/*.{ts,tsx}'],
-    plugins: { 'ts-syntax': tsSyntax }
   },
   {
     files: ['src/ui/**/*.{ts,tsx}'],
