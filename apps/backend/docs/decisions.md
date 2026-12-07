@@ -94,3 +94,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#851](https://github.com/linagora/twake-tasks/issues/851)), to be confirmed by Khaled Ferjani
 - Why: building the formatter was about 70% of the CPU of parsing a task edit with a zone.
 - Scope: every body with a zone (task edits, reminders, templates, saved filters).
+
+## 2026-12-07, [Architecture] A write that bumps several boards locks them in id order first
+
+- Decision: `lockBoards` takes the boards' row locks in id order before any bump; `bumpBoards` calls it for the boards it matches, and a write that bumps two boards one at a time (a move to another board, a link across two boards) calls it for both before the first bump.
+- Decided by: agent (issue [#951](https://github.com/linagora/twake-tasks/issues/951)), to be confirmed by Khaled Ferjani
+- Why: two moves between the same two boards in opposite directions locked them in opposite orders, deadlocked, and one answered 503 after a second.
+- Scope: `transferTask`, `addLink`, `removeLink`, label changes and every `bumpBoards` caller.

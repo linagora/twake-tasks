@@ -10,6 +10,7 @@ import {
   endAccessOutside,
   leaveTemplatesOutside,
   inSection,
+  lockBoards,
   labels,
   labelsOn,
   membersOf,
@@ -219,6 +220,7 @@ export function createTransferStore(db: Db) {
         if (to.boardId === boardId) throw new Refused('same_board')
         await checkRole(tx, identity, boardId, 'editor')
         await checkRole(tx, identity, to.boardId, 'editor')
+        await lockBoards(tx, inArray(boards.id, [boardId, to.boardId]))
         const from = await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)
         if (task.parentId !== null) throw new Refused('invalid_parent')

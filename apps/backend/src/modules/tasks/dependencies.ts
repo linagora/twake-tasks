@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import {
@@ -7,6 +7,7 @@ import {
   bumpBoard,
   bumpBoards,
   checkRole,
+  lockBoards,
   roleOn,
   sections,
   shownTaskOf,
@@ -111,6 +112,15 @@ export async function linksOf(tx: Tx, userId: string, taskId: string) {
   }
 }
 
+const bothBoards = (tx: Tx, boardId: string, otherId: string) =>
+  or(
+    eq(boards.id, boardId),
+    inArray(
+      boards.id,
+      tx.select({ id: tasks.boardId }).from(tasks).where(eq(tasks.id, otherId))
+    )
+  )
+
 export function createDependencyStore(db: Db) {
   return {
     listLinks(identity: Identity, boardId: string, taskId: string) {
@@ -131,6 +141,7 @@ export function createDependencyStore(db: Db) {
     ) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
+        await lockBoards(tx, bothBoards(tx, boardId, link.taskId))
         const board = await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)
         if (link.taskId === taskId) throw new Refused('invalid_link')
@@ -187,6 +198,7 @@ export function createDependencyStore(db: Db) {
     ) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
+        await lockBoards(tx, bothBoards(tx, boardId, otherId))
         await bumpBoard(tx, boardId)
         await shownTaskOf(tx, boardId, taskId)
         const removed = await tx
