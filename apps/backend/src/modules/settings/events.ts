@@ -1,3 +1,4 @@
+import { timeZoneName } from '@twake-tasks/api-contract'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { PlatformEvent } from '../../events/envelope.ts'
@@ -12,7 +13,7 @@ const optional = <T extends z.ZodType>(schema: T) =>
 const settings = z.looseObject({
   email: z.email().transform(email => email.toLowerCase()),
   language: optional(z.string().min(1)),
-  timezone: optional(z.string().min(1)),
+  timezone: optional(z.string().transform(zone => timeZoneName(zone) ?? null)),
   theme: optional(z.enum(theme.enumValues)),
   avatar: optional(z.string().min(1)),
   first_name: optional(z.string()),
