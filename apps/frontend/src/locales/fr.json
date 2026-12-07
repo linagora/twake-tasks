@@ -611,6 +611,7 @@
     "create": "Créer",
     "failed": "La tâche n'a pas pu être créée.",
     "unfinished": "La tâche a été créée, mais certains de ses détails n'ont pas été enregistrés. Enregistrez à nouveau pour les ajouter.",
+    "pastReminder": "Un rappel tomberait dans le passé. Supprimez-le ou changez l'échéance.",
     "save": "Enregistrer",
     "destination": "Dans %{board} · %{section}",
     "destinationBoard": "Dans %{board}",

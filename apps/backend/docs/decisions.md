@@ -157,3 +157,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#948](https://github.com/linagora/twake-tasks/issues/948)), to be confirmed by Khaled Ferjani
 - Why: a space removal locked the boards last, so an assignment that read the members just before it committed after the cleanup and left a non-member assigned.
 - Scope: `removeMembers` of the space events (`twake.space.member.removed`, `twake.space.synced`, the nightly reconciliation); `removeMember` of the sharing routes already did it.
+
+## 2026-12-07, [Product] A reminder set before a due time already past is refused
+
+- Decision: adding a reminder relative to the due date answers `invalid_reminder` when the time it would fire is not in the future, like a reminder at a set time in the past. It does not fire at once.
+- Decided by: agent (issue [#959](https://github.com/linagora/twake-tasks/issues/959)), to be confirmed by Khaled Ferjani
+- Why: such a reminder was saved without a word and waited for the due date to move, so it never fired on an overdue task.
+- Scope: `addReminder`, and the new task dialog, which checks its reminders before it creates the task. A relative reminder whose time passes after it was set still waits for the next due date.

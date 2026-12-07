@@ -611,6 +611,7 @@
     "create": "Crea",
     "failed": "Impossibile creare l'attività.",
     "unfinished": "L'attività è stata creata, ma alcuni dettagli non sono stati salvati. Salva di nuovo per aggiungerli.",
+    "pastReminder": "Un promemoria cadrebbe nel passato. Rimuovilo o cambia la scadenza.",
     "save": "Salva",
     "destination": "In %{board} · %{section}",
     "destinationBoard": "In %{board}",

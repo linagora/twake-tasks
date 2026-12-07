@@ -611,6 +611,7 @@
     "create": "Create",
     "failed": "The task could not be created.",
     "unfinished": "The task was created, but some of its details were not saved. Save again to add them.",
+    "pastReminder": "A reminder would go off in the past. Remove it or change the due date.",
     "save": "Save",
     "destination": "In %{board} · %{section}",
     "destinationBoard": "In %{board}",

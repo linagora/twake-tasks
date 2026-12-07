@@ -59,7 +59,8 @@ import {
   inDays,
   localZone,
   recurrenceLabel,
-  shortDay
+  shortDay,
+  zonedInstant
 } from '@/ui/boards/dueLabel'
 import { LabelsMenu } from '@/ui/boards/LabelsMenu'
 import { PeopleMenu } from '@/ui/boards/PeopleMenu'
@@ -89,6 +90,17 @@ const EMPTY: Pick<NewTaskDraft, 'assigneeIds' | 'labelIds' | 'priority'> = {
 
 const toggled = (ids: string[], id: string): string[] =>
   ids.includes(id) ? ids.filter(each => each !== id) : [...ids, id]
+
+// Reminders are added after the task is created, and the server refuses one
+// that would go off in the past. Due time and reminder share the local zone.
+const goesOffInThePast = (
+  reminder: NewReminder,
+  due: Pick<NewTaskDraft, 'dueDate' | 'dueTime'>
+): boolean =>
+  ('at' in reminder
+    ? Date.parse(reminder.at)
+    : zonedInstant(`${due.dueDate ?? ''}T${due.dueTime ?? '09:00'}`).getTime() -
+      reminder.beforeMinutes * 60_000) <= Date.now()
 
 const CREATE_ANOTHER = 'twake-tasks.createAnother'
 
@@ -235,6 +247,7 @@ export function NewTaskDialog({
   })
   const [reminders, setReminders] = useState<NewReminder[]>([])
   const [reminderError, setReminderError] = useState<string | null>(null)
+  const [pastReminder, setPastReminder] = useState(false)
   // Who "me" is among the members is known once the board is loaded.
   const [assignMe, setAssignMe] = useState(preset.assignToMe ?? false)
   const [another, setAnother] = useCreateAnother()
@@ -279,6 +292,7 @@ export function NewTaskDialog({
   const changeDates = (changes: Partial<DueDraft>) => {
     if (!create.isIdle && !create.isPending) create.reset()
     setDates(previous => ({ ...previous, ...changes }))
+    setPastReminder(false)
     // A reminder before the due time has nothing to follow without a day.
     if (changes.dueDate === '') {
       setReminders(previous => previous.filter(each => 'at' in each))
@@ -363,6 +377,7 @@ export function NewTaskDialog({
     template ? { ...dates, every: '' } : dates,
     localZone()
   )
+  const isPast = (reminder: NewReminder) => goesOffInThePast(reminder, due)
 
   const sections = board?.sections ?? []
   const section =
@@ -391,6 +406,10 @@ export function NewTaskDialog({
       return
     }
     if (!chosen || description.length > MAX_DESCRIPTION) return
+    if (reminders.some(isPast)) {
+      setPastReminder(true)
+      return
+    }
     create.mutate(
       {
         boardId: chosen.id,
@@ -732,12 +751,10 @@ export function NewTaskDialog({
                         setReminders(
                           reminders.filter((_, index) => String(index) !== id)
                         )
+                        setPastReminder(false)
                       }}
                       onAdd={(reminder, added) => {
-                        if (
-                          'at' in reminder &&
-                          new Date(reminder.at) <= new Date()
-                        ) {
+                        if (isPast(reminder)) {
                           setReminderError(t('reminders.past'))
                           return
                         }
@@ -796,6 +813,11 @@ export function NewTaskDialog({
             {targets?.length === 0 && (
               <Typography role="status" variant="body2" color="textSecondary">
                 {t('newTask.nowhere')}
+              </Typography>
+            )}
+            {pastReminder && (
+              <Typography role="alert" variant="body2" color="error">
+                {t('newTask.pastReminder')}
               </Typography>
             )}
             {create.isError && (

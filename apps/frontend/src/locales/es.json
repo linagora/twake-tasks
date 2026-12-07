@@ -611,6 +611,7 @@
     "create": "Crear",
     "failed": "No se pudo crear la tarea.",
     "unfinished": "La tarea se creó, pero algunos de sus detalles no se guardaron. Guarde de nuevo para añadirlos.",
+    "pastReminder": "Un recordatorio quedaría en el pasado. Quítelo o cambie la fecha de vencimiento.",
     "save": "Guardar",
     "destination": "En %{board} · %{section}",
     "destinationBoard": "En %{board}",
