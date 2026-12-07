@@ -32,18 +32,18 @@ export function throwConfetti(): void {
   const height = window.innerHeight
   canvas.width = width
   canvas.height = height
-  canvas.setAttribute('aria-hidden', 'true')
   Object.assign(canvas.style, {
     position: 'fixed',
     inset: '0',
     pointerEvents: 'none',
     zIndex: '2147483647'
   })
-  document.body.append(canvas)
 
   const pieces = Array.from({ length: PIECES }, () => aPiece(width, height))
   const start = performance.now()
   const frame = (now: number) => {
+    // A modal that closes while the confetti falls takes aria-hidden off it.
+    canvas.setAttribute('aria-hidden', 'true')
     // New pieces stop falling in after the duration; the others land.
     const raining = now - start < DURATION
     context.clearRect(0, 0, width, height)
@@ -70,5 +70,10 @@ export function throwConfetti(): void {
     if (falling) requestAnimationFrame(frame)
     else canvas.remove()
   }
-  requestAnimationFrame(frame)
+  // A modal closing on the same click takes aria-hidden off every child of
+  // body it did not find hidden, so the canvas comes in once the modal is gone.
+  requestAnimationFrame(now => {
+    document.body.append(canvas)
+    frame(now)
+  })
 }
