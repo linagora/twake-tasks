@@ -282,7 +282,11 @@ export function createTaskStore(db: Db) {
     ) {
       return write(identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
-        return insertTask(tx, identity.userId, boardId, input)
+        const task = await insertTask(tx, identity.userId, boardId, input)
+        // Again once its bump waited out a removal in flight, or the creator
+        // would follow a task on a board they no longer see.
+        await checkRole(tx, identity, boardId, 'editor')
+        return task
       })
     },
 

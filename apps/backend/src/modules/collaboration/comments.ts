@@ -41,6 +41,9 @@ async function openTask(
   // Before reading the task, so a concurrent archive cannot slip in between.
   // The bump also has the board's viewers reload the open comments.
   await bumpBoard(tx, boardId)
+  // Again once the bump waited out a removal in flight, or the comment would
+  // make its author follow a task they no longer see.
+  await seeBoard(tx, identity, boardId)
   const task = await taskOf(tx, boardId, taskId)
   await refuseIfShelved(tx, boardId, task)
   return task

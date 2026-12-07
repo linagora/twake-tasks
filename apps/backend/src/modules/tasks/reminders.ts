@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
-import { taskReminders, tasks } from '../boards/index.ts'
+import { shareBoard, taskReminders, tasks } from '../boards/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
 import { remindersWaitingFor, scheduleReminder } from './reminderJobs.ts'
 import { refuseIfShelved, visibleTask } from './tasks.ts'
@@ -47,6 +47,7 @@ export function createReminderStore(db: Db, pendingReminders = 0) {
       reminder: NewReminder
     ) {
       return writeOrRefuse(db, identity, async tx => {
+        await shareBoard(tx, boardId)
         const task = await visibleTask(tx, identity, boardId, taskId)
         await refuseIfShelved(tx, boardId, task)
         const relative = 'beforeMinutes' in reminder
