@@ -17,7 +17,6 @@ export function GanttDraft({
   sectionName,
   drawing,
   place,
-  hintLeft,
   spanLabel,
   onDraw,
   onAdd,
@@ -28,7 +27,6 @@ export function GanttDraft({
   /** The range the pointer is drawing on this row, if it is. */
   drawing: Span | null
   place: (span: Span) => { left: number; width: number }
-  hintLeft: number
   spanLabel: (span: Span) => string
   onDraw: (
     onSpan: (span: Span) => void
@@ -93,11 +91,7 @@ export function GanttDraft({
           }}
         />
       }
-      hint={
-        span
-          ? undefined
-          : { left: hintLeft, text: t('gantt.draftHint'), always: true }
-      }
+      hint={span ? undefined : { text: t('gantt.draftHint'), always: true }}
       onTrackPointerDown={onDraw(setSpan)}
     >
       {shown && <GanttGhost {...place(shown)}>{spanLabel(shown)}</GanttGhost>}

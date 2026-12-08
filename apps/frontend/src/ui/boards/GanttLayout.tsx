@@ -2,9 +2,9 @@ import { ToggleButton, useMediaQuery, useTheme } from '@linagora/twake-mui'
 import dayjs from 'dayjs'
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactElement
 } from 'react'
 
@@ -15,33 +15,28 @@ import { addDays } from '@/application/reschedule'
 import {
   DAY_WIDTH,
   daysBetween,
-  endAt,
-  moveBy,
   SCALES,
   spanOf,
-  startAt,
   STEP_DAYS,
   timelineRange,
   type Scale,
   type Span
 } from '@/application/timeline'
 import { CalendarToolbar } from '@/ds/Calendar'
-import {
-  GanttFrame,
-  GanttGrid,
-  GanttHeader,
-  GanttRow,
-  GanttSection
-} from '@/ds/Gantt'
-import { GanttBar, GanttGhost } from '@/ds/GanttBar'
+import { GanttFrame, GanttGrid, GanttHeader, GanttSection } from '@/ds/Gantt'
 import { ViewToggleGroup } from '@/ds/PageHeader'
 import { isDone, type Section, type Task } from '@/domain/board'
 import type { FieldDisplays } from '@/domain/fields'
-import { formatDay, localToday } from '@/ui/boards/dueLabel'
+import { localToday } from '@/ui/boards/dueLabel'
 import { ganttAxis } from '@/ui/boards/ganttAxis'
-import { GanttFacts, GanttName } from '@/ui/boards/GanttTask'
 import { GanttDraft } from '@/ui/boards/GanttDraft'
-import { dragged, useGanttDrag, type GanttDrag } from '@/ui/boards/useGanttDrag'
+import {
+  drawnSpan,
+  GanttTaskRow,
+  useSpanLabel,
+  type GanttActions
+} from '@/ui/boards/GanttTaskRow'
+import { useGanttDrag } from '@/ui/boards/useGanttDrag'
 import { useI18n } from '@/ui/i18n/useI18n'
 
 export interface GanttColumn {
@@ -52,9 +47,6 @@ export interface GanttColumn {
   tasks: Task[]
   count: number | string
 }
-
-// A bar narrower than this shows its content after it.
-const ROOMY = 120
 
 /**
  * The tasks of each column of the board on their own row, in the board's
@@ -113,7 +105,35 @@ export function GanttLayout({
   const x = (day: string) => daysBetween(range.start, day) * dayWidth
   const dayAt = (px: number) =>
     addDays(range.start, Math.floor(Math.max(0, px) / dayWidth))
-  const axis = ganttAxis(range, scale, dayWidth, today, lang, firstDay)
+  // Drawn again only for another range or scale, not on each drag or scroll.
+  const { start: first, end: last } = range
+  const { header, grid } = useMemo(() => {
+    const axis = ganttAxis(
+      { start: first, end: last },
+      scale,
+      dayWidth,
+      today,
+      lang,
+      firstDay
+    )
+    return {
+      header: (
+        <GanttHeader
+          labelWidth={labelWidth}
+          corner={t('layout.task')}
+          groups={axis.groups}
+          ticks={axis.ticks}
+        />
+      ),
+      grid: (
+        <GanttGrid
+          shades={axis.shades}
+          lines={axis.lines}
+          today={daysBetween(first, today) * dayWidth + dayWidth / 2}
+        />
+      )
+    }
+  }, [first, last, scale, dayWidth, today, lang, firstDay, labelWidth, t])
 
   const visible = () => {
     const frame = scrollRef.current
@@ -180,103 +200,46 @@ export function GanttLayout({
   // The column a task is being added to, from the + of its title.
   const [adding, setAdding] = useState<string | null>(null)
 
-  // From the keyboard, the arrows move a bar by a day, with Shift its end
-  // and with Alt its start.
-  const keys =
-    (task: Task, span: Span) =>
-    (event: KeyboardEvent<HTMLElement>): void => {
-      const amount = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-      if (!onChange || amount === undefined) return
-      event.preventDefault()
-      onChange(
-        task,
-        event.shiftKey
-          ? endAt(task, addDays(span.end, amount))
-          : event.altKey
-            ? startAt(task, addDays(span.start, amount))
-            : moveBy(task, amount)
-      )
-    }
-
-  const spanLabel = (span: Span) =>
-    span.start === span.end
-      ? formatDay(span.start, lang)
-      : new Intl.DateTimeFormat(lang, {
-          dateStyle: 'medium',
-          timeZone: 'UTC'
-        }).formatRange(
-          new Date(`${span.start}T00:00:00Z`),
-          new Date(`${span.end}T00:00:00Z`)
-        )
+  const spanLabel = useSpanLabel()
 
   const place = (span: Span) => ({
     left: x(span.start),
     width: (daysBetween(span.start, span.end) + 1) * dayWidth
   })
-  // The range a drawing covers, either way it went.
-  const drawnOf = (live: GanttDrag): Span | null => {
-    if (live.mode !== 'draw') return null
-    const [start, end] = [
-      dayAt(live.originX - live.trackLeft),
-      dayAt(live.to)
-    ].sort()
-    return start && end ? { start, end } : null
-  }
 
-  const row = (task: Task) => {
-    const done = isDone(task, sections)
-    const saved = spanOf(task)
-    const live = drag?.id === task.id ? drag : null
-    const span = saved && live?.moved ? dragged(saved, live) : saved
-    const name = <GanttName task={task} done={done} onOpen={onOpen} />
-    if (!span) {
-      const drawing = live && drawnOf(live)
-      return (
-        <GanttRow
-          key={task.id}
-          labelWidth={labelWidth}
-          label={name}
-          hint={
-            onChange && {
-              left: x(shown.start),
-              text: t('gantt.drawHint')
-            }
-          }
-          onTrackPointerDown={onChange && begin(task, 'draw')}
-        >
-          {drawing && <GanttGhost {...place(drawing)} />}
-        </GanttRow>
-      )
+  // The rows read the latest handlers through one object that keeps its
+  // identity, so that they are drawn again only when their own task is.
+  const latest = useRef({ begin, clicks, onOpen, onChange })
+  useLayoutEffect(() => {
+    latest.current = { begin, clicks, onOpen, onChange }
+  })
+  const [actions] = useState<GanttActions>(() => ({
+    begin: (task, mode) => event => {
+      latest.current.begin(task, mode)(event)
+    },
+    clicks: () => latest.current.clicks(),
+    open: key => {
+      latest.current.onOpen(key)
+    },
+    change: (task, changes) => {
+      latest.current.onChange?.(task, changes)
     }
-    const width = (daysBetween(span.start, span.end) + 1) * dayWidth
-    const late = !done && span.end < today
-    return (
-      <GanttRow key={task.id} labelWidth={labelWidth} label={name}>
-        <GanttBar
-          left={x(span.start)}
-          width={width}
-          tone={done ? 'done' : late ? 'error' : 'neutral'}
-          label={t('gantt.bar', {
-            task: `${task.key} ${task.title}`,
-            span: spanLabel(span)
-          })}
-          description={onChange && t('gantt.instructions')}
-          outside={width < ROOMY}
-          stickAt={labelWidth + 8}
-          dragging={live?.moved ?? false}
-          onClick={() => {
-            if (clicks()) onOpen(task.key)
-          }}
-          onKeyDown={onChange && keys(task, span)}
-          onMovePointerDown={onChange && begin(task, 'move')}
-          onStartPointerDown={onChange && begin(task, 'start')}
-          onEndPointerDown={onChange && begin(task, 'end')}
-        >
-          <GanttFacts task={task} done={done} fields={fields} />
-        </GanttBar>
-      </GanttRow>
-    )
-  }
+  }))
+  const row = (task: Task) => (
+    <GanttTaskRow
+      key={task.id}
+      task={task}
+      done={isDone(task, sections)}
+      fields={fields}
+      labelWidth={labelWidth}
+      start={range.start}
+      dayWidth={dayWidth}
+      today={today}
+      live={drag?.id === task.id ? drag : null}
+      editable={onChange !== undefined}
+      actions={actions}
+    />
+  )
 
   const title = new Intl.DateTimeFormat(lang, {
     month: 'long',
@@ -328,21 +291,8 @@ export function GanttLayout({
         trackWidth={days * dayWidth}
         scrollRef={scrollRef}
         onScroll={readShown}
-        header={
-          <GanttHeader
-            labelWidth={labelWidth}
-            corner={t('layout.task')}
-            groups={axis.groups}
-            ticks={axis.ticks}
-          />
-        }
-        grid={
-          <GanttGrid
-            shades={axis.shades}
-            lines={axis.lines}
-            today={x(today) + dayWidth / 2}
-          />
-        }
+        header={header}
+        grid={grid}
       >
         {columns.map(column => (
           <GanttSection
@@ -378,10 +328,11 @@ export function GanttLayout({
                 labelWidth={labelWidth}
                 sectionName={column.name}
                 drawing={
-                  drag?.id === `draft:${column.key}` ? drawnOf(drag) : null
+                  drag?.id === `draft:${column.key}`
+                    ? drawnSpan(drag, dayAt)
+                    : null
                 }
                 place={place}
-                hintLeft={x(shown.start)}
                 spanLabel={spanLabel}
                 onDraw={onSpan => draw(`draft:${column.key}`, onSpan)}
                 onAdd={(title, span) => onAdd(column.id, title, span)}

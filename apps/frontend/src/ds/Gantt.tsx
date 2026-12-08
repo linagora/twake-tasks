@@ -328,7 +328,7 @@ export function GanttRow({
   labelWidth: number
   label: ReactNode
   /** What a pointer on the empty row can do, shown on hover. */
-  hint?: { left: number; text: string; always?: boolean } | undefined
+  hint?: { text: string; always?: boolean } | undefined
   onTrackPointerDown?:
     ((event: PointerEvent<HTMLDivElement>) => void) | undefined
   children?: ReactNode
@@ -368,16 +368,19 @@ export function GanttRow({
         }}
       >
         {hint && (
+          // Sticky, it stays at the start of the visible timeline without
+          // drawing the row again on each scroll.
           <Typography
             className="GanttRow-hint"
             variant="caption"
             color="textSecondary"
             aria-hidden
             sx={{
-              position: 'absolute',
-              top: '50%',
-              left: hint.left + 8,
-              transform: 'translateY(-50%)',
+              position: 'sticky',
+              left: labelWidth + 8,
+              display: 'inline-block',
+              lineHeight: `${String(GANTT_ROW)}px`,
+              pl: 1,
               opacity: hint.always ? 1 : 0,
               pointerEvents: 'none',
               whiteSpace: 'nowrap',
