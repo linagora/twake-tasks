@@ -205,7 +205,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 ## 2026-12-07, [Architecture] Custom fields belong to a board, and their values follow a task by name
 
 - Decision: `custom_fields`, `custom_field_options` and `task_field_values` belong to a board, not to its project as labels do. A value is stored in the column of its type (`checked`, `day`, `option_id`), and an option's values go with it. The display of built-in fields is a jsonb of the keys an admin chose, the defaults filled in on read. Spent and estimate are `numeric(7,2)` on `tasks`, logged in history like the priority. A task moved to another board keeps a value only when that board has a field of the same name, case ignored, and type, and for a select an option of the same name. Copying a board copies its fields; copying a board or duplicating a task keeps the estimate and the values but not the spent, since the copies start open again.
-- Decided by: Benoit Tellier, for the board scope; agent for the rest, to be confirmed by Khaled Ferjani
+- Decided by: Benoit Tellier, for the board scope; agent for the rest, confirmed by Khaled Ferjani on 2026-12-08
 - Why: each board chooses which fields its tasks show, so the fields are its own.
 - Scope: `boards/fields.ts`, `boards/fieldCopies.ts`, `describe.ts`, copy, duplicate and transfer; the frontend's Manage dialog. Import, export, templates and the transfer preview ignore custom fields for now.
 
