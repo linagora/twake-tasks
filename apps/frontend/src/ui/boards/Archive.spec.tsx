@@ -268,15 +268,15 @@ describe('archive and trash', () => {
 
     await removeLogo('Delete')
     const shelf = await openShelf('Trash')
-    const getBoard = boardsApi.getBoard.getMockImplementation()
-    if (!getBoard) throw new Error('getBoard is not faked')
-    boardsApi.getBoard.mockImplementation(async (...args) => {
+    const read = boardsApi.getBoardChanges.getMockImplementation()
+    if (!read) throw new Error('getBoardChanges is not faked')
+    boardsApi.getBoardChanges.mockImplementation(async (...args) => {
       await new Promise(resolve => setTimeout(resolve, 300))
       void router.navigate(
         { pathname: router.state.location.pathname, search: '?task=DES-2' },
         { replace: true }
       )
-      return getBoard(...args)
+      return read(...args)
     })
     const item = within(
       await shelf.findByRole('listitem', { name: 'DES-1 Logo' })

@@ -38,6 +38,9 @@ export const notificationsResponse = z.object({
   notifications: z.array(notification)
 })
 
+/** How many of the listed notifications are unread, for the badge. */
+export const unreadCountResponse = z.object({ count: z.number() })
+
 export const unreadResponse = z.object({
   projects: z.array(z.object({ projectId: z.string(), count: z.number() }))
 })

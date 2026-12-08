@@ -514,6 +514,16 @@ describe('the statement timeout of requests', () => {
   })
 })
 
+describe('a tenant transaction', () => {
+  it('compiles no statement with JIT', async () => {
+    const jit = await inTenant(db, aUser(), async tx => {
+      const [row] = await tx.execute<{ jit: string }>(statement`show jit`)
+      return row?.jit
+    })
+    expect(jit).toBe('off')
+  })
+})
+
 describe('a request while the database does not answer', () => {
   // Accepts connections and never answers, like a load balancer with no
   // server behind it, or a frozen server.

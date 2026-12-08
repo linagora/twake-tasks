@@ -184,23 +184,13 @@ async function checkProjectFields(
   return { labelIds, assigneeIds }
 }
 
-function knownZone(zone: string | null | undefined): string | null {
-  if (!zone) return null
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone })
-    return zone
-  } catch {
-    return null
-  }
-}
-
 // The zone of the person's settings, else of their browser.
 async function zoneOf(tx: Tx, identity: Identity, browserZone: string) {
   const [settings] = await tx
     .select({ timezone: userSettings.timezone })
     .from(userSettings)
     .where(eq(userSettings.email, identity.email.toLowerCase()))
-  return knownZone(settings?.timezone) ?? browserZone
+  return settings?.timezone ?? browserZone
 }
 
 const ruleOf = (rule: ScheduleRule): ScheduleRule =>

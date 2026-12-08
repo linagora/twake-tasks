@@ -15,6 +15,12 @@ BEGIN
   IF NEW.priority IS DISTINCT FROM OLD.priority THEN
     PERFORM log_task_change(NEW.id, NEW.org_id, 'priority', to_jsonb(OLD.priority), to_jsonb(NEW.priority));
   END IF;
+  IF NEW.spent IS DISTINCT FROM OLD.spent THEN
+    PERFORM log_task_change(NEW.id, NEW.org_id, 'spent', to_jsonb(OLD.spent), to_jsonb(NEW.spent));
+  END IF;
+  IF NEW.estimate IS DISTINCT FROM OLD.estimate THEN
+    PERFORM log_task_change(NEW.id, NEW.org_id, 'estimate', to_jsonb(OLD.estimate), to_jsonb(NEW.estimate));
+  END IF;
   IF due_of(NEW) IS DISTINCT FROM due_of(OLD) THEN
     PERFORM log_task_change(NEW.id, NEW.org_id, 'dueDate', due_of(OLD), due_of(NEW));
   END IF;

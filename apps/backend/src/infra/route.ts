@@ -5,6 +5,7 @@ import type {
   HTTPMethods,
   onRequestHookHandler
 } from 'fastify'
+import { fieldValues } from '@twake-tasks/api-contract'
 import { z } from 'zod'
 import type { HttpServer } from './http.ts'
 
@@ -122,7 +123,13 @@ export function registerRoutes<I, E extends string>(
     // Required by a table with a project route.
     checkProjectAccess?: CheckProjectAccess<I>
     // Runs the access check and the handler of a read in one transaction.
-    shareTransaction?: <T>(identity: I, work: () => Promise<T>) => Promise<T>
+    // With the board a route names, its opening statement reads the
+    // person's standing on it for the access check.
+    shareTransaction?: <T>(
+      identity: I,
+      work: () => Promise<T>,
+      boardId?: string
+    ) => Promise<T>
   },
   routes: readonly DeclaredRoute<I, E>[]
 ) {
@@ -175,7 +182,15 @@ export function registerRoutes<I, E extends string>(
             http: { request, reply }
           })
         }
-        const result = await (share ? share(identity as I, answer) : answer())
+        const result = await (share
+          ? share(
+              identity as I,
+              answer,
+              route.access.on === 'board'
+                ? (params.data as { boardId: string }).boardId
+                : undefined
+            )
+          : answer())
         // A stream has taken the reply over.
         if (reply.sent) return reply
         if ('status' in result) {
@@ -226,12 +241,19 @@ function projectAccessCheck<I>(
 // The serializer picks a union branch by validating the value, so a closed
 // object would refuse extra properties it drops anyway. OpenAPI's `nullable`
 // tests for null without that validation, but the serializer refuses it on a
-// union (no `type`), so there null becomes the first branch.
+// union (no `type`), so there null becomes the first branch. The values of
+// custom fields are left untyped, written as JSON.stringify writes them:
+// validating each against the union's branches took most of the time of a
+// board whose tasks have many.
 function serializedAs(schema: z.ZodType) {
   return z.toJSONSchema(schema, {
     target: 'openapi-3.0',
     io: 'output',
-    override: ({ jsonSchema }) => {
+    override: ({ zodSchema, jsonSchema }) => {
+      if (zodSchema === fieldValues) {
+        jsonSchema.additionalProperties = {}
+        return
+      }
       if (jsonSchema.additionalProperties === false) {
         delete jsonSchema.additionalProperties
       }

@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
-import { taskReminders, tasks } from '../boards/index.ts'
+import { shareBoard, taskReminders, tasks } from '../boards/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
 import { remindersWaitingFor, scheduleReminder } from './reminderJobs.ts'
 import { refuseIfShelved, visibleTask } from './tasks.ts'
@@ -30,6 +30,23 @@ export function remindersOf(tx: Tx, userId: string, taskId: string) {
     .orderBy(asc(taskReminders.id))
 }
 
+// Null when the task has no due date.
+async function relativeTimeAhead(
+  tx: Tx,
+  taskId: string,
+  reminder: { beforeMinutes: number; zone: string }
+) {
+  const [row] = await tx
+    .select({
+      ahead: sql<
+        boolean | null
+      >`reminder_time(${tasks.dueDate}, ${tasks.dueTime}, ${tasks.dueZone}, ${reminder.zone}, ${reminder.beforeMinutes}) > now()`
+    })
+    .from(tasks)
+    .where(eq(tasks.id, taskId))
+  return row?.ahead
+}
+
 // Reminders are personal: anyone who can open the board sets their own.
 export function createReminderStore(db: Db, pendingReminders = 0) {
   return {
@@ -47,10 +64,14 @@ export function createReminderStore(db: Db, pendingReminders = 0) {
       reminder: NewReminder
     ) {
       return writeOrRefuse(db, identity, async tx => {
+        await shareBoard(tx, boardId)
         const task = await visibleTask(tx, identity, boardId, taskId)
         await refuseIfShelved(tx, boardId, task)
         const relative = 'beforeMinutes' in reminder
-        if (relative ? task.dueDate === null : reminder.at <= new Date()) {
+        const ahead = relative
+          ? await relativeTimeAhead(tx, taskId, reminder)
+          : reminder.at > new Date()
+        if (!ahead) {
           throw new Refused('invalid_reminder')
         }
         if (

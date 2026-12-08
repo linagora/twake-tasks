@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import type { Contact } from '../../infra/contacts.ts'
-import { createDb } from '../../infra/db.ts'
+import { and, eq } from 'drizzle-orm'
+import { createDb, inTenant } from '../../infra/db.ts'
+import {
+  boards,
+  bumpProjects,
+  endAccess,
+  projectMembers,
+  taskReminders
+} from '../boards/index.ts'
 import { userSettings } from '../settings/index.ts'
 import {
   aB2cUser,
@@ -615,5 +623,102 @@ describe('sharing a board', () => {
       )
       expect(await followersOf(db, owner, taskId)).not.toContain(guest.userId)
     })
+  })
+
+  describe('a write of someone being removed', () => {
+    const settled = (promise: Promise<unknown>, ms = 300) =>
+      Promise.race([
+        promise.then(() => true),
+        new Promise<boolean>(resolve =>
+          setTimeout(() => {
+            resolve(false)
+          }, ms)
+        )
+      ])
+
+    async function aRemovalInFlight() {
+      const owner = aUser()
+      const guest = aUser({ organizationId: owner.organizationId })
+      const boardId = await aBoardOf(owner)
+      await joinBoard(db, owner, boardId, guest, 'editor')
+      const taskId = (
+        await api
+          .as(owner)
+          .post(`/boards/${boardId}/tasks`, { sectionId: null, title: 'Logo' })
+      ).json<{ id: string }>().id
+      let release = () => {}
+      const released = new Promise<void>(resolve => (release = resolve))
+      let holding = () => {}
+      const held = new Promise<void>(resolve => (holding = resolve))
+      const removal = inTenant(db, owner, async tx => {
+        const [board] = await tx
+          .select({ projectId: boards.projectId })
+          .from(boards)
+          .where(eq(boards.id, boardId))
+        const projectId = board?.projectId ?? ''
+        await bumpProjects(tx, [projectId])
+        await endAccess(tx, [guest.userId], projectId)
+        await tx
+          .delete(projectMembers)
+          .where(
+            and(
+              eq(projectMembers.projectId, projectId),
+              eq(projectMembers.userId, guest.userId)
+            )
+          )
+        holding()
+        await released
+      })
+      await held
+      return { owner, guest, boardId, taskId, release, removal }
+    }
+
+    async function remindersOf(user: TestUser, taskId: string) {
+      return inTenant(db, user, tx =>
+        tx
+          .select({ id: taskReminders.id })
+          .from(taskReminders)
+          .where(eq(taskReminders.taskId, taskId))
+      )
+    }
+
+    it.each([
+      ['follow', 'put', 'tasks/:taskId/follow', {}],
+      ['comment', 'post', 'tasks/:taskId/comments', { body: 'Done' }],
+      [
+        'add a reminder',
+        'post',
+        'tasks/:taskId/reminders',
+        { at: '2099-01-01T10:00:00Z' }
+      ],
+      ['create a task', 'post', 'tasks', { sectionId: null, title: 'Late' }],
+      [
+        'duplicate a task',
+        'post',
+        'tasks/:taskId/duplicate',
+        { title: 'Late' }
+      ],
+      ['import tasks', 'post', 'import', { rows: [{ title: 'Late' }] }]
+    ] as const)(
+      'waits for the removal, then refuses to %s',
+      async (_, method, path, body) => {
+        const { owner, guest, boardId, taskId, release, removal } =
+          await aRemovalInFlight()
+
+        const client = api.as(guest)
+        const write = client[method](
+          `/boards/${boardId}/${path.replace(':taskId', taskId)}`,
+          body
+        )
+        const waited = !(await settled(write))
+        release()
+        await removal
+
+        expect(waited).toBe(true)
+        expect((await write).statusCode).toBe(404)
+        expect(await followersOf(db, owner, taskId)).toEqual([owner.userId])
+        expect(await remindersOf(guest, taskId)).toEqual([])
+      }
+    )
   })
 })

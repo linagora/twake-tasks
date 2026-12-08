@@ -29,6 +29,7 @@ import {
 } from '@/ui/boards/Archive'
 import { BoardCalendar } from '@/ui/boards/BoardCalendar'
 import { BoardDrag, columnSortId } from '@/ui/boards/BoardDrag'
+import { useColumnAggregate } from '@/ui/boards/columnAggregate'
 import { NoMatch, useShownTasks } from '@/ui/boards/BoardFilter'
 import { localToday } from '@/ui/boards/dueLabel'
 import { ListLayout } from '@/ui/boards/Layouts'
@@ -79,6 +80,12 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
   ]
 
   const byId = new Map(topLevel.map(task => [task.id, task]))
+  const tasksOf = (ids: string[]) =>
+    ids.flatMap(id => {
+      const task = byId.get(id)
+      return task ? [task] : []
+    })
+  const aggregate = useColumnAggregate(board, shown.count)
   // Cards are memoised, so the props they share must keep their identity.
   const { mutate: moveTask } = move
   const moveTo = useCallback(
@@ -98,6 +105,8 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
       shareable={shareable}
       labels={board.labels}
       sections={board.sections}
+      fields={board.fields}
+      customFields={board.customFields}
       onMove={editable ? moveTo : undefined}
       onOpen={openTask}
       today={localToday()}
@@ -134,6 +143,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
       sortable={sortable}
       task={task}
       sections={board.sections}
+      fields={board.fields}
       onOpen={openTask}
     />
   )
@@ -205,7 +215,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
             <Column
               key={columnKey(column)}
               title={column.name}
-              count={shown.count(tasksIn(column).length, column.id)}
+              count={aggregate.count(tasksIn(column), column.id)}
             >
               {tasksIn(column).map(task => card(task))}
               {empty(column, tasksIn(column).length)}
@@ -237,7 +247,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
                     return (
                       <Column
                         title={column.name}
-                        count={shown.count(tasks.length, column.id)}
+                        count={aggregate.count(tasks, column.id)}
                         drag="lifted"
                       >
                         {tasks.map(task => (
@@ -256,7 +266,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
             const content = (column: (typeof columns)[number]) => {
               const ids = idsOf(laneKey(column))
               return {
-                count: shown.count(ids.length, column.id),
+                count: aggregate.count(tasksOf(ids), column.id),
                 actions: manageable && column.section && (
                   <SectionMenu board={board} section={column.section} />
                 ),
@@ -302,10 +312,10 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
                         sortId={columnSortId(columnKey(column))}
                         description={t('drag.column')}
                         instructions={t('drag.columnInstructions')}
-                        label={t('board.sectionCount', {
-                          section: column.name,
-                          smart_count: idsOf(laneKey(column)).length
-                        })}
+                        label={aggregate.label(
+                          column.name,
+                          tasksOf(idsOf(laneKey(column)))
+                        )}
                         title={column.name}
                         {...props}
                       />
@@ -355,12 +365,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
               columns={columns.map(column => ({
                 key: columnKey(column),
                 name: column.name,
-                tasks: sorted(
-                  idsOf(laneKey(column)).flatMap(id => {
-                    const task = byId.get(id)
-                    return task ? [task] : []
-                  })
-                ),
+                tasks: sorted(tasksOf(idsOf(laneKey(column)))),
                 count: shown.count(idsOf(laneKey(column)).length, column.id),
                 footer: listFooter(column),
                 // A sorted list shows no board order to drag tasks within.

@@ -52,3 +52,31 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (ToM-Private#13), following Twake Calendar's intents page, to be confirmed by Khaled Ferjani
 - Why: the apps that may ask differ by workplace, and cozy-stack states them in each intent.
 - Scope: the frontend's nginx headers and sign-in.
+
+## 2026-12-06, [Architecture] Sections are not learned by reading the whole board
+
+- Decision: marking a task in a section done from My tasks sends `POST .../tasks/:taskId/complete`, and the server moves it to its board's first completed section in the transaction that locks the board, or answers `no_done_section`; the behaviour of "My tasks offers quick actions on each task" is unchanged. The New task dialog reads its board from the cache, which the live version keeps fresh, and passes the section it shows, `null` for none, so creating a task reads the board only when the dialog had not loaded it.
+- Decided by: agent (issue "the web app reads a whole board to learn its sections", follow-up of [#944](https://github.com/linagora/twake-tasks/issues/944)), to be confirmed by Khaled Ferjani
+- Why: each of these read every task of the board, 2.38 MB on average in the load test, to use only its sections, members and labels; the quick action also raced the board between its read and its move.
+- Scope: My tasks quick actions, the New task dialog, `createTask`; on the backend, `completeTask` and the `no_done_section` refusal.
+
+## 2026-12-06, [Architecture] The unread badge is counted by the server, not read from the list
+
+- Decision: the navigation's unread badge reads `GET /notifications/unread-count`, the number of unread notifications among those the list shows, its 50 newest, so what the badge shows is unchanged. The list is read only by the notifications screen.
+- Decided by: agent (issue "the web app counts unread notifications by reading the whole 50-item list", load test run 20261206-211442), to be confirmed by Khaled Ferjani
+- Why: the badge, polled every 60 s in every tab and refreshed after each mark-read, read the whole list with its joins and quotes to count it: 2,332 of the 4,310 list reads of the run, and the list's statement was the largest SQL cost of the run (66 s).
+- Scope: `useUnreadNotifications`, `BoardsApi.unreadCount`; on the backend, the `unread-count` route and `unreadCount` in the notifications store. Counting every unread notification, past the 50 listed, would change what the badge shows and is left open.
+
+## 2026-12-07, [UX] A sub-task opened from a list closes back to the list
+
+- Decision: a list (Today, Upcoming, My tasks, a search, a saved filter) draws the panel of the open task from the row of its outermost parent the list shows, and the task's sub-tasks open over it as on a board. A sub-task listed without its parent opens alone, and closing it goes back to the list with `?task=` removed.
+- Decided by: agent (issue [#955](https://github.com/linagora/twake-tasks/issues/955)), to be confirmed by Khaled Ferjani
+- Why: closing such a sub-task set `?task=` to a parent the list has no row for, so no panel showed and the URL kept it; a sub-task listed with its parent also opened twice.
+- Scope: the panels of the lists only. Drawing the parents a list does not show, as a board does, is left open.
+
+## 2026-12-07, [Product] Boards choose the fields of their tasks from Manage
+
+- Decision: a Manage entry, first in the board's options menu (…), opens to its admins a dialog with three tabs; a header button was tried and dropped, to keep the header light. General holds the cover, moved out of the board menu (the boards list keeps its own cover entry). Fields sets, for each built-in field (assignees, labels, priority, dates, time tracking, dependencies, reminders), whether it is hidden, shown in the task details, or in the details and on the card; reminders never show on a card. It also creates custom fields of five types, checkbox, date, number (with an optional unit, like pts or €), single choice and multiple choice, each with the same display choice. The board filter offers every custom field that is not hidden: checked or not, any of the chosen options, or set or empty for dates and numbers; the URL keeps it. A hidden built-in field leaves the filter too. Columns picks what the head of a Kanban column shows: the number of tasks (the default), the total estimate, the total spent, the total of a number field (a buyer's budget per type of supply, story points), or nothing. Every task gets a Time tracking row, Spent and Estimate in days with at most two decimals. A hidden field keeps its values.
+- Decided by: Benoit Tellier
+- Why: teams track their own data on tasks and faked it with labels (issue FEAT-2 of the software factory); each board shows what its team uses.
+- Scope: board header, task panel, cards, Kanban column heads, list cells; the Progress layout is left as it is until its own design is decided. In an embed, Manage opens on Fields, without the cover. Saved filters across boards ignore custom fields for now. On the backend, the routes of `boards/fields.ts`, see the backend log.

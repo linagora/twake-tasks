@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, ne, notInArray, sql } from 'drizzle-orm'
 import { generateKeyBetween } from 'fractional-indexing'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
@@ -14,6 +14,7 @@ import {
   recurrenceOf,
   roleOn,
   sectionOf,
+  sections,
   shift,
   shownTaskOf,
   taskAssignees,
@@ -73,6 +74,8 @@ type Maybe<T> = T | undefined
 export interface TaskChanges {
   title?: Maybe<string>
   priority?: Maybe<number | null>
+  spent?: Maybe<number | null>
+  estimate?: Maybe<number | null>
   dueDate?: Maybe<string | null>
   dueTime?: Maybe<string | null>
   dueZone?: Maybe<string | null>
@@ -281,7 +284,11 @@ export function createTaskStore(db: Db) {
     ) {
       return write(identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
-        return insertTask(tx, identity.userId, boardId, input)
+        const task = await insertTask(tx, identity.userId, boardId, input)
+        // Again once its bump waited out a removal in flight, or the creator
+        // would follow a task on a board they no longer see.
+        await checkRole(tx, identity, boardId, 'editor')
+        return task
       })
     },
 
@@ -300,24 +307,7 @@ export function createTaskStore(db: Db) {
         await bumpBoard(tx, boardId)
         const section = await sectionOf(tx, boardId, input.sectionId)
         const task = await shownTaskOf(tx, boardId, taskId)
-        if (task.parentId !== null) throw new Refused('invalid_section')
-        if (section?.category === 'completed' && (await recur(tx, task))) {
-          return null
-        }
-        const position = await taskPositionIn(
-          tx,
-          and(inSection(boardId, input.sectionId), ne(tasks.id, taskId)),
-          input.afterId,
-          input.beforeId
-        )
-        await tx
-          .update(tasks)
-          .set({
-            sectionId: input.sectionId,
-            position,
-            ...completionFor(section?.category ?? null, task)
-          })
-          .where(eq(tasks.id, taskId))
+        await moveInto(tx, boardId, task, section, input)
         return null
       })
     },
@@ -341,7 +331,8 @@ export function createTaskStore(db: Db) {
       })
     },
 
-    // A task in a section completes by moving to a completed section.
+    // A task in a section completes by moving to its board's first completed
+    // section, read in the transaction that locks the board.
     completeTask(
       identity: Identity,
       boardId: string,
@@ -352,7 +343,23 @@ export function createTaskStore(db: Db) {
         await checkRole(tx, identity, boardId, 'editor')
         await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)
-        if (task.sectionId !== null) throw new Refused('invalid_section')
+        if (task.sectionId !== null) {
+          if (state !== 'completed') throw new Refused('invalid_section')
+          const [done] = await tx
+            .select()
+            .from(sections)
+            .where(
+              and(
+                eq(sections.boardId, boardId),
+                eq(sections.category, 'completed')
+              )
+            )
+            .orderBy(asc(sections.position))
+            .limit(1)
+          if (!done) throw new Refused('no_done_section')
+          await moveInto(tx, boardId, task, done, {})
+          return null
+        }
         if (state === 'completed' && (await recur(tx, task))) return null
         await tx
           .update(tasks)
@@ -441,4 +448,30 @@ export function createTaskStore(db: Db) {
       })
     }
   }
+}
+
+async function moveInto(
+  tx: Tx,
+  boardId: string,
+  task: typeof tasks.$inferSelect,
+  section: Pick<typeof sections.$inferSelect, 'id' | 'category'> | null,
+  at: { afterId?: string | undefined; beforeId?: string | undefined }
+) {
+  if (task.parentId !== null) throw new Refused('invalid_section')
+  if (section?.category === 'completed' && (await recur(tx, task))) return
+  const sectionId = section?.id ?? null
+  const position = await taskPositionIn(
+    tx,
+    and(inSection(boardId, sectionId), ne(tasks.id, task.id)),
+    at.afterId,
+    at.beforeId
+  )
+  await tx
+    .update(tasks)
+    .set({
+      sectionId,
+      position,
+      ...completionFor(section?.category ?? null, task)
+    })
+    .where(eq(tasks.id, task.id))
 }

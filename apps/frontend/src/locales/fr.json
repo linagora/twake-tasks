@@ -445,6 +445,10 @@
     "title": "%{actor} l'a renommée de %{from} en %{to}",
     "priority": "%{actor} a mis la priorité à P%{level}",
     "priorityCleared": "%{actor} a retiré la priorité",
+    "spent": "%{actor} a fixé le temps passé à %{days}",
+    "spentCleared": "%{actor} a retiré le temps passé",
+    "estimate": "%{actor} a fixé l'estimation à %{days}",
+    "estimateCleared": "%{actor} a retiré l'estimation",
     "dueDate": "%{actor} a fixé l'échéance au %{date}",
     "dueDateCleared": "%{actor} a retiré l'échéance",
     "deadline": "%{actor} a fixé la date limite au %{date}",
@@ -616,6 +620,7 @@
     "create": "Créer",
     "failed": "La tâche n'a pas pu être créée.",
     "unfinished": "La tâche a été créée, mais certains de ses détails n'ont pas été enregistrés. Enregistrez à nouveau pour les ajouter.",
+    "pastReminder": "Un rappel tomberait dans le passé. Supprimez-le ou changez l'échéance.",
     "save": "Enregistrer",
     "destination": "Dans %{board} · %{section}",
     "destinationBoard": "Dans %{board}",
@@ -1029,7 +1034,13 @@
     "count": "%{shown} sur %{total}",
     "noMatch": "Aucune tâche de ce tableau ne correspond à ces filtres.",
     "clearAll": "Effacer les filtres",
-    "shortcut": "Filtrer le tableau"
+    "shortcut": "Filtrer le tableau",
+    "values": {
+      "checked": "Coché",
+      "unchecked": "Non coché",
+      "set": "Renseigné",
+      "empty": "Vide"
+    }
   },
   "agenda": {
     "subtaskOf": "Sous-tâche de %{title}",
@@ -1147,5 +1158,115 @@
   },
   "page": {
     "breadcrumb": "Emplacement de la page"
+  },
+  "manage": {
+    "button": "Gérer",
+    "title": "Gérer %{name}",
+    "close": "Fermer",
+    "sections": "Réglages du tableau",
+    "general": "Général",
+    "fields": "Champs",
+    "columns": "Colonnes",
+    "cover": "Couverture",
+    "builtIn": "Champs des tâches",
+    "custom": "Champs personnalisés",
+    "customHint": "Vos propres champs sur les tâches de ce tableau, %{max} au plus.",
+    "aggregate": "Les en-têtes de colonne affichent",
+    "aggregateHint": "Dans la vue Kanban, à côté du nom de chaque colonne.",
+    "failed": "La modification n'a pas pu être enregistrée."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Responsables",
+      "labels": "Étiquettes",
+      "priority": "Priorité",
+      "dates": "Dates",
+      "timeTracking": "Suivi du temps",
+      "dependencies": "Dépendances",
+      "reminders": "Rappels"
+    },
+    "displays": {
+      "hidden": "Masqué",
+      "detail": "Détails de la tâche",
+      "card": "Détails et carte"
+    },
+    "types": {
+      "checkbox": "Case à cocher",
+      "date": "Date",
+      "number": "Nombre",
+      "select": "Choix unique",
+      "multiselect": "Choix multiple"
+    },
+    "aggregates": {
+      "count": "Nombre de tâches",
+      "estimate": "Estimation totale",
+      "spent": "Temps passé total",
+      "field": "Total %{name}",
+      "none": "Rien"
+    },
+    "new": "Nouveau champ",
+    "newTitle": "Nouveau champ",
+    "editTitle": "Modifier le champ",
+    "create": "Créer",
+    "edit": "Modifier %{name}",
+    "delete": "Supprimer %{name}",
+    "name": "Nom",
+    "type": "Type",
+    "typeFixed": "Le type d'un champ ne peut pas être changé.",
+    "unit": "Unité",
+    "unitHint": "Facultative, affichée après les nombres, comme « pts ».",
+    "options": "Options",
+    "optionNumber": "Option %{number}",
+    "optionColor": "Couleur de %{name}",
+    "addOption": "Ajouter une option",
+    "removeOption": "Retirer %{name}",
+    "moveUp": "Monter %{name}",
+    "moveDown": "Descendre %{name}",
+    "removedOptions": "Une option retirée est effacée des tâches qui l’ont.",
+    "duplicateOption": "Deux options ont le même nom.",
+    "unnamedOption": "Nommez chaque option, ou retirez-la avec son bouton.",
+    "limit": "Un tableau a au plus %{max} champs personnalisés.",
+    "nameTaken": "Le tableau a déjà un champ nommé « %{name} ».",
+    "saveFailed": "Le champ n'a pas pu être enregistré.",
+    "deleteTitle": "Supprimer « %{name} » ?",
+    "deleteText": "Ses valeurs sur %{smart_count} tâche sont perdues. |||| Ses valeurs sur %{smart_count} tâches sont perdues.",
+    "counting": "Décompte des tâches qui ont une valeur…",
+    "deleteUncounted": "Ses valeurs sur les tâches sont perdues.",
+    "confirmDelete": "Supprimer",
+    "deleteFailed": "Le champ n'a pas pu être supprimé.",
+    "none": "Aucun",
+    "pickDay": "Choisir %{name}, actuellement %{day}",
+    "chooseOptions": "Choisir %{name}, actuellement %{value}",
+    "chip": "%{name} : %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Aussi %{names}",
+    "numberRefused": {
+      "invalid": "Saisissez un nombre.",
+      "decimals": "Deux décimales au plus.",
+      "tooLarge": "Nombre trop grand."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Total %{name} : %{amount}",
+    "valueFailed": "La valeur n'a pas pu être enregistrée."
+  },
+  "timeTracking": {
+    "label": "Suivi du temps",
+    "spent": "Passé",
+    "estimate": "Estimation",
+    "unit": "j",
+    "days": "%{amount} jour |||| %{amount} jours",
+    "none": "aucun",
+    "refused": {
+      "invalid": "Saisissez un nombre de jours.",
+      "negative": "Ne peut pas être négatif.",
+      "decimals": "Deux décimales au plus.",
+      "tooLarge": "Trop de jours."
+    },
+    "chip": "%{spent} / %{estimate} j",
+    "chipLabel": "Temps passé %{spent}, estimé %{estimate}",
+    "sum": "Σ %{amount} j",
+    "estimateTotal": "Estimation totale : %{amount} jour |||| Estimation totale : %{amount} jours",
+    "spentTotal": "Temps passé total : %{amount} jour |||| Temps passé total : %{amount} jours",
+    "columnTotal": "%{section}, %{total}"
   }
 }

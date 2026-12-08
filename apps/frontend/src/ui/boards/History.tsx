@@ -58,6 +58,19 @@ export function describe(
       return added
         ? t('history.priority', { actor, level: value })
         : t('history.priorityCleared', { actor })
+    case 'spent':
+    case 'estimate':
+      return typeof entry.to === 'number'
+        ? t(`history.${entry.field}`, {
+            actor,
+            days: t('timeTracking.days', {
+              smart_count: entry.to,
+              amount: new Intl.NumberFormat(lang, {
+                maximumFractionDigits: 2
+              }).format(entry.to)
+            })
+          })
+        : t(`history.${entry.field}Cleared`, { actor })
     case 'dueDate':
       return added
         ? t('history.dueDate', { actor, date: dueOf(value, lang) })

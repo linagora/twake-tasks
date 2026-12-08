@@ -113,7 +113,8 @@ function inPeekPanel(target: EventTarget | null): boolean {
 
 /**
  * The page beside a peek stays in use: a click there closes the peek, unless
- * it hits a control (a task there opens in its place), and so does Escape.
+ * it hits a control (a task there opens in its place), and so does Escape
+ * anywhere out of a field.
  * Unsaved changes stop the click, and the peek asks before it goes. Only the
  * top one of a sub-task's stack listens.
  */
@@ -146,10 +147,12 @@ function usePageBesidePeek(
       if (!inField(document.activeElement)) onClose()
     }
     page.addEventListener('click', click, true)
-    page.addEventListener('keydown', key)
+    // The document, not the page: with the focus on the body or the sidebar,
+    // the key never passes through the page.
+    document.addEventListener('keydown', key)
     return () => {
       page.removeEventListener('click', click, true)
-      page.removeEventListener('keydown', key)
+      document.removeEventListener('keydown', key)
     }
   }, [page, panel, onClose, unsaved])
 }

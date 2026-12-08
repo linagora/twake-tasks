@@ -20,6 +20,8 @@ export const keys = {
   peopleSuggestions: (boardId: string, term: string) =>
     [...sharing(boardId), 'people', term] as const,
   shelf: (boardId: string, shelf: Shelf) => [...board(boardId), shelf] as const,
+  fieldUsage: (boardId: string, fieldId: string) =>
+    [...board(boardId), 'fields', fieldId, 'usage'] as const,
   completions: (boardId: string, zone: string) =>
     [...board(boardId), 'completions', zone] as const,
   // Outside `boards()`: a picture never changes under its id, so a change of

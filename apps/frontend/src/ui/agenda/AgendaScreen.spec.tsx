@@ -146,6 +146,76 @@ describe('AgendaScreen', () => {
     expect(screen.getByRole('button', { name: 'Poster' })).toHaveFocus()
   })
 
+  it('closes a sub-task listed without its parent back to the list', async () => {
+    const { design, boardsApi } = boards()
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Sketch',
+        dueDate: day(0),
+        parentId: design.tasks[2]?.id ?? null
+      })
+    )
+    const { router } = renderRoute('/today', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sketch' }))
+    const sketch = within(
+      await screen.findByRole('dialog', { name: /^DES-4 Sketch/ })
+    )
+    await sketch.findByRole('link', { name: 'Design' })
+    fireEvent.click(sketch.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('')
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens a sub-task listed with its parent once, over its parent', async () => {
+    const { design, boardsApi } = boards()
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Sketch',
+        dueDate: day(0),
+        parentId: design.tasks[0]?.id ?? null
+      })
+    )
+    renderRoute('/today', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sketch' }))
+    await screen.findByRole('dialog', { name: /^DES-1 Logo/ })
+    // A second panel of it would match twice.
+    const sketch = await screen.findByRole('dialog', { name: /^DES-4 Sketch/ })
+    fireEvent.click(within(sketch).getByRole('button', { name: 'Close' }))
+
+    await screen.findByRole('dialog', { name: /^DES-1 Logo/ })
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /^DES-4 Sketch/ })
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  it('opens a sub-task once over its parent listed in another group', async () => {
+    const { design, boardsApi } = boards()
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Sketch',
+        dueDate: day(0),
+        parentId: design.tasks[1]?.id ?? null
+      })
+    )
+    renderRoute('/today', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sketch' }))
+    await screen.findByRole('dialog', { name: /^DES-2 Poster/ })
+    expect(
+      await screen.findByRole('dialog', { name: /^DES-4 Sketch/ })
+    ).toBeVisible()
+  })
+
   it('refreshes Today once the task opened over it closes', async () => {
     const { boardsApi } = boards()
     renderRoute('/today', { boardsApi })
@@ -459,6 +529,7 @@ describe('AgendaScreen', () => {
       design.tasks = [posterTask, flyerTask]
       const boardsApi = fakeBoardsApi([design])
       renderRoute('/mine', { boardsApi })
+      const boardReads = boardsApi.getBoard.mock.calls.length
 
       const poster = await rowOf('DES-1 Poster')
       expect(
@@ -468,11 +539,14 @@ describe('AgendaScreen', () => {
       await waitFor(() => {
         expect(screen.queryByText('Poster')).not.toBeInTheDocument()
       })
-      expect(boardsApi.moveTask).toHaveBeenCalledWith(
+      // The server picks the Done section: the board is not read for it.
+      expect(boardsApi.completeTask).toHaveBeenCalledWith(
         design.id,
         posterTask.id,
-        { sectionId: done?.id }
+        'completed'
       )
+      expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads)
+      expect(posterTask.sectionId).toBe(done?.id)
 
       fireEvent.click(
         (await rowOf('DES-2 Flyer')).getByRole('button', {
@@ -537,6 +611,7 @@ describe('AgendaScreen', () => {
         )
       ).toBeVisible()
       expect(boardsApi.moveTask).not.toHaveBeenCalled()
+      expect(design.tasks[0]?.completedAt).toBeNull()
     })
 
     it('offers none on a board I only view', async () => {

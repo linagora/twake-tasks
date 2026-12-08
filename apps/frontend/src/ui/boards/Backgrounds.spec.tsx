@@ -11,12 +11,21 @@ vi.mock('@/ui/boards/shrinkPicture', () => ({
   )
 }))
 
-async function openPicker() {
+/** Opens the board's settings from its "…" menu. */
+async function openManage() {
   fireEvent.click(await screen.findByRole('button', { name: 'Board options' }))
-  fireEvent.click(
-    await screen.findByRole('menuitem', { name: /^(Add|Change) cover$/ })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Manage' }))
+}
+
+// The cover is chosen in the General settings of the board.
+async function openPicker() {
+  await openManage()
+  const dialog = await screen.findByRole('dialog', { name: /^Manage / })
+  expect(within(dialog).getByRole('tab', { name: 'General' })).toHaveAttribute(
+    'aria-selected',
+    'true'
   )
-  return within(await screen.findByRole('dialog', { name: 'Board cover' }))
+  return within(dialog)
 }
 
 const heroCover = () => screen.getByTestId('board-hero-cover')
@@ -123,12 +132,17 @@ describe('board backgrounds', () => {
       boardsApi: fakeBoardsApi([board])
     })
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Board options' })
+    await openManage()
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Manage Design' })
     )
-    expect(await screen.findByRole('menu')).toBeVisible()
     expect(screen.queryByTestId('board-hero-cover')).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: /cover/ })).toBeNull()
+    expect(dialog.queryByRole('tab', { name: 'General' })).toBeNull()
+    expect(dialog.getByRole('tab', { name: 'Fields' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    expect(dialog.queryByRole('list', { name: 'Covers' })).toBeNull()
   })
 
   it('fades the cover out to the left, the title on the page itself', async () => {
@@ -217,26 +231,16 @@ describe('board backgrounds', () => {
     )
   })
 
-  it('offers to add a cover to a board without one, to change it on others', async () => {
-    const bare = aBoard({ name: 'Design' })
-    const covered = aBoard({ name: 'Ops', background: 'dawn' })
-    const colored = aBoard({ name: 'Roadmap', backgroundColor: '#1B2A4A' })
-    const boardsApi = fakeBoardsApi([bare, covered, colored])
+  it('offers the cover in the settings of the board, not in its menu', async () => {
+    const board = aBoard({ background: 'dawn' })
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
 
-    for (const [board, action] of [
-      [bare, 'Add cover'],
-      [covered, 'Change cover'],
-      [colored, 'Change cover']
-    ] as const) {
-      const { unmount } = renderRoute(`/boards/${board.id}`, { boardsApi })
-      fireEvent.click(
-        await screen.findByRole('button', { name: 'Board options' })
-      )
-      expect(
-        await screen.findByRole('menuitem', { name: action })
-      ).toBeInTheDocument()
-      unmount()
-    }
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Board options' })
+    )
+
+    expect(await screen.findByRole('menu')).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: /cover/ })).toBeNull()
   })
 
   it('offers to add a cover from the card of a board without one', async () => {
@@ -268,7 +272,7 @@ describe('board backgrounds', () => {
     fireEvent.click(picker.getByRole('button', { name: 'Close' }))
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Board cover' })).toBeNull()
+      expect(screen.queryByRole('dialog', { name: /^Manage / })).toBeNull()
     })
   })
 
@@ -281,6 +285,6 @@ describe('board backgrounds', () => {
     )
 
     expect(await screen.findByRole('menu')).toBeVisible()
-    expect(screen.queryByRole('menuitem', { name: 'Change cover' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Manage' })).toBeNull()
   })
 })

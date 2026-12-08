@@ -21,6 +21,7 @@ export {
   describeTasksOf,
   shown
 } from './describe.ts'
+export { followFieldValues } from './fieldCopies.ts'
 export { freeKeyPrefix } from './keyPrefixes.ts'
 export { labelsOn, labelsOnProjects } from './labels.ts'
 export {
@@ -66,6 +67,8 @@ export {
   taskAssignees,
   taskFollowers,
   taskHistory,
+  taskFieldOptions,
+  taskFieldValues,
   taskLabels,
   taskLinks,
   taskReminders,
@@ -85,4 +88,10 @@ export {
   taskOf,
   taskPositionIn
 } from './taskRows.ts'
-export { bumpBoard, bumpBoards, bumpProjects } from './versions.ts'
+export {
+  bumpBoard,
+  bumpBoards,
+  bumpProjects,
+  lockBoards,
+  shareBoard
+} from './versions.ts'

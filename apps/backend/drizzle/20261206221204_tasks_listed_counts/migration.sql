@@ -1,0 +1,1 @@
+CREATE INDEX "tasks_listed_counts" ON "tasks" ("board_id","org_id","completed_at","due_date") WHERE "parent_id" is null and "canceled_at" is null and "archived_at" is null and "deleted_at" is null;

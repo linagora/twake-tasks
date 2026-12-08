@@ -652,4 +652,25 @@ describe('moving a task to another board', () => {
       ).statusCode
     ).toBe(400)
   })
+
+  it('moves tasks between two boards in opposite directions at once', async () => {
+    const owner = aUser()
+    const design = await aBoard(owner, 'DES')
+    const ops = await aBoard(owner, 'OPS')
+    const transfer = (from: string, to: string, taskId: string) =>
+      api.as(owner).post(`/boards/${from}/tasks/${taskId}/transfer`, {
+        boardId: to,
+        sectionId: null
+      })
+
+    for (let round = 0; round < 5; round++) {
+      const logo = await aTask(owner, design.id, 'Logo')
+      const deploy = await aTask(owner, ops.id, 'Deploy')
+      const moves = await Promise.all([
+        transfer(design.id, ops.id, logo),
+        transfer(ops.id, design.id, deploy)
+      ])
+      expect(moves.map(move => move.statusCode)).toEqual([200, 200])
+    }
+  })
 })

@@ -27,6 +27,8 @@ A test fails when a table is missing from this page, and the backend test suite 
 - `board_covers`: cascade with the board. Deleted when the board takes another cover.
 - `sections`: cascade with the board, or deleted by hand.
 - `labels`: cascade with the project.
+- `custom_fields`: cascade with their board, or deleted by an admin.
+- `custom_field_options`: cascade with their field, or deleted when an admin leaves them out of the field's options.
 - `board_favorites`: cascade with the board, or deleted by hand.
 - `board_layouts`: cascade with the board.
 - `saved_filters`: deleted by hand, or removed with the person or their organization. No board cascades to them.
@@ -43,10 +45,13 @@ A test fails when a table is missing from this page, and the backend test suite 
 - `task_followers`: cascade with the task, or deleted by hand. Removed when the person loses access to the task, or with the person.
 - `task_reminders`: cascade with the task, or deleted by hand. Removed when the person loses access to the task, or with the person.
 - `task_labels`: cascade with the task or the label, or deleted by hand. Removed when the task or its board moves to a project without the label.
+- `task_field_values`: cascade with the task, the field or the option, or cleared by hand. Dropped when the task moves to a board without a matching field.
+- `task_field_options`: the options a task picked in a multiselect field. Cascade with the task, the field or the option, or cleared by hand. Dropped when the task moves to a board without a matching field and option.
 - `task_links`: one task blocking another. Cascade with either task, or deleted by hand. Kept while either task is archived or trashed, and hidden until it is restored.
 - `comments`: cascade with the task. Kept after their author's account is deleted, with the author's name as it was.
 - `comment_reactions`: cascade with the comment, or deleted by hand. Removed with the person.
 - `comment_edits`: the earlier bodies of an edited comment. Cascade with the comment, and kept as long as it is.
+- `task_changes`: the board version at which each task of a board last changed, kept by triggers so that a reader asks only for what changed since its version. Cascade with the board. One row per task and board, kept after the task leaves the board or is purged, so that readers drop it.
 - `task_history`: cascade with the task. Kept as long as the task, with the actor's name as it was.
 - `notifications`: cascade with the task. Removed when the person loses access to the task, or with the person. Retention: 180 days after it is read (`RETENTION_READ_NOTIFICATIONS_DAYS`), or once the person has 50 newer read ones, since the list shows the newest 50. Deleted by the daily `retention` job.
 - `notification_email_budgets`: one row per person who got a notification email. Kept, even after the person is deleted.

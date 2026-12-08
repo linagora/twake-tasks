@@ -445,6 +445,10 @@
     "title": "%{actor} l’ha rinominata da %{from} a %{to}",
     "priority": "%{actor} ha impostato la priorità a P%{level}",
     "priorityCleared": "%{actor} ha rimosso la priorità",
+    "spent": "%{actor} ha impostato il tempo impiegato a %{days}",
+    "spentCleared": "%{actor} ha rimosso il tempo impiegato",
+    "estimate": "%{actor} ha impostato la stima a %{days}",
+    "estimateCleared": "%{actor} ha rimosso la stima",
     "dueDate": "%{actor} ha impostato la data di scadenza al %{date}",
     "dueDateCleared": "%{actor} ha rimosso la data di scadenza",
     "deadline": "%{actor} ha impostato il termine ultimo al %{date}",
@@ -616,6 +620,7 @@
     "create": "Crea",
     "failed": "Impossibile creare l'attività.",
     "unfinished": "L'attività è stata creata, ma alcuni dettagli non sono stati salvati. Salva di nuovo per aggiungerli.",
+    "pastReminder": "Un promemoria cadrebbe nel passato. Rimuovilo o cambia la scadenza.",
     "save": "Salva",
     "destination": "In %{board} · %{section}",
     "destinationBoard": "In %{board}",
@@ -1029,7 +1034,13 @@
     "count": "%{shown} di %{total}",
     "noMatch": "Nessuna attività di questa bacheca corrisponde a questi filtri.",
     "clearAll": "Cancella i filtri",
-    "shortcut": "Filtra la bacheca"
+    "shortcut": "Filtra la bacheca",
+    "values": {
+      "checked": "Selezionata",
+      "unchecked": "Non selezionata",
+      "set": "Ha un valore",
+      "empty": "Vuoto"
+    }
   },
   "agenda": {
     "subtaskOf": "Sottoattività di %{title}",
@@ -1147,5 +1158,115 @@
   },
   "page": {
     "breadcrumb": "Posizione della pagina"
+  },
+  "manage": {
+    "button": "Gestisci",
+    "title": "Gestisci %{name}",
+    "close": "Chiudi",
+    "sections": "Impostazioni della bacheca",
+    "general": "Generale",
+    "fields": "Campi",
+    "columns": "Colonne",
+    "cover": "Copertina",
+    "builtIn": "Campi delle attività",
+    "custom": "Campi personalizzati",
+    "customHint": "Campi propri sulle attività di questa bacheca, al massimo %{max}.",
+    "aggregate": "Le intestazioni di colonna mostrano",
+    "aggregateHint": "Nella vista Kanban, accanto al nome di ogni colonna.",
+    "failed": "Impossibile salvare la modifica."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Assegnatari",
+      "labels": "Etichette",
+      "priority": "Priorità",
+      "dates": "Date",
+      "timeTracking": "Monitoraggio del tempo",
+      "dependencies": "Dipendenze",
+      "reminders": "Promemoria"
+    },
+    "displays": {
+      "hidden": "Nascosto",
+      "detail": "Dettagli dell'attività",
+      "card": "Dettagli e scheda"
+    },
+    "types": {
+      "checkbox": "Casella di controllo",
+      "date": "Data",
+      "number": "Numero",
+      "select": "Scelta singola",
+      "multiselect": "Scelta multipla"
+    },
+    "aggregates": {
+      "count": "Numero di attività",
+      "estimate": "Stima totale",
+      "spent": "Tempo impiegato totale",
+      "field": "Totale %{name}",
+      "none": "Niente"
+    },
+    "new": "Nuovo campo",
+    "newTitle": "Nuovo campo",
+    "editTitle": "Modifica campo",
+    "create": "Crea",
+    "edit": "Modifica %{name}",
+    "delete": "Elimina %{name}",
+    "name": "Nome",
+    "type": "Tipo",
+    "typeFixed": "Il tipo di un campo non si può cambiare.",
+    "unit": "Unità",
+    "unitHint": "Facoltativa, mostrata dopo i numeri, come «pt».",
+    "options": "Opzioni",
+    "optionNumber": "Opzione %{number}",
+    "optionColor": "Colore di %{name}",
+    "addOption": "Aggiungi un'opzione",
+    "removeOption": "Rimuovi %{name}",
+    "moveUp": "Sposta su %{name}",
+    "moveDown": "Sposta giù %{name}",
+    "removedOptions": "Un'opzione rimossa viene cancellata dalle attività che la hanno.",
+    "duplicateOption": "Due opzioni hanno lo stesso nome.",
+    "unnamedOption": "Dai un nome a ogni opzione o rimuovila con il suo pulsante.",
+    "limit": "Una bacheca ha al massimo %{max} campi personalizzati.",
+    "nameTaken": "La bacheca ha già un campo chiamato «%{name}».",
+    "saveFailed": "Impossibile salvare il campo.",
+    "deleteTitle": "Eliminare «%{name}»?",
+    "deleteText": "I suoi valori su %{smart_count} attività vanno persi. |||| I suoi valori su %{smart_count} attività vanno persi.",
+    "counting": "Conteggio delle attività che hanno un valore…",
+    "deleteUncounted": "I suoi valori sulle attività vanno persi.",
+    "confirmDelete": "Elimina",
+    "deleteFailed": "Impossibile eliminare il campo.",
+    "none": "Nessuno",
+    "pickDay": "Scegli %{name}, ora %{day}",
+    "chooseOptions": "Scegli %{name}, ora %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Anche %{names}",
+    "numberRefused": {
+      "invalid": "Inserisci un numero.",
+      "decimals": "Al massimo due decimali.",
+      "tooLarge": "Numero troppo grande."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Totale %{name}: %{amount}",
+    "valueFailed": "Impossibile salvare il valore."
+  },
+  "timeTracking": {
+    "label": "Monitoraggio del tempo",
+    "spent": "Impiegato",
+    "estimate": "Stima",
+    "unit": "g",
+    "days": "%{amount} giorno |||| %{amount} giorni",
+    "none": "nessuno",
+    "refused": {
+      "invalid": "Inserisci un numero di giorni.",
+      "negative": "Non può essere negativo.",
+      "decimals": "Al massimo due decimali.",
+      "tooLarge": "Troppi giorni."
+    },
+    "chip": "%{spent} / %{estimate} g",
+    "chipLabel": "Tempo impiegato %{spent}, stimato %{estimate}",
+    "sum": "Σ %{amount} g",
+    "estimateTotal": "Stima totale: %{amount} giorno |||| Stima totale: %{amount} giorni",
+    "spentTotal": "Tempo impiegato totale: %{amount} giorno |||| Tempo impiegato totale: %{amount} giorni",
+    "columnTotal": "%{section}, %{total}"
   }
 }

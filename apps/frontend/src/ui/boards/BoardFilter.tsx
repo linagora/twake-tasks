@@ -19,6 +19,7 @@ import {
 } from '@/ds/FilterBar'
 import { Icon } from '@/ds/Icon'
 import { isFolded, type Board, type Task } from '@/domain/board'
+import { hasOptions, type CustomField } from '@/domain/fields'
 import { displayName } from '@/domain/person'
 import { anyOf } from '@/ui/agenda/AssigneeField'
 import { localToday } from '@/ui/boards/dueLabel'
@@ -27,7 +28,10 @@ import {
   DUES,
   NO_FILTER,
   PRIORITIES,
+  CHECKBOX_VALUES,
+  PRESENCE_VALUES,
   criteriaCount,
+  fitFilter,
   readFilter,
   savedCriteria,
   taskMatches,
@@ -38,13 +42,19 @@ import { useI18n } from '@/ui/i18n/useI18n'
 import { useSession } from '@/ui/session/SessionGate'
 import { shortcutsOn, typing } from '@/ui/shell/Shortcuts'
 
-/** The board's filter lives in the URL, so a copied link shows the same tasks. */
-export function useBoardFilter(): [BoardFilter, (next: BoardFilter) => void] {
+/**
+ * The board's filter lives in the URL, so a copied link shows the same tasks.
+ * Given the board, it leaves out what the board no longer has or hides.
+ */
+export function useBoardFilter(
+  board?: Pick<Board, 'fields' | 'customFields'>
+): [BoardFilter, (next: BoardFilter) => void] {
   const [params, setParams] = useSearchParams()
   const set = (next: BoardFilter) => {
     setParams(current => writeFilter(current, next), { replace: true })
   }
-  return [readFilter(params), set]
+  const filter = readFilter(params)
+  return [board ? fitFilter(filter, board) : filter, set]
 }
 
 /**
@@ -63,7 +73,7 @@ export function useShownTasks(
 } {
   const { t } = useI18n()
   const { user } = useSession()
-  const [filter] = useBoardFilter()
+  const [filter] = useBoardFilter(board)
   const filtered = board.layout !== 'progress' && criteriaCount(filter) > 0
   const key = JSON.stringify(filter)
   const [added, setAdded] = useState({ key, ids: new Set<string>() })
@@ -192,7 +202,10 @@ export function BoardFilterBar({
   const { t } = useI18n()
   const { user } = useSession()
   const navigate = useNavigate()
-  const [filter, setFilter] = useBoardFilter()
+  const [filter, setFilter] = useBoardFilter(board)
+  const shown = (field: keyof Board['fields']) =>
+    board.fields[field] !== 'hidden'
+  const fieldOptions = useFieldOptions()
   const set =
     <K extends keyof BoardFilter>(key: K) =>
     (value: BoardFilter[K]) => {
@@ -249,19 +262,20 @@ export function BoardFilterBar({
       onEscape={onClose}
       actions={
         <>
-          {saveable && criteriaCount({ ...filter, text: '' }) > 0 && (
-            <Button
-              variant="text"
-              size="small"
-              onClick={() => {
-                void navigate('/filters', {
-                  state: { criteria: savedCriteria(filter, board.id) }
-                })
-              }}
-            >
-              {t('boardFilter.save')}
-            </Button>
-          )}
+          {saveable &&
+            criteriaCount({ ...filter, text: '', fields: {} }) > 0 && (
+              <Button
+                variant="text"
+                size="small"
+                onClick={() => {
+                  void navigate('/filters', {
+                    state: { criteria: savedCriteria(filter, board.id) }
+                  })
+                }}
+              >
+                {t('boardFilter.save')}
+              </Button>
+            )}
           {criteriaCount(filter) > 0 && (
             <Button
               variant="text"
@@ -282,47 +296,90 @@ export function BoardFilterBar({
         onChange={set('text')}
         inputRef={textRef}
       />
-      <Criterion
-        name={t('filters.assignee')}
-        value={filter.assignee}
-        onChange={set('assignee')}
-        options={assignees}
-      />
-      <Criterion
-        name={t('filters.label')}
-        value={pickedLabels}
-        onChange={set('label')}
-        options={labelNames.map(name => ({
-          value: name,
-          name,
-          item: (
-            <LabelChip
-              name={name}
-              color={board.labels.find(label => label.name === name)?.color}
-            />
-          )
-        }))}
-      />
-      <Criterion
-        name={t('filters.priority')}
-        value={filter.priority}
-        onChange={set('priority')}
-        options={PRIORITIES.map(level => ({
-          value: level,
-          name: t('board.priority', { level })
-        }))}
-      />
-      <Criterion
-        name={t('filters.due')}
-        value={filter.due}
-        onChange={set('due')}
-        options={DUES.map(due => ({
-          value: due,
-          name: t(`filters.dues.${due}`)
-        }))}
-      />
+      {shown('assignees') && (
+        <Criterion
+          name={t('filters.assignee')}
+          value={filter.assignee}
+          onChange={set('assignee')}
+          options={assignees}
+        />
+      )}
+      {shown('labels') && (
+        <Criterion
+          name={t('filters.label')}
+          value={pickedLabels}
+          onChange={set('label')}
+          options={labelNames.map(name => ({
+            value: name,
+            name,
+            item: (
+              <LabelChip
+                name={name}
+                color={board.labels.find(label => label.name === name)?.color}
+              />
+            )
+          }))}
+        />
+      )}
+      {shown('priority') && (
+        <Criterion
+          name={t('filters.priority')}
+          value={filter.priority}
+          onChange={set('priority')}
+          options={PRIORITIES.map(level => ({
+            value: level,
+            name: t('board.priority', { level })
+          }))}
+        />
+      )}
+      {shown('dates') && (
+        <Criterion
+          name={t('filters.due')}
+          value={filter.due}
+          onChange={set('due')}
+          options={DUES.map(due => ({
+            value: due,
+            name: t(`filters.dues.${due}`)
+          }))}
+        />
+      )}
+      {board.customFields
+        .filter(field => field.display !== 'hidden')
+        .map(field => (
+          <Criterion
+            key={field.id}
+            name={field.name}
+            value={filter.fields[field.id] ?? []}
+            onChange={values => {
+              const others = Object.fromEntries(
+                Object.entries(filter.fields).filter(([id]) => id !== field.id)
+              )
+              setFilter({
+                ...filter,
+                fields:
+                  values.length > 0 ? { ...others, [field.id]: values } : others
+              })
+            }}
+            options={fieldOptions(field)}
+          />
+        ))}
     </FilterBar>
   )
+}
+
+/** What a criterion on a custom field offers to pick. */
+function useFieldOptions(): (field: CustomField) => FilterOption<string>[] {
+  const { t } = useI18n()
+  return field =>
+    hasOptions(field.type)
+      ? field.options.map(option => ({
+          value: option.id,
+          name: option.name,
+          item: <LabelChip name={option.name} color={option.color} />
+        }))
+      : (field.type === 'checkbox' ? CHECKBOX_VALUES : PRESENCE_VALUES).map(
+          value => ({ value, name: t(`boardFilter.values.${value}`) })
+        )
 }
 
 function Criterion<T extends string | number>(props: {
