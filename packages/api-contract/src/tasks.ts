@@ -184,7 +184,9 @@ const agendaTask = taskResponse.extend({
   parentTitle: z.string().nullable(),
   boardId: z.string(),
   boardName: z.string(),
-  projectId: z.string()
+  projectId: z.string(),
+  /** Its sub-tasks on the board, left out when it has none. */
+  subtasks: z.object({ done: z.number(), total: z.number() }).optional()
 })
 
 export const tasksResponse = z.object({ tasks: z.array(agendaTask) })

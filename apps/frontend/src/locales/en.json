@@ -1059,9 +1059,10 @@
     "upcoming": "Upcoming",
     "mine": "My tasks",
     "noDate": "No date",
-    "overdue": "Overdue",
+    "overdue": "Late",
     "scope": "Tasks assigned to you, and unassigned tasks of your boards outside spaces.",
-    "mineScope": "Open tasks assigned to you on any board.",
+    "mineScope": "The tasks assigned to you, across all your boards.",
+    "upcomingScope": "Your tasks and unassigned tasks from your boards",
     "todayEmpty": "Nothing due today",
     "upcomingEmpty": "Nothing due in the coming days",
     "span": "Days shown",
@@ -1073,7 +1074,22 @@
     "postpone": "Push by a day",
     "toToday": "Move to today",
     "noDoneSection": "%{board} has no Done section to move the task to.",
-    "quickFailed": "The task could not be changed."
+    "quickFailed": "The task could not be changed.",
+    "newTask": "New task",
+    "addOn": "Add a task on %{day}",
+    "noPriority": "No priority",
+    "stats": "Your tasks in numbers",
+    "statOpen": "open",
+    "statLate": "late",
+    "statToday": "today",
+    "statWeek": "this week",
+    "groupBy": "Group by",
+    "grouping": {
+      "due": "Due date",
+      "board": "Board",
+      "priority": "Priority"
+    },
+    "showCompleted": "Show completed (%{count})"
   },
   "members": {
     "count": "%{smart_count} member |||| %{smart_count} members",

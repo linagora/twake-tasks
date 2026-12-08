@@ -1061,7 +1061,8 @@
     "noDate": "Sans date",
     "overdue": "En retard",
     "scope": "Les tâches qui vous sont assignées, et les tâches sans responsable de vos tableaux hors espaces.",
-    "mineScope": "Les tâches ouvertes qui vous sont assignées, sur tous les tableaux.",
+    "mineScope": "Les tâches qui vous sont assignées, sur tous vos tableaux.",
+    "upcomingScope": "Vos tâches et les tâches sans responsable de vos tableaux",
     "todayEmpty": "Rien à faire aujourd’hui",
     "upcomingEmpty": "Rien à faire dans les prochains jours",
     "span": "Jours affichés",
@@ -1073,7 +1074,22 @@
     "postpone": "Décaler d'un jour",
     "toToday": "Remettre à aujourd'hui",
     "noDoneSection": "%{board} n'a pas de section terminée où ranger la tâche.",
-    "quickFailed": "La tâche n'a pas pu être modifiée."
+    "quickFailed": "La tâche n'a pas pu être modifiée.",
+    "newTask": "Nouvelle tâche",
+    "addOn": "Ajouter une tâche le %{day}",
+    "noPriority": "Sans priorité",
+    "stats": "Vos tâches en chiffres",
+    "statOpen": "ouvertes",
+    "statLate": "en retard",
+    "statToday": "aujourd'hui",
+    "statWeek": "cette semaine",
+    "groupBy": "Grouper par",
+    "grouping": {
+      "due": "Échéance",
+      "board": "Tableau",
+      "priority": "Priorité"
+    },
+    "showCompleted": "Afficher les terminées (%{count})"
   },
   "members": {
     "count": "%{smart_count} membre |||| %{smart_count} membres",

@@ -1061,7 +1061,8 @@
     "noDate": "Kein Datum",
     "overdue": "Überfällig",
     "scope": "Ihnen zugewiesene Aufgaben und nicht zugewiesene Aufgaben Ihrer Boards außerhalb von Bereichen.",
-    "mineScope": "Offene Aufgaben, die Ihnen auf einem beliebigen Board zugewiesen sind.",
+    "mineScope": "Die Ihnen zugewiesenen Aufgaben, über alle Ihre Boards.",
+    "upcomingScope": "Ihre Aufgaben und nicht zugewiesene Aufgaben Ihrer Boards",
     "todayEmpty": "Heute nichts fällig",
     "upcomingEmpty": "In den nächsten Tagen nichts fällig",
     "span": "Angezeigte Tage",
@@ -1073,7 +1074,22 @@
     "postpone": "Um einen Tag verschieben",
     "toToday": "Auf heute verschieben",
     "noDoneSection": "%{board} hat keinen Erledigt-Abschnitt für die Aufgabe.",
-    "quickFailed": "Die Aufgabe konnte nicht geändert werden."
+    "quickFailed": "Die Aufgabe konnte nicht geändert werden.",
+    "newTask": "Neue Aufgabe",
+    "addOn": "Aufgabe am %{day} hinzufügen",
+    "noPriority": "Keine Priorität",
+    "stats": "Ihre Aufgaben in Zahlen",
+    "statOpen": "offen",
+    "statLate": "überfällig",
+    "statToday": "heute",
+    "statWeek": "diese Woche",
+    "groupBy": "Gruppieren nach",
+    "grouping": {
+      "due": "Fälligkeit",
+      "board": "Board",
+      "priority": "Priorität"
+    },
+    "showCompleted": "Erledigte anzeigen (%{count})"
   },
   "members": {
     "count": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",

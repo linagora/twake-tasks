@@ -122,3 +122,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#998](https://github.com/linagora/twake-tasks/issues/998), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the page and the form match the design of the redesign epic.
 - Scope: the Filters page and the Edit filter button of a filter's page. The count comes with the list of filters, see the backend log.
+
+## 2026-12-08, [UI] Today, Upcoming and My tasks list their tasks as a table
+
+- Decision: Today, Upcoming, My tasks and a saved filter's list show each task as a table row: title, key, board, sub-tasks done out of all, priority, due date and assignees, with labels and "Sub-task of" after the title. On a phone the facts wrap under the title. Groups fold, and are named "Late", then "Today · 8 Dec" or "Thursday · 10 Dec", then "No date"; a day group has a "+" that opens the New task dialog due that day (assigned to me on My tasks). Upcoming and My tasks have a "New task" button at the top right. My tasks shows four cards (open, late, today, this week, the week ending on Sunday, a late task counted only as late), groups by due date, board or priority, the choice kept on the device, and "Show completed (n)" adds the tasks completed in the last 30 days. Its quick actions show on hover or focus, and always on a screen without hover. Search keeps its list.
+- Decided by: agent (issue [#996](https://github.com/linagora/twake-tasks/issues/996)), applying the designers' Figma frames, to be confirmed by Khaled Ferjani
+- Why: the design shows these lists as tables with day groups and summary cards, so a task's facts line up from one row to the next.
+- Scope: `AgendaScreen`, `ds/TaskTable`. On the backend, `subtasks` on listed tasks and the completed tasks of `/my-tasks`, see the backend log.

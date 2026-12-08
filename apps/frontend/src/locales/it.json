@@ -1061,7 +1061,8 @@
     "noDate": "Nessuna data",
     "overdue": "In ritardo",
     "scope": "Le attività assegnate a te e quelle non assegnate delle tue bacheche fuori dagli spazi.",
-    "mineScope": "Le attività aperte assegnate a te su qualsiasi bacheca.",
+    "mineScope": "Le attività assegnate a te, in tutte le tue bacheche.",
+    "upcomingScope": "Le tue attività e le attività non assegnate delle tue bacheche",
     "todayEmpty": "Niente in scadenza oggi",
     "upcomingEmpty": "Niente in scadenza nei prossimi giorni",
     "span": "Giorni mostrati",
@@ -1073,7 +1074,22 @@
     "postpone": "Rimanda di un giorno",
     "toToday": "Sposta a oggi",
     "noDoneSection": "%{board} non ha una sezione di completate in cui spostare l'attività.",
-    "quickFailed": "Impossibile modificare l'attività."
+    "quickFailed": "Impossibile modificare l'attività.",
+    "newTask": "Nuova attività",
+    "addOn": "Aggiungi un'attività il %{day}",
+    "noPriority": "Nessuna priorità",
+    "stats": "Le tue attività in cifre",
+    "statOpen": "aperte",
+    "statLate": "in ritardo",
+    "statToday": "oggi",
+    "statWeek": "questa settimana",
+    "groupBy": "Raggruppa per",
+    "grouping": {
+      "due": "Scadenza",
+      "board": "Bacheca",
+      "priority": "Priorità"
+    },
+    "showCompleted": "Mostra completate (%{count})"
   },
   "members": {
     "count": "%{smart_count} membro |||| %{smart_count} membri",

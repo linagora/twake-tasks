@@ -140,4 +140,58 @@ describe('my tasks', () => {
       { ...described(ops, 'OPS'), assignees: byEmail([alice, bob]) }
     ])
   })
+
+  it('counts the sub-tasks of each task, and lists the tasks completed lately', async () => {
+    const alice = aUser()
+    const as = api.as(alice)
+    const board = (
+      await as.post('/boards', { name: 'SUB', keyPrefix: 'SUB' })
+    ).json<{ id: string }>()
+    const at = `/boards/${board.id}/tasks`
+    const add = async (title: string) =>
+      (await as.post(at, { sectionId: null, title })).json<{ id: string }>()
+    const assign = (taskId: string) =>
+      as.put(`${at}/${taskId}/assignees`, { userIds: [alice.userId] })
+    const complete = (taskId: string, state: 'completed' | 'canceled') =>
+      as.post(`${at}/${taskId}/complete`, { state })
+    const parent = await add('Parent')
+    await assign(parent.id)
+    const done = (
+      await as.post(at, { parentId: parent.id, title: 'Done' })
+    ).json<{ id: string }>()
+    await as.post(at, { parentId: parent.id, title: 'Open' })
+    const archived = (
+      await as.post(at, { parentId: parent.id, title: 'Archived' })
+    ).json<{ id: string }>()
+    await complete(done.id, 'completed')
+    await as.post(`${at}/${archived.id}/archive`, {})
+    const finished = await add('Finished')
+    await assign(finished.id)
+    await complete(finished.id, 'completed')
+    const dropped = await add('Dropped')
+    await assign(dropped.id)
+    await complete(dropped.id, 'canceled')
+    const lone = await add('Lone')
+    await assign(lone.id)
+
+    const tasks = (await as.get('/my-tasks')).json<{
+      tasks: { title: string; subtasks?: object; completedAt: string | null }[]
+    }>().tasks
+
+    expect(tasks.map(task => task.title).sort()).toEqual([
+      'Finished',
+      'Lone',
+      'Parent'
+    ])
+    expect(tasks.find(task => task.title === 'Parent')?.subtasks).toEqual({
+      done: 1,
+      total: 2
+    })
+    expect(tasks.find(task => task.title === 'Lone')).not.toHaveProperty(
+      'subtasks'
+    )
+    expect(
+      tasks.find(task => task.title === 'Finished')?.completedAt
+    ).not.toBeNull()
+  })
 })

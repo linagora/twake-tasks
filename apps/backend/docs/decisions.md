@@ -229,3 +229,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#998](https://github.com/linagora/twake-tasks/issues/998), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the design shows each saved filter's task count on its card; reading every filter's tasks for it would send all of them to the browser.
 - Scope: `views/filters.ts`, `views/routes.ts`, `filtersResponse` and `filtersQuery` in the API contract. The route stays out of the heavy reads budget, as `GET /boards` with its late counts.
+
+## 2026-12-08, [Product] Listed tasks count their sub-tasks, and My tasks returns the tasks completed lately
+
+- Decision: a task of `/my-tasks`, `/agenda`, `/search` and a saved filter's tasks carries `subtasks: { done, total }`, counting its sub-tasks neither archived nor trashed, left out when it has none. `/my-tasks` returns the open tasks assigned to the person and those completed in the last 30 days, not the canceled ones.
+- Decided by: agent (issue [#996](https://github.com/linagora/twake-tasks/issues/996)), applying the designers' Figma frames, to be confirmed by Khaled Ferjani
+- Why: the lists show a sub-task count per row, and My tasks offers "Show completed" with the number of tasks it would add; 30 days bounds that list.
+- Scope: `tasksOf` and `assignedTasks` in `views/store.ts`; the frontend decision of the same day.

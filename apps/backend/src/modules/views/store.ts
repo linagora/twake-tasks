@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   exists,
+  gt,
   inArray,
   isNotNull,
   isNull,
@@ -36,6 +37,8 @@ import {
 } from '../boards/index.ts'
 
 const SEARCH_LIMIT = 50
+
+const RECENTLY_COMPLETED_DAYS = 30
 
 const WORDS_BEFORE = 5
 const WORDS_AFTER = 8
@@ -232,10 +235,25 @@ export function createViewStore(db: Db) {
       })
     },
 
-    /** Open tasks assigned to the person, dated ones first. */
+    /** Tasks assigned to the person, open or completed lately, dated ones first. */
     assignedTasks(identity: Identity) {
       return inTenant(db, identity, tx =>
-        openTasksOf(tx, identity.userId, assignedTo(tx, identity.userId))
+        tasksOf(
+          tx,
+          identity.userId,
+          and(
+            isNull(boards.archivedAt),
+            isNull(tasks.canceledAt),
+            or(
+              isNull(tasks.completedAt),
+              gt(
+                tasks.completedAt,
+                sql`now() - make_interval(days => ${RECENTLY_COMPLETED_DAYS})`
+              )
+            ),
+            assignedTo(tx, identity.userId)
+          )
+        )
       )
     },
 
@@ -359,12 +377,31 @@ export async function tasksOf(
 ) {
   const accessible = accessibleBoards(tx, userId)
   const parent = alias(tasks, 'parent')
+  const child = alias(tasks, 'child')
+  const subtasks = tx
+    .select({
+      total: sql<number>`count(*)::int`.as('total'),
+      done: sql<number>`(count(*) filter (where ${child.completedAt} is not null))::int`.as(
+        'done'
+      )
+    })
+    .from(child)
+    .where(
+      and(
+        eq(child.boardId, tasks.boardId),
+        eq(child.parentId, tasks.id),
+        isNull(child.archivedAt),
+        isNull(child.deletedAt)
+      )
+    )
+    .as('subtasks')
   const query = tx
     .select({
       task: describedColumns,
       board: boards,
       category: sections.category,
-      parentTitle: parent.title
+      parentTitle: parent.title,
+      subtasks: { total: subtasks.total, done: subtasks.done }
     })
     .from(tasks)
     .innerJoin(boards, eq(boards.id, tasks.boardId))
@@ -372,6 +409,7 @@ export async function tasksOf(
     .innerJoin(accessible, eq(accessible.boardId, boards.id))
     .leftJoin(sections, eq(sections.id, tasks.sectionId))
     .leftJoin(parent, eq(parent.id, tasks.parentId))
+    .crossJoinLateral(subtasks)
     .where(and(shown, which))
     .orderBy(
       ...(first ? [first] : []),
@@ -395,12 +433,13 @@ export async function tasksOf(
       labels: labels.get(board.projectId) ?? []
     }))
   )
-  return rows.map(({ board, category, parentTitle }, index) => ({
+  return rows.map(({ board, category, parentTitle, subtasks }, index) => ({
     ...described[index],
     category,
     parentTitle,
     boardId: board.id,
     boardName: board.name,
-    projectId: board.projectId
+    projectId: board.projectId,
+    ...(subtasks.total > 0 && { subtasks })
   }))
 }

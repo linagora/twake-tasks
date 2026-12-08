@@ -1061,7 +1061,8 @@
     "noDate": "Sin fecha",
     "overdue": "Atrasadas",
     "scope": "Las tareas asignadas a ti y las tareas sin asignar de tus tableros fuera de los espacios.",
-    "mineScope": "Las tareas abiertas asignadas a ti en cualquier tablero.",
+    "mineScope": "Las tareas que tienes asignadas, en todos tus tableros.",
+    "upcomingScope": "Tus tareas y las tareas sin asignar de tus tableros",
     "todayEmpty": "Nada pendiente para hoy",
     "upcomingEmpty": "Nada pendiente en los próximos días",
     "span": "Días mostrados",
@@ -1073,7 +1074,22 @@
     "postpone": "Aplazar un día",
     "toToday": "Pasar a hoy",
     "noDoneSection": "%{board} no tiene una sección de terminadas donde mover la tarea.",
-    "quickFailed": "No se pudo cambiar la tarea."
+    "quickFailed": "No se pudo cambiar la tarea.",
+    "newTask": "Nueva tarea",
+    "addOn": "Añadir una tarea el %{day}",
+    "noPriority": "Sin prioridad",
+    "stats": "Tus tareas en cifras",
+    "statOpen": "abiertas",
+    "statLate": "atrasadas",
+    "statToday": "hoy",
+    "statWeek": "esta semana",
+    "groupBy": "Agrupar por",
+    "grouping": {
+      "due": "Fecha de vencimiento",
+      "board": "Tablero",
+      "priority": "Prioridad"
+    },
+    "showCompleted": "Mostrar terminadas (%{count})"
   },
   "members": {
     "count": "%{smart_count} miembro |||| %{smart_count} miembros",
