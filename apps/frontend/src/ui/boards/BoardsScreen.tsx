@@ -3,11 +3,12 @@ import { Archive, Mosaic, Plus } from '@linagora/twake-icons'
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
 
+import { BoardChip } from '@/ds/BoardChip'
 import { BoardIcon } from '@/ds/BoardIcon'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { Icon } from '@/ds/Icon'
 import { useNarrowScreen } from '@/ds/PhoneShell'
-import { BoardCard, BoardChip, CardGrid, CreateCard } from '@/ds/TileGrid'
+import { BoardCard, CardGrid, CreateCard } from '@/ds/TileGrid'
 import { Toast } from '@/ds/Toast'
 import {
   isArchivable,
@@ -94,6 +95,19 @@ function BoardItem({
   const { t } = useI18n()
   const name = useBoardName()(board)
   const subtitle = useBoardSubtitle(board)
+  const barred = board.endDate !== null && board.totalTasks > 0
+  const doneLabel = t('boards.progress', {
+    done: board.doneTasks,
+    smart_count: board.totalTasks
+  })
+  const meta =
+    fresh && board.sharedBy
+      ? t('boards.sharedBy', {
+          name: board.sharedBy.name ?? board.sharedBy.email
+        })
+      : board.openTasks === 0
+        ? t('boards.noOpenTasks')
+        : t('boards.openTasks', { smart_count: board.openTasks })
   return (
     <BoardCard
       heading={heading}
@@ -125,29 +139,15 @@ function BoardItem({
           />
         )
       }
-      done={
-        board.endDate !== null && board.totalTasks > 0
-          ? board.doneTasks / board.totalTasks
-          : null
-      }
-      doneLabel={t('boards.progress', {
-        done: board.doneTasks,
-        smart_count: board.totalTasks
-      })}
+      done={barred ? board.doneTasks / board.totalTasks : null}
+      doneLabel={doneLabel}
       late={
         board.lateTasks > 0 && !board.archived
           ? t('boards.lateTasks', { smart_count: board.lateTasks })
           : undefined
       }
-      meta={
-        fresh && board.sharedBy
-          ? t('boards.sharedBy', {
-              name: board.sharedBy.name ?? board.sharedBy.email
-            })
-          : board.openTasks === 0
-            ? t('boards.noOpenTasks')
-            : t('boards.openTasks', { smart_count: board.openTasks })
-      }
+      doneText={!barred && board.totalTasks > 0 ? doneLabel : undefined}
+      meta={meta}
       forYou={
         board.myOpenTasks > 0 && !board.archived
           ? t('boards.forYou', { smart_count: board.myOpenTasks })

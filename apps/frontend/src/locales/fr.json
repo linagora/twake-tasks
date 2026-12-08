@@ -158,8 +158,7 @@
     "name": "Twake Project",
     "loading": "Chargement",
     "mainMenu": "Menu principal",
-    "skipToContent": "Aller au contenu",
-    "morePages": "Autres pages"
+    "skipToContent": "Aller au contenu"
   },
   "account": {
     "highContrast": "Contraste élevé"
@@ -213,6 +212,7 @@
     "createCard": "Créer un tableau",
     "createHint": "Organisez le travail avec votre équipe",
     "archives": "Archives",
+    "shelves": "Tableaux archivés",
     "empty": "Aucun tableau pour l'instant",
     "emptyTitle": "Créez votre premier tableau",
     "emptyHint": "Organisez vos tâches et collaborez avec votre équipe au même endroit.",

@@ -63,11 +63,13 @@ export function BoardScreen({
   useEffect(() => {
     if (!shownId) return
     markBoardSeen(shownId)
-    markBoardOpened(shownId)
-  }, [shownId])
+    if (!flush) markBoardOpened(shownId)
+  }, [shownId, flush])
+  // The embed has no recent-boards sidebar, and reports a board of another
+  // project as missing even though the app still opens it.
   useEffect(() => {
-    if (missing) forgetBoardOpened(boardId)
-  }, [missing, boardId])
+    if (missing && !flush) forgetBoardOpened(boardId)
+  }, [missing, flush, boardId])
 
   return (
     <OriginContext value={origin}>

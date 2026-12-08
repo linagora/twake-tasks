@@ -408,14 +408,17 @@ export function SidebarSection({
 
 export function SidebarShelves({
   label,
+  divided = true,
   children
 }: {
   label: string
+  /** False for a list that follows another under the same divider. */
+  divided?: boolean
   children: ReactNode
 }): ReactElement {
   return (
     <>
-      <Divider sx={{ mx: 2, my: 1 }} />
+      {divided && <Divider sx={{ mx: 2, my: 1 }} />}
       <List aria-label={label} sx={{ py: 0 }}>
         {children}
       </List>

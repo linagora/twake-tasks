@@ -417,26 +417,32 @@ function AppNavLink({
 function ShelfLinks({ archivesLit }: { archivesLit: boolean }): ReactElement {
   const { t } = useI18n()
   return (
-    <SidebarShelves label={t('app.morePages')}>
-      <NavItem>
-        <SidebarLink to="/archives" active={archivesLit}>
-          <NavIcon icon={Archive} />
-          <NavText>{t('boards.archives')}</NavText>
-        </SidebarLink>
-      </NavItem>
-      <NavItem>
-        <SidebarLink to="/settings">
-          <NavIcon icon={Gear} />
-          <NavText>{t('settings.title')}</NavText>
-        </SidebarLink>
-      </NavItem>
-      <NavItem>
-        <SidebarLink to="/bin">
-          <NavIcon icon={Trash} />
-          <NavText>{t('bin.title')}</NavText>
-        </SidebarLink>
-      </NavItem>
-    </SidebarShelves>
+    <>
+      <SidebarShelves label={t('boards.shelves')}>
+        <NavItem>
+          <SidebarLink to="/archives" active={archivesLit}>
+            <NavIcon icon={Archive} />
+            <NavText>{t('boards.archives')}</NavText>
+          </SidebarLink>
+        </NavItem>
+      </SidebarShelves>
+      <SidebarShelves label={t('settings.title')} divided={false}>
+        <NavItem>
+          <SidebarLink to="/settings">
+            <NavIcon icon={Gear} />
+            <NavText>{t('settings.title')}</NavText>
+          </SidebarLink>
+        </NavItem>
+      </SidebarShelves>
+      <SidebarShelves label={t('bin.title')} divided={false}>
+        <NavItem>
+          <SidebarLink to="/bin">
+            <NavIcon icon={Trash} />
+            <NavText>{t('bin.title')}</NavText>
+          </SidebarLink>
+        </NavItem>
+      </SidebarShelves>
+    </>
   )
 }
 

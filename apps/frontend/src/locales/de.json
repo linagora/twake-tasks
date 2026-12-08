@@ -158,8 +158,7 @@
     "name": "Twake Project",
     "loading": "Wird geladen",
     "mainMenu": "Hauptmenü",
-    "skipToContent": "Zum Inhalt springen",
-    "morePages": "Weitere Seiten"
+    "skipToContent": "Zum Inhalt springen"
   },
   "account": {
     "highContrast": "Hoher Kontrast"
@@ -213,6 +212,7 @@
     "createCard": "Board erstellen",
     "createHint": "Planen Sie die Arbeit mit Ihrem Team",
     "archives": "Archiv",
+    "shelves": "Archivierte Boards",
     "empty": "Noch keine Boards",
     "emptyTitle": "Erstellen Sie Ihr erstes Board",
     "emptyHint": "Organisieren Sie Aufgaben und arbeiten Sie mit Ihrem Team an einem Ort zusammen.",

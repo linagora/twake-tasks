@@ -126,6 +126,31 @@ describe('the embedded view', () => {
     expect(screen.getByRole('link', { name: 'Boards' })).toBeInTheDocument()
   })
 
+  it('leaves the recent boards of the app as they are', async () => {
+    const elsewhere = aBoard({ name: 'Private C' })
+    const roadmapBoard = aBoard({ name: 'Roadmap', project: roadmap })
+    const recent = JSON.stringify([elsewhere.id])
+    localStorage.setItem('twake-tasks:recent-boards', recent)
+    const { router } = renderRoute(
+      `/embed/projects/${roadmap.id}/boards/${elsewhere.id}`,
+      {
+        boardsApi: projectBoardsApi([
+          roadmapBoard,
+          aBoard({ name: 'Launch', project: roadmap }),
+          elsewhere
+        ])
+      }
+    )
+    await findEmptyState("This board doesn't exist, or you can't open it.")
+
+    await act(() =>
+      router.navigate(`/embed/projects/${roadmap.id}/boards/${roadmapBoard.id}`)
+    )
+    await screen.findByRole('heading', { name: 'Roadmap' })
+
+    expect(localStorage.getItem('twake-tasks:recent-boards')).toBe(recent)
+  })
+
   it.each(['archived', 'trash'])(
     'refuses the %s tasks of a board of another project',
     async shelf => {

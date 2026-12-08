@@ -273,10 +273,12 @@ describe('AppShell', () => {
       '/notifications'
     ])
     expect(
-      within(screen.getByRole('list', { name: 'More pages' }))
-        .getAllByRole('link')
-        .map(link => link.getAttribute('href'))
-    ).toEqual(['/archives', '/settings', '/bin'])
+      ['Archived boards', 'Settings', 'Bin'].map(name =>
+        within(screen.getByRole('list', { name }))
+          .getAllByRole('link')
+          .map(link => link.getAttribute('href'))
+      )
+    ).toEqual([['/archives'], ['/settings'], ['/bin']])
     expect(nav.getByRole('link', { name: 'Upcoming' })).toHaveAttribute(
       'aria-current',
       'page'
@@ -291,7 +293,7 @@ describe('AppShell', () => {
     renderRoute(`/boards/${old.id}`, { boardsApi: fakeBoardsApi([old]) })
 
     const archives = within(
-      await screen.findByRole('list', { name: 'More pages' })
+      await screen.findByRole('list', { name: 'Archived boards' })
     ).getByRole('link', { name: 'Archives' })
     await waitFor(() => {
       expect(archives).toHaveAttribute('aria-current', 'page')
