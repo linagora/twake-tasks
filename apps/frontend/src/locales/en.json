@@ -897,6 +897,7 @@
     "earlier": "Earlier",
     "unreadMark": "Unread",
     "unread": "Notifications, %{count} unread",
+    "unreadCount": "%{smart_count} unread",
     "empty": "No notifications",
     "emptyHint": "Follow a task to hear about its changes here.",
     "loadFailed": "Couldn’t load notifications.",

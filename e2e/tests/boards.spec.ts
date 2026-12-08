@@ -316,7 +316,7 @@ test('notifies the person a task is assigned to', async ({ page, browser }) => {
     name: `${prefix}-1 Order the badges`
   })
   await expect(notification).toContainText('Alice Martin assigned you')
-  await expect(notification).toContainText(`${prefix}-1 · `)
+  await expect(notification).toContainText(`${prefix}-1 · ${name} · `)
 })
 
 test('notifies the person mentioned in a comment', async ({

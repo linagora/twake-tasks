@@ -897,6 +897,7 @@
     "earlier": "Plus anciennes",
     "unreadMark": "Non lue",
     "unread": "Notifications, %{count} non lues",
+    "unreadCount": "%{smart_count} non lue |||| %{smart_count} non lues",
     "empty": "Aucune notification",
     "emptyHint": "Suivez une tâche pour être informé ici de ses changements.",
     "loadFailed": "Impossible de charger les notifications.",

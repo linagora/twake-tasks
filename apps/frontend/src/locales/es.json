@@ -897,6 +897,7 @@
     "earlier": "Anteriores",
     "unreadMark": "No leída",
     "unread": "Notificaciones, %{count} sin leer",
+    "unreadCount": "%{smart_count} sin leer",
     "empty": "No hay notificaciones",
     "emptyHint": "Sigue una tarea para enterarte aquí de sus cambios.",
     "loadFailed": "No se pudieron cargar las notificaciones.",

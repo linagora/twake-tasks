@@ -134,16 +134,21 @@ export function NotificationsScreen(): ReactElement {
   const today = localDay(new Date())
   const isToday = (each: Notification) =>
     localDay(new Date(each.createdAt)) === today
+  const read = all.filter(each => each.readAt !== null)
+  const unreadFirst = (inGroup: (each: Notification) => boolean) => [
+    ...unread.filter(inGroup),
+    ...read.filter(inGroup)
+  ]
   const groups = [
     {
       key: 'today',
       label: t('notifications.today'),
-      items: all.filter(isToday)
+      items: unreadFirst(isToday)
     },
     {
       key: 'earlier',
       label: t('notifications.earlier'),
-      items: all.filter(each => !isToday(each))
+      items: unreadFirst(each => !isToday(each))
     }
   ]
 
@@ -159,15 +164,22 @@ export function NotificationsScreen(): ReactElement {
         actions={
           <>
             {unread.length > 0 && (
-              <TonalButton
-                startIcon={<Icon icon={Check} />}
-                disabled={markAllRead.isPending}
-                onClick={() => {
-                  markAllRead.mutate(unread.map(({ id }) => id))
-                }}
-              >
-                {t('notifications.markAllRead')}
-              </TonalButton>
+              <>
+                <Typography variant="body2" color="textSecondary">
+                  {t('notifications.unreadCount', {
+                    smart_count: unread.length
+                  })}
+                </Typography>
+                <TonalButton
+                  startIcon={<Icon icon={Check} />}
+                  disabled={markAllRead.isPending}
+                  onClick={() => {
+                    markAllRead.mutate(unread.map(({ id }) => id))
+                  }}
+                >
+                  {t('notifications.markAllRead')}
+                </TonalButton>
+              </>
             )}
             <Tooltip title={t('notificationSettings.open')}>
               <IconButton
@@ -211,12 +223,22 @@ export function NotificationsScreen(): ReactElement {
               >
                 {group.items.map(notification => {
                   const at = new Date(notification.createdAt)
-                  const { actor } = notification
+                  const { actor, reason } = notification
                   const unreadOne = notification.readAt === null
                   return (
                     <NotificationRow
                       key={notification.id}
                       label={`${notification.key} ${notification.title}`}
+                      badge={
+                        actor
+                          ? {
+                              icon: (
+                                <Icon icon={REASON_ICONS[reason]} size={10} />
+                              ),
+                              label: t(`notifications.reason.${reason}`)
+                            }
+                          : undefined
+                      }
                       leading={
                         actor ? (
                           <PersonAvatar
@@ -226,10 +248,7 @@ export function NotificationsScreen(): ReactElement {
                             size={32}
                           />
                         ) : (
-                          <Icon
-                            icon={REASON_ICONS[notification.reason]}
-                            size={16}
-                          />
+                          <Icon icon={REASON_ICONS[reason]} size={16} />
                         )
                       }
                       sentence={sentenceOf(notification, t, lang, boardName)}
@@ -248,7 +267,10 @@ export function NotificationsScreen(): ReactElement {
                       excerpt={notification.commentExcerpt}
                       meta={
                         <>
-                          {`${notification.key} · `}
+                          {`${notification.key} · ${boardName({
+                            id: notification.boardId,
+                            name: notification.boardName
+                          })} · `}
                           <time
                             dateTime={notification.createdAt}
                             title={format.format(at)}
