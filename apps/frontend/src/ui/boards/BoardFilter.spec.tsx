@@ -251,7 +251,7 @@ describe('the board filter', () => {
     expect(cards()).toEqual(['EVT-3 Print badges'])
     expect(
       screen.getByRole('button', { name: 'Filter · 1' })
-    ).toBeInTheDocument()
+    ).toHaveTextContent('1')
   })
 
   describe('on custom fields', () => {
