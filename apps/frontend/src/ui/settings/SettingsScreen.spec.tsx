@@ -171,7 +171,10 @@ describe('SettingsScreen', () => {
       target: { value: 'Standup notes' }
     })
     fireEvent.click(dialog.getByLabelText('Automatic creation'))
-    fireEvent.click(dialog.getByRole('tab', { name: 'Every week' }))
+    const repeat = within(dialog.getByRole('group', { name: 'Repeat' }))
+    fireEvent.click(repeat.getByRole('button', { name: 'Every week' }))
+    expect(repeat.getByRole('button', { name: 'Every week' })).toBePressed()
+    expect(repeat.getByRole('button', { name: 'Every day' })).not.toBePressed()
     fireEvent.click(dialog.getByRole('button', { name: 'Business days' }))
 
     for (const day of ['Monday', 'Friday']) {
@@ -192,6 +195,42 @@ describe('SettingsScreen', () => {
     })
   })
 
+  it('turns the schedule on from its title, and keeps it to working days', async () => {
+    const { boardsApi } = aSetup()
+    renderRoute('/settings#templates', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'New template' })
+    )
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
+      target: { value: 'Standup notes' }
+    })
+    fireEvent.click(dialog.getByText('Automatic creation'))
+
+    expect(
+      dialog.getByRole('switch', { name: 'Automatic creation' })
+    ).toBeChecked()
+    expect(dialog.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    expect(dialog.getByRole('checkbox', { name: 'Paused' })).not.toBeChecked()
+    fireEvent.click(dialog.getByRole('button', { name: 'Every day' }))
+    fireEvent.click(
+      dialog.getByRole('checkbox', {
+        name: 'Working days only, Monday to Friday'
+      })
+    )
+    fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
+
+    await waitFor(() => {
+      expect(
+        boardsApi.createTemplate.mock.lastCall?.[1].schedule
+      ).toMatchObject({ rule: { kind: 'daily' }, workingDays: true })
+    })
+  })
+
   it('ends a schedule on a date, once the date is picked', async () => {
     const { boardsApi } = aSetup()
     renderRoute('/settings#templates', { boardsApi })
@@ -204,13 +243,14 @@ describe('SettingsScreen', () => {
       target: { value: 'Yearly review' }
     })
     fireEvent.click(dialog.getByLabelText('Automatic creation'))
-    fireEvent.click(dialog.getByRole('tab', { name: 'Every year' }))
-    fireEvent.click(dialog.getByRole('tab', { name: 'On a date' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Every year' }))
+    const ends = within(dialog.getByRole('group', { name: 'End' }))
+    fireEvent.click(ends.getByRole('button', { name: 'On a date' }))
     fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
 
     expect(await dialog.findByText('Pick the end date.')).toBeVisible()
     expect(boardsApi.createTemplate).not.toHaveBeenCalled()
-    fireEvent.click(dialog.getByRole('tab', { name: 'Never' }))
+    fireEvent.click(ends.getByRole('button', { name: 'Never' }))
     fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
 
     await waitFor(() => {
@@ -472,6 +512,12 @@ describe('SettingsScreen', () => {
       await screen.findByRole('dialog', { name: 'Edit template' })
     )
     expect(dialog.getByText(/its author can no longer add tasks/)).toBeVisible()
+    expect(dialog.getByRole('checkbox', { name: 'Paused' })).not.toBeChecked()
+    expect(
+      dialog.getByRole('checkbox', {
+        name: 'Working days only, Monday to Friday'
+      })
+    ).toBeChecked()
     fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {

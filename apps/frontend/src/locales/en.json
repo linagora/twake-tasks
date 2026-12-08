@@ -969,7 +969,7 @@
     "byEmailOf": "%{kind}, by email",
     "inAppFirst": "Turn on in the app first.",
     "kinds": {
-      "assigned": "Assigned or unassigned",
+      "assigned": "Assigned to me or unassigned",
       "mentioned": "Mentioned in a comment",
       "reminder": "My reminders",
       "changes": "Changes to followed tasks",

@@ -199,3 +199,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#999](https://github.com/linagora/twake-tasks/issues/999), the designers' Figma frames), to be confirmed by Khaled Ferjani
 - Why: the archives page and its dialogs match the design of the redesign epic. The design's "delete permanently" wording is replaced by a move to the Bin, as the issue decides.
 - Scope: `BoardsScreen` on `/archives`, `BoardCardMenu`, the `/bin` page, `ConfirmDialog` (an optional icon and primary tone). The routes are in the backend log of the same day.
+
+## 2026-12-08, [UX] The settings redesign keeps what the schedule offered
+
+- Decision: replaces, in "Settings show one tab at a time" (2026-12-08), the sentence "The due date rule, "If the previous task is still open", "Working days only" and "Paused" fold under "Advanced", open when one of them is set", an agent choice issue [#1000](https://github.com/linagora/twake-tasks/issues/1000) did not ask for. Only the due date rule and "If the previous task is still open" fold under "Advanced", open when one of them is set. "Working days only" shows after the repeat fields, and "Paused" after the end, before "Advanced", as before #1000. Clicking the "Automatic creation" title turns the schedule on or off. The repeat and the end are rows of toggle buttons, one pressed, not tabs. The assignment notification is named "Assigned to me or unassigned" again, as the unsubscribe page shows it without its description.
+- Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Where each control now sits is the agent's reading, to be confirmed by Khaled Ferjani.
+- Why: the fold hid working days and pausing, so saving a schedule paused by its author or board resumed it with no visible way to keep it paused.
+- Scope: the schedule of the template dialog, `ds/ScheduleBox`, the notification kind names in English.

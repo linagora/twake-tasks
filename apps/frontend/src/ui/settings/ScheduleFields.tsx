@@ -2,6 +2,8 @@ import { Check, Sync } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
+  Checkbox,
+  FormControlLabel,
   MenuItem,
   Switch,
   TextField,
@@ -90,7 +92,7 @@ export function ScheduleFields({
       icon={Sync}
       title={t('templates.schedule.title')}
       hint={t('templates.schedule.hint')}
-      control={(titleId, hintId) => (
+      control={(inputId, hintId) => (
         <Switch
           icon={Check}
           checked={draft.on}
@@ -98,10 +100,7 @@ export function ScheduleFields({
             set({ on: event.target.checked })
           }}
           slotProps={{
-            input: {
-              'aria-labelledby': titleId,
-              'aria-describedby': hintId
-            }
+            input: { id: inputId, 'aria-describedby': hintId }
           }}
         />
       )}
@@ -259,6 +258,18 @@ export function ScheduleFields({
               </TextField>
             </FieldRow>
           )}
+          <FormControlLabel
+            label={t('templates.schedule.workingDays')}
+            control={
+              <Checkbox
+                size="small"
+                checked={draft.workingDays}
+                onChange={event => {
+                  set({ workingDays: event.target.checked })
+                }}
+              />
+            }
+          />
           <div>
             {draft.kind === 'monthly' ? (
               board
@@ -303,6 +314,18 @@ export function ScheduleFields({
               </>
             )}
           </LabelledField>
+          <FormControlLabel
+            label={t('templates.schedule.paused')}
+            control={
+              <Checkbox
+                size="small"
+                checked={draft.paused}
+                onChange={event => {
+                  set({ paused: event.target.checked })
+                }}
+              />
+            }
+          />
           <Fold
             label={t('templates.schedule.advanced')}
             open={advanced}
