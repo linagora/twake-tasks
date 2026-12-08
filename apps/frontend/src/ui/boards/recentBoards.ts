@@ -34,7 +34,16 @@ function read(): string[] {
 }
 
 export function markBoardOpened(boardId: string): void {
-  const ids = [boardId, ...read().filter(id => id !== boardId)].slice(0, KEPT)
+  store([boardId, ...read().filter(id => id !== boardId)].slice(0, KEPT))
+}
+
+/** A board the person can no longer open leaves the list. */
+export function forgetBoardOpened(boardId: string): void {
+  const ids = read()
+  if (ids.includes(boardId)) store(ids.filter(id => id !== boardId))
+}
+
+function store(ids: string[]): void {
   const raw = JSON.stringify(ids)
   cached = { raw, ids }
   try {
