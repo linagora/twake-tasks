@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import {
   ApiError,
   type AgendaTask,
+  type BoardPreset,
   type BoardsApi,
   type CalendarFeed,
   type Comment,
@@ -41,6 +42,28 @@ import {
   type CustomField
 } from '@/domain/fields'
 
+const PRESET_SECTIONS: Record<BoardPreset, [string, Section['category']][]> = {
+  empty: [],
+  kanban: [
+    ['To do', 'unstarted'],
+    ['In progress', 'started'],
+    ['Done', 'completed']
+  ],
+  sprint: [
+    ['Backlog', 'backlog'],
+    ['To do', 'unstarted'],
+    ['In progress', 'started'],
+    ['Review', 'started'],
+    ['Done', 'completed']
+  ],
+  launch: [
+    ['Planning', 'unstarted'],
+    ['Building', 'started'],
+    ['Ready', 'started'],
+    ['Launched', 'completed']
+  ]
+}
+
 let counter = 0
 const nextId = () => {
   counter += 1
@@ -72,6 +95,7 @@ export function aBoard(overrides: Partial<Board> = {}): Board {
     role: 'admin',
     layout: 'board',
     defaultLayout: 'board',
+    icon: null,
     background: null,
     backgroundImage: null,
     backgroundColor: null,
@@ -176,6 +200,7 @@ function summaryOf(
     endDate: board.endDate,
     members: board.members.slice(0, 3),
     memberCount: board.members.length,
+    icon: board.icon,
     background: board.background,
     backgroundImage: board.backgroundImage,
     backgroundColor: board.backgroundColor,
@@ -914,6 +939,13 @@ export function fakeBoardsApi(boards: Board[] = []) {
         board.version += 1
       })
     ),
+    setIcon: vi.fn<BoardsApi['setIcon']>((boardId, icon) =>
+      Promise.resolve().then(() => {
+        const board = find(boardId)
+        board.icon = icon
+        board.version += 1
+      })
+    ),
     // The completed tasks by the day of `completedAt`, with the earlier
     // completions a spec adds, such as those of a recurring task.
     completions: vi.fn<BoardsApi['completions']>(boardId =>
@@ -1011,7 +1043,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
       })
     }),
     createBoard: vi.fn<BoardsApi['createBoard']>(
-      ({ name, keyPrefix, projectId, copyOf }) => {
+      ({ name, keyPrefix, icon, preset = 'kanban', projectId, copyOf }) => {
         const boards = [...store.values()]
         const taken = boards.some(board => board.keyPrefix === keyPrefix)
         if (taken) return Promise.reject(new ApiError(409, 'key_prefix_taken'))
@@ -1021,6 +1053,12 @@ export function fakeBoardsApi(boards: Board[] = []) {
         const board = aBoard({
           name,
           keyPrefix,
+          icon: icon ?? null,
+          sections: PRESET_SECTIONS[preset].map(([title, category]) => ({
+            id: nextId(),
+            name: title,
+            category
+          })),
           ...(project && { project })
         })
         if (copyOf) {

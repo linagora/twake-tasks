@@ -42,7 +42,13 @@ export function PhoneBoardTitle({
           </IconButton>
         </Tooltip>
       }
-      icon={<BoardIcon name={name} cover={useBoardBackground(board)} />}
+      icon={
+        <BoardIcon
+          name={name}
+          icon={board.icon}
+          cover={useBoardBackground(board)}
+        />
+      }
       title={title}
       subtitle={useBoardSubtitle(board)}
       heading={!renaming}

@@ -231,17 +231,35 @@
   },
   "newBoard": {
     "title": "New board",
-    "name": "Name",
-    "keyPrefix": "Key prefix",
-    "keyPrefixHelp": "Up to 10 letters or digits, starting with a letter. Task keys start with it, like DES-1.",
-    "create": "Create",
+    "intro": "A space to group the tasks of a project or a team.",
+    "name": "Board name",
+    "namePlaceholder": "Enter a name",
+    "icon": "Choose an icon",
+    "changeIcon": "Icon %{icon}, change it",
+    "keyPrefix": "Task prefix",
+    "keyPrefixPlaceholder": "E.g. SITE",
+    "keyPrefixHelp": "Up to 10 letters or digits, starting with a letter, filled from the name. Task keys start with it, like DES-1.",
+    "create": "Create board",
+    "cancel": "Cancel",
     "close": "Close",
     "keyPrefixTaken": "Another board already uses %{prefix}.",
     "keyPrefixProposed": "%{prefix} is already used, so the board takes %{suggestion}.",
     "useKeyPrefix": "Use %{prefix}",
     "failed": "The board could not be created.",
-    "startFrom": "Start from",
-    "emptyBoard": "Empty board",
+    "startFrom": "Starting point",
+    "presets": {
+      "empty": "Empty",
+      "kanban": "Kanban",
+      "sprint": "Sprint",
+      "launch": "Launch"
+    },
+    "presetHints": {
+      "empty": "No sections, to organize as you like.",
+      "kanban": "To do, In progress, Done.",
+      "sprint": "Backlog, To do, In progress, Review, Done.",
+      "launch": "Planning, Building, Ready, Launched."
+    },
+    "templates": "Board templates",
     "fromTemplate": "Its sections, its labels and %{smart_count} open task. |||| Its sections, its labels and %{smart_count} open tasks."
   },
   "copyBoard": {
@@ -1238,6 +1256,11 @@
     "endDate": "End date",
     "endDateHint": "With one, the header shows the progress of the board.",
     "pickEndDate": "End date: %{day}",
+    "icon": "Icon",
+    "iconHint": "Shown in place of the board's initials.",
+    "noIcon": "Initials",
+    "pickIcon": "Icon: %{icon}",
+    "removeIcon": "Remove the icon",
     "failed": "The change could not be saved."
   },
   "fields": {

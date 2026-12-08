@@ -115,6 +115,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `PUT /api/boards/:boardId/default-layout`
 - `PUT /api/boards/:boardId/end-date`
 - `PATCH /api/boards/:boardId/fields`
+- `PUT /api/boards/:boardId/icon`
 - `POST /api/boards/:boardId/invites`, refused on a managed project
 - `DELETE /api/boards/:boardId/invites/:inviteId`, refused on a managed project
 - `DELETE /api/boards/:boardId/members/:userId`, or any member on themselves, refused on a managed project

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { reactionEmoji } from './comments.ts'
 import { instant } from './common.ts'
 import { columnAggregate, customField, fieldDisplays } from './fields.ts'
 import { label } from './labels.ts'
@@ -20,9 +21,14 @@ export const boardName = z
 
 export const keyPrefix = z.string().regex(/^[A-Z][A-Z0-9]{0,9}$/)
 
+/** The sections a new board starts with; kanban when a board names none. */
+export const BOARD_PRESETS = ['empty', 'kanban', 'sprint', 'launch'] as const
+
 export const newBoard = z.object({
   name: boardName,
   keyPrefix,
+  icon: reactionEmoji.optional(),
+  preset: z.enum(BOARD_PRESETS).optional(),
   projectId: z.uuid().optional(),
   language: z.string().max(35).optional(),
   copyOf: z
@@ -50,6 +56,9 @@ export const layoutChoice = z.object({ layout: z.enum(LAYOUTS) })
 
 /** The day a board is meant to be done by, or null for none. */
 export const boardEndDate = z.object({ endDate: z.iso.date().nullable() })
+
+/** One emoji shown for a board, or null for its initials. */
+export const boardIcon = z.object({ icon: reactionEmoji.nullable() })
 
 /** The pictures shipped as boards' backgrounds, and one sent by an admin. */
 export const BACKGROUNDS = [
@@ -82,6 +91,7 @@ export const boardMove = z.object({ projectId: z.uuid() })
 
 // The cover of a board, as a board and the boards list give it.
 const cover = {
+  icon: z.string().nullable(),
   background: z.enum(BACKGROUNDS).nullable(),
   backgroundImage: z.string().nullable(),
   backgroundColor: z.string().nullable()

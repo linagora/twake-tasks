@@ -57,27 +57,9 @@ import { copyBoard, type CopyOptions } from './copy.ts'
 import { customFieldsOf, displaysOf, type CustomField } from './fields.ts'
 import { bumpBoard, bumpBoards } from './versions.ts'
 import { freeKeyPrefix, INBOX_KEY_PREFIX } from './keyPrefixes.ts'
-import { languageOf, type Language } from './mailLayout.ts'
+import { languageOf } from './mailLayout.ts'
+import { PRESET_SECTIONS, type Preset } from './presets.ts'
 import { todayIn } from './recurrence.ts'
-
-const DEFAULT_SECTION_CATEGORIES = [
-  'unstarted',
-  'started',
-  'completed'
-] as const
-
-const DEFAULT_SECTION_NAMES: Record<
-  Language,
-  readonly [string, string, string]
-> = {
-  en: ['To do', 'In progress', 'Done'],
-  fr: ['À faire', 'En cours', 'Terminé'],
-  de: ['Zu erledigen', 'In Arbeit', 'Erledigt'],
-  it: ['Da fare', 'In corso', 'Fatto'],
-  es: ['Por hacer', 'En curso', 'Hecho'],
-  ru: ['К выполнению', 'В работе', 'Готово'],
-  vi: ['Cần làm', 'Đang làm', 'Hoàn thành']
-}
 
 export function createBoardStore(db: Db) {
   return {
@@ -163,6 +145,15 @@ export function createBoardStore(db: Db) {
       })
     },
 
+    setIcon(identity: Identity, boardId: string, icon: string | null) {
+      return writeOrRefuse(db, identity, async tx => {
+        await checkRole(tx, identity, boardId, 'admin')
+        await bumpBoard(tx, boardId)
+        await tx.update(boards).set({ icon }).where(eq(boards.id, boardId))
+        return null
+      })
+    },
+
     /** Late tasks are the open ones due before today in `zone`. */
     listBoards(identity: Identity, zone: string | null = null) {
       const today = todayIn(zone)
@@ -178,6 +169,7 @@ export function createBoardStore(db: Db) {
             keyPrefix: boards.keyPrefix,
             project: projectSummary,
             inbox: boards.inbox,
+            icon: boards.icon,
             background: boards.background,
             backgroundColor: boards.backgroundColor,
             backgroundImage: boards.backgroundImage,
@@ -287,6 +279,8 @@ export function createBoardStore(db: Db) {
       input: {
         name: string
         keyPrefix: string
+        icon?: string | undefined
+        preset?: Preset | undefined
         projectId?: string | undefined
         language?: string | undefined
         copyOf?: CopyOptions | undefined
@@ -312,13 +306,16 @@ export function createBoardStore(db: Db) {
               projectId,
               name: input.name,
               keyPrefix: input.keyPrefix,
+              icon: input.icon ?? null,
               createdBy: identity.userId
             })
             .returning()
           if (!board) throw new Error('board insert returned nothing')
           if (source && input.copyOf) {
             await copyBoard(tx, identity, source, board, input.copyOf)
-          } else await addDefaultSections(tx, board, input.language)
+          } else {
+            await addDefaultSections(tx, board, input.language, input.preset)
+          }
           const read = await readBoard(tx, board.id, identity.userId)
           if (!read) throw new Error('new board is not visible')
           return read
@@ -362,17 +359,16 @@ async function copySource(tx: Tx, identity: Identity, boardId: string) {
 export async function addDefaultSections(
   tx: Tx,
   board: { id: string; organizationId: string | null },
-  language?: string
+  language?: string,
+  preset: Preset = 'kanban'
 ) {
-  const names = DEFAULT_SECTION_NAMES[languageOf(language)]
-  const positions = generateNKeysBetween(
-    null,
-    null,
-    DEFAULT_SECTION_CATEGORIES.length
-  )
+  const shipped = PRESET_SECTIONS[preset]
+  if (shipped.length === 0) return
+  const lang = languageOf(language)
+  const positions = generateNKeysBetween(null, null, shipped.length)
   await tx.insert(sections).values(
-    DEFAULT_SECTION_CATEGORIES.map((category, index) => ({
-      name: names[index] ?? '',
+    shipped.map(({ category, names }, index) => ({
+      name: names[lang],
       category,
       boardId: board.id,
       organizationId: board.organizationId,
@@ -657,6 +653,7 @@ function describeBoard({
     keyPrefix: board.keyPrefix,
     project,
     inbox: board.inbox,
+    icon: board.icon,
     background: board.background,
     backgroundColor: board.backgroundColor,
     backgroundImage: board.backgroundImage,

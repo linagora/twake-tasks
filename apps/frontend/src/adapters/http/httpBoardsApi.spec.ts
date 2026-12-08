@@ -59,6 +59,7 @@ const BOARD = {
   role: 'admin',
   layout: 'list',
   defaultLayout: 'board',
+  icon: null,
   background: null,
   backgroundImage: null,
   backgroundColor: null,

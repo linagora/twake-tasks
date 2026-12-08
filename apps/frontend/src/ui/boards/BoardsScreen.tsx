@@ -95,7 +95,13 @@ function BoardItem({
   return (
     <BoardCard
       heading={heading}
-      icon={<BoardIcon name={name} cover={useBoardBackground(board)} />}
+      icon={
+        <BoardIcon
+          name={name}
+          icon={board.icon}
+          cover={useBoardBackground(board)}
+        />
+      }
       label={name}
       title={
         <Link

@@ -480,6 +480,7 @@ const EXAMPLES: Record<string, Example> = {
   'PUT /boards/:boardId/board-template': none,
   'DELETE /boards/:boardId/board-template': none,
   'PUT /boards/:boardId/end-date': () => ({ body: { endDate: '2027-03-31' } }),
+  'PUT /boards/:boardId/icon': () => ({ body: { icon: '🚀' } }),
   'PUT /boards/:boardId/layout': () => ({ body: { layout: 'list' } }),
   'PUT /boards/:boardId/default-layout': () => ({ body: { layout: 'list' } }),
   'PUT /boards/:boardId/background': () => ({ body: { background: 'dawn' } }),

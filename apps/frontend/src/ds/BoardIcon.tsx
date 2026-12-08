@@ -12,17 +12,36 @@ export const ICON = {
 }
 
 /**
- * A board's picture or color, or for a board without, its initials on a
- * color of the Twake avatars picked from its name.
+ * A board's emoji, else its picture or color, or for a board without, its
+ * initials on a color of the Twake avatars picked from its name.
  */
 export function BoardIcon({
   name,
+  icon = null,
   cover
 }: {
   name: string
+  icon?: string | null
   cover: string | null
 }): ReactElement {
   const { high } = useContrast()
+  if (icon) {
+    return (
+      <Box
+        data-testid="board-icon"
+        aria-hidden
+        sx={{
+          ...ICON,
+          display: 'grid',
+          placeItems: 'center',
+          fontSize: 20,
+          bgcolor: 'action.hover'
+        }}
+      >
+        {icon}
+      </Box>
+    )
+  }
   if (cover) {
     return (
       <Box

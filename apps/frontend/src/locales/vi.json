@@ -231,17 +231,35 @@
   },
   "newBoard": {
     "title": "Bảng mới",
-    "name": "Tên",
-    "keyPrefix": "Tiền tố khóa",
-    "keyPrefixHelp": "Tối đa 10 chữ cái hoặc chữ số, bắt đầu bằng chữ cái. Khóa của công việc bắt đầu bằng nó, ví dụ DES-1.",
-    "create": "Tạo",
+    "intro": "Nơi gom các công việc của một dự án hoặc một nhóm.",
+    "name": "Tên bảng",
+    "namePlaceholder": "Nhập tên",
+    "icon": "Chọn biểu tượng",
+    "changeIcon": "Biểu tượng %{icon}, đổi",
+    "keyPrefix": "Tiền tố công việc",
+    "keyPrefixPlaceholder": "VD: SITE",
+    "keyPrefixHelp": "Tối đa 10 chữ cái hoặc chữ số, bắt đầu bằng chữ cái, lấy từ tên. Khóa của công việc bắt đầu bằng nó, ví dụ DES-1.",
+    "create": "Tạo bảng",
+    "cancel": "Hủy",
     "close": "Đóng",
     "keyPrefixTaken": "Một bảng khác đã dùng %{prefix}.",
     "keyPrefixProposed": "%{prefix} đã được dùng, nên bảng sẽ dùng %{suggestion}.",
     "useKeyPrefix": "Dùng %{prefix}",
     "failed": "Không thể tạo bảng.",
-    "startFrom": "Bắt đầu từ",
-    "emptyBoard": "Bảng trống",
+    "startFrom": "Điểm bắt đầu",
+    "presets": {
+      "empty": "Trống",
+      "kanban": "Kanban",
+      "sprint": "Sprint",
+      "launch": "Ra mắt"
+    },
+    "presetHints": {
+      "empty": "Không có mục nào, tự sắp xếp theo ý bạn.",
+      "kanban": "Cần làm, Đang làm, Hoàn thành.",
+      "sprint": "Tồn đọng, Cần làm, Đang làm, Đang duyệt, Hoàn thành.",
+      "launch": "Lên kế hoạch, Đang xây dựng, Sẵn sàng, Đã ra mắt."
+    },
+    "templates": "Mẫu bảng",
     "fromTemplate": "Các mục, các nhãn và %{smart_count} việc đang mở của bảng."
   },
   "copyBoard": {
@@ -1238,6 +1256,11 @@
     "endDate": "Ngày kết thúc",
     "endDateHint": "Khi có ngày kết thúc, phần đầu trang hiển thị tiến độ của bảng.",
     "pickEndDate": "Ngày kết thúc: %{day}",
+    "icon": "Biểu tượng",
+    "iconHint": "Hiển thị thay cho chữ viết tắt của bảng.",
+    "noIcon": "Chữ viết tắt",
+    "pickIcon": "Biểu tượng: %{icon}",
+    "removeIcon": "Bỏ biểu tượng",
     "failed": "Không thể lưu thay đổi."
   },
   "fields": {
