@@ -260,10 +260,8 @@ describe('board layouts', () => {
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
     expect(router.state.location.search).toBe(`?new=task&due=${localToday()}`)
-    expect(
-      dialog.getByRole('button', { name: /^Due date: / })
-    ).not.toHaveAccessibleName('Due date: No date')
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Title' }), {
+    expect(dialog.getByRole('button', { name: 'Dates: Today' })).toBeVisible()
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
       target: { value: 'Moodboard' }
     })
     fireEvent.click(dialog.getByRole('button', { name: 'Create' }))
@@ -285,9 +283,7 @@ describe('board layouts', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
-    expect(
-      dialog.getByRole('button', { name: /^Due date: / })
-    ).not.toHaveAccessibleName('Due date: No date')
+    expect(dialog.getByRole('button', { name: 'Dates: Today' })).toBeVisible()
   })
 
   it('opens a task rather than adding one when its chip in a day is clicked', async () => {
@@ -315,9 +311,7 @@ describe('board layouts', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
-    expect(
-      dialog.getByRole('button', { name: 'Due date: No date' })
-    ).toBeVisible()
+    expect(dialog.getByRole('button', { name: 'Dates: None' })).toBeVisible()
   })
 
   it('offers no way to add a task to a read only board', async () => {

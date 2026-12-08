@@ -293,7 +293,7 @@ describe('the embedded view', () => {
       'Roadmap'
     )
 
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Title' }), {
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
       target: { value: 'Ship it' }
     })
     fireEvent.click(dialog.getByRole('button', { name: 'Create' }))
@@ -353,7 +353,7 @@ describe('the embedded view', () => {
     expect(await dialog.findByText("You can't add tasks here.")).toBeVisible()
     expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
     expect(dialog.queryByRole('combobox', { name: 'Board' })).toBe(null)
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Title' }), {
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
       target: { value: 'Ship it' }
     })
     fireEvent.submit(dialog.getByRole('button', { name: 'Create' }))
