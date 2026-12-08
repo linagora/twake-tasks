@@ -3,7 +3,6 @@ import {
   keyframes,
   Skeleton,
   Typography,
-  useMediaQuery,
   type Theme
 } from '@linagora/twake-mui'
 import {
@@ -161,12 +160,16 @@ export function BoardHero({
   filter,
   views,
   menu,
-  thumbnail = true
+  phone = false
 }: {
   picture: string | null
   title: ReactNode
-  /** The cover's thumbnail once collapsed; off when the title has its icon. */
-  thumbnail?: boolean
+  /**
+   * A phone's layout, whose title brings the board's icon: the cover has no
+   * thumbnail, the people sit beside the numbers, and the views have their own
+   * row with the filter at the right.
+   */
+  phone?: boolean
   /** The numbers and the progress, under the title. */
   numbers?: ReactNode
   /** Beside the title once collapsed. */
@@ -187,12 +190,7 @@ export function BoardHero({
   const shownTone = collapsed ? null : tone
   const embedded = use(CrumbHostContext) === null
   const keepFocus = useFocusAcrossRows(hero, collapsed)
-  // A phone's own row: the views at the left, the filter at the right. An
-  // embed keeps its header.
-  const viewsFirst =
-    useMediaQuery((theme: Theme) => theme.breakpoints.down('sm')) &&
-    !collapsed &&
-    !embedded
+  const viewsFirst = phone && !collapsed
   const tools = (
     <Box sx={{ display: 'contents' }} {...keepFocus}>
       {!viewsFirst && filter}
@@ -270,7 +268,7 @@ export function BoardHero({
                 toned(shownTone)
               ]}
             >
-              {picture && thumbnail && (
+              {picture && !phone && (
                 <Box
                   data-testid="board-hero-thumbnail"
                   aria-hidden
@@ -319,7 +317,9 @@ export function BoardHero({
               ]}
             >
               {collapsed && tools}
-              <PhoneHidden hidden={collapsed}>{people}</PhoneHidden>
+              {!viewsFirst && (
+                <PhoneHidden hidden={collapsed}>{people}</PhoneHidden>
+              )}
               <PhoneHidden hidden={collapsed}>{share}</PhoneHidden>
               {menu}
             </Box>
@@ -353,6 +353,16 @@ export function BoardHero({
               >
                 {numbers}
               </Box>
+              {viewsFirst && (
+                <Box
+                  sx={[
+                    { display: 'flex', alignItems: 'center', gap: 1.5 },
+                    toned(shownTone)
+                  ]}
+                >
+                  {people}
+                </Box>
+              )}
               <Box
                 sx={[
                   {
@@ -393,7 +403,8 @@ const pill = (width: number | { xs: number; sm: number }, height = 40) => (
 export function BoardHeroSkeleton({
   title,
   share,
-  numbers
+  numbers,
+  phone = false
 }: {
   /** Omitted when not known yet, for a placeholder. */
   title?: ReactNode
@@ -401,9 +412,12 @@ export function BoardHeroSkeleton({
   share: boolean
   /** Whether the board will show numbers: not when it has no tasks. */
   numbers: boolean
+  /** As the loaded header's. */
+  phone?: boolean
 }): ReactElement {
   return (
     <BoardHero
+      phone={phone}
       picture={null}
       title={title ?? <Skeleton width={240} sx={{ typography: 'h3' }} />}
       numbers={

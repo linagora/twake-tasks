@@ -3,14 +3,20 @@ import type { ReactElement, ReactNode } from 'react'
 
 import { CutTooltip } from '@/ds/CutTooltip'
 
-/** A phone page's title: back, an icon, the name over a smaller line. */
+/**
+ * A phone page's title: back, an icon, the name over a smaller line. It is the
+ * page's breadcrumb, as the wider screens show one.
+ */
 export function PhoneTitle({
+  label,
   back,
   icon,
   title,
   subtitle,
   heading
 }: {
+  /** The breadcrumb's. */
+  label: string
   back: ReactNode
   icon: ReactNode
   title: ReactNode
@@ -19,7 +25,11 @@ export function PhoneTitle({
   heading: boolean
 }): ReactElement {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+    <Box
+      component="nav"
+      aria-label={label}
+      sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}
+    >
       <Box sx={{ display: 'flex', ml: -1 }}>{back}</Box>
       {icon}
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -28,6 +38,7 @@ export function PhoneTitle({
             <Typography
               variant="subtitle1"
               component="h1"
+              aria-current="page"
               noWrap
               sx={{ fontWeight: 500 }}
             >

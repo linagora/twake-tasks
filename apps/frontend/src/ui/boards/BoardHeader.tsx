@@ -1,12 +1,5 @@
 import { Share } from '@linagora/twake-icons'
-import {
-  Alert,
-  Button,
-  Chip,
-  Tooltip,
-  useMediaQuery,
-  useTheme
-} from '@linagora/twake-mui'
+import { Alert, Button, Chip, Tooltip } from '@linagora/twake-mui'
 import { useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -42,7 +35,8 @@ import { MembersDialog, MemberStack } from '@/ui/boards/MembersDialog'
 import { MoveBoardDialog, useMoveTargets } from '@/ui/boards/MoveBoardDialog'
 import {
   PhoneBoardActions,
-  PhoneBoardTitle
+  PhoneBoardTitle,
+  usePhoneBoardLayout
 } from '@/ui/boards/PhoneBoardHeader'
 import { useSetBoardArchived } from '@/ui/queries/boards'
 import { ShareDialog } from '@/ui/boards/ShareDialog'
@@ -105,7 +99,7 @@ export function BoardHeader({
     if (filtered) setFiltering(true)
   }
   useFilterShortcut(shareButton && filterable ? startFiltering : undefined)
-  const phone = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const phoneLayout = usePhoneBoardLayout(origin !== undefined, !shareButton)
 
   const people = (
     <>
@@ -164,16 +158,14 @@ export function BoardHeader({
       bare={Boolean(origin)}
     />
   )
-  // An embed keeps its header: it has no Share to list the members from.
-  const phoneLayout = phone && origin !== undefined && shareButton
 
   return (
     <>
       <BoardHero
         picture={picture}
-        thumbnail={!phoneLayout}
+        phone={phoneLayout}
         title={
-          phoneLayout ? (
+          origin && phoneLayout ? (
             <PhoneBoardTitle
               board={board}
               origin={origin}
@@ -206,8 +198,7 @@ export function BoardHeader({
             />
           )
         }
-        // A phone lists the members from Share, which has no room beside.
-        people={!phoneLayout && people}
+        people={people}
         share={
           phoneLayout ? (
             <>

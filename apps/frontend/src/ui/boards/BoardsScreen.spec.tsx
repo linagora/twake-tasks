@@ -1,14 +1,19 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { aBoard, aProject, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
 import { findEmptyState } from '@/testing/emptyState'
+import { phoneScreen } from '@/testing/phoneScreen'
 import { renderRoute } from '@/testing/renderWithProviders'
 
 const boardNames = (list: HTMLElement) =>
   within(list)
     .getAllByRole('link')
     .map(link => link.textContent)
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('BoardsScreen', () => {
   it('titles the page with its breadcrumb, with no title repeating it', async () => {
@@ -74,6 +79,21 @@ describe('BoardsScreen', () => {
     expect(
       screen.getByText('Boards you archive stay here, read only.')
     ).toBeVisible()
+  })
+
+  it('opens Archives from the page header below the large breakpoint', async () => {
+    phoneScreen()
+    const { router } = renderRoute('/', { boardsApi: fakeBoardsApi() })
+
+    const actions = (await screen.findByRole('button', { name: 'Create' }))
+      .parentElement
+    if (!actions) throw new Error('No page actions')
+    fireEvent.click(within(actions).getByRole('link', { name: 'Archives' }))
+
+    expect(router.state.location.pathname).toBe('/archives')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Archives' })
+    ).toBeInTheDocument()
   })
 
   it('unarchives an admin board from Archives, which offers to open it', async () => {
