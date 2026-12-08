@@ -8,7 +8,13 @@ import { projectSummary } from './projects.ts'
 import { section } from './sections.ts'
 import { taskResponse } from './tasks.ts'
 
-export const LAYOUTS = ['board', 'list', 'gantt', 'calendar', 'progress'] as const
+export const LAYOUTS = [
+  'board',
+  'list',
+  'gantt',
+  'calendar',
+  'progress'
+] as const
 
 // No control or format characters (newlines, bidi overrides, invisibles),
 // except the joiner of emoji sequences.
