@@ -819,6 +819,7 @@
     "title": "Layout",
     "board": "Kanban",
     "list": "Elenco",
+    "gantt": "Gantt",
     "calendar": "Calendario",
     "progress": "Avanzamento",
     "useAsDefault": "Usa come layout predefinito",
@@ -837,6 +838,17 @@
     "today": "Oggi",
     "todayDate": "%{date}, oggi",
     "nothingDue": "Nessuna scadenza in questo giorno."
+  },
+  "gantt": {
+    "scale": "Scala",
+    "month": "Mese",
+    "quarter": "Trimestre",
+    "year": "Anno",
+    "earlier": "Prima",
+    "later": "Dopo",
+    "drawHint": "Trascina lungo la riga per pianificare questa attività",
+    "bar": "%{task}, %{span}",
+    "instructions": "Le frecce sinistra e destra la spostano di un giorno, con Maiusc la sua scadenza finale, con Alt la sua data. Invio la apre."
   },
   "progress": {
     "open": "Aperte",

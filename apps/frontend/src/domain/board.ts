@@ -318,7 +318,13 @@ export const hasOwnCover = (
   board: Pick<BoardSummary, 'background' | 'backgroundColor'>
 ): boolean => board.background !== null || board.backgroundColor !== null
 
-export const LAYOUTS = ['board', 'list', 'calendar', 'progress'] as const
+export const LAYOUTS = [
+  'board',
+  'list',
+  'gantt',
+  'calendar',
+  'progress'
+] as const
 
 export type Layout = (typeof LAYOUTS)[number]
 

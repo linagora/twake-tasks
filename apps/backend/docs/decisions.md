@@ -216,6 +216,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: on a 2,500-task board, the first version read the board 15% slower with no custom field at all (115 KB of empty values, planning of the field subqueries), 2x slower with 10 values per task. Measured after: 92.8 ms against 88.3 ms on main, 25.7 against 25.3 req/s at concurrency 10, within the noise. Without statistics, on a fresh database, the blockers extra planned a scan of the board per task (6.4 s, a 503); fenced, 35 ms.
 - Scope: `describe.ts`, `store.ts`, `fields.ts`, `infra/route.ts`. A board with many values still costs about twice as much to read (3 MB for 2,500 tasks with 4 values each); reading values per field rather than per task, or lazily, is left open.
 
+<<<<<<< HEAD
 ## 2026-12-08, [Infra] A 503 is counted by its cause, and a request's wait for a connection is measured
 
 - Decision: `/metrics` adds `http_unavailable_total{cause}`, where `cause` is `pool_wait`, `connection`, `resources`, `conflict` or `statement_timeout`, and for request transactions `db_transaction_wait_seconds`, `db_transactions_refused_total{reason}` and the gauge `db_transactions_waiting`. A request that gave up waiting is a `pool_wait` when every pooled connection ran a transaction at that moment, and a `connection` otherwise, since then it waited on connecting. A transaction given up on stays in the waiting gauge until postgres.js runs or drops it, since it still holds its place in the pool's queue.
@@ -264,3 +265,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (issue [#1004](https://github.com/linagora/twake-tasks/issues/1004))
 - Why: the bump waits out a member removal in flight, and each write repeated the check after it by hand.
 - Scope: the board, task and comment stores.
+
+## 2026-12-08, [Product] Boards offer a Gantt layout
+
+- Decision: `board_layout` gains `gantt`, placed before `calendar` (`ALTER TYPE ... ADD VALUE ... BEFORE`), as a personal pick and as a board's default. A task's bar reads the existing `due_date` and `deadline`; no column is added.
+- Decided by: Benoit Tellier
+- Why: see the frontend log, "A Gantt layout plans a roadmap from the board".
+- Scope: the layout enum of the contract and the schema; a frontend older than this release receiving `gantt` is not expected, as both ship together.

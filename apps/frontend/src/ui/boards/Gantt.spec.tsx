@@ -1,0 +1,174 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { addDays } from '@/application/reschedule'
+import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import { renderRoute } from '@/testing/renderWithProviders'
+import { localToday } from '@/ui/boards/dueLabel'
+
+const today = localToday()
+
+function roadmap(role: 'admin' | 'viewer' = 'admin') {
+  const board = aBoard({
+    name: 'Roadmap',
+    keyPrefix: 'RM',
+    layout: 'gantt',
+    defaultLayout: 'gantt',
+    role
+  })
+  const [todo, doing] = board.sections
+  board.tasks = [
+    aTask(todo ?? null, {
+      key: 'RM-1',
+      title: 'Discovery',
+      dueDate: today,
+      deadline: addDays(today, 4)
+    }),
+    aTask(todo ?? null, { key: 'RM-2', title: 'Unplanned' }),
+    aTask(doing ?? null, {
+      key: 'RM-3',
+      title: 'Beta',
+      dueDate: addDays(today, 10)
+    })
+  ]
+  return board
+}
+
+const bar = (name: RegExp) => screen.findByRole('button', { name })
+
+describe('the Gantt layout', () => {
+  it('groups the tasks by column, in the board order, each on a bar', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    const todo = await screen.findByRole('list', { name: 'To do' })
+    expect(
+      within(todo)
+        .getAllByRole('listitem')
+        .map(item => item.textContent)
+    ).toEqual([
+      expect.stringContaining('Discovery'),
+      expect.stringContaining('Unplanned')
+    ])
+    expect(await bar(/^RM-1 Discovery, /)).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list', { name: 'In progress' })).getByRole(
+        'button',
+        { name: /^RM-3 Beta, / }
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^RM-2 Unplanned, / })).toBe(
+      null
+    )
+  })
+
+  it('folds a column', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    fireEvent.click(await screen.findByRole('button', { name: /^To do/ }))
+
+    expect(screen.queryByRole('list', { name: 'To do' })).toBeNull()
+  })
+
+  it('keeps the scale picked for the board', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+    const scale = within(await screen.findByRole('group', { name: 'Scale' }))
+
+    fireEvent.click(scale.getByRole('button', { name: 'Quarter' }))
+
+    expect(scale.getByRole('button', { name: 'Quarter' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(localStorage.getItem(`twake-tasks.ganttScale.${board.id}`)).toBe(
+      'quarter'
+    )
+  })
+
+  it('moves a task a day later from the keyboard, with its deadline', async () => {
+    const board = roadmap()
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    fireEvent.keyDown(await bar(/^RM-1 Discovery/), { key: 'ArrowRight' })
+
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveBeenCalledWith(
+        board.id,
+        board.tasks[0]?.id,
+        { dueDate: addDays(today, 1), deadline: addDays(today, 5) }
+      )
+    })
+  })
+
+  it('moves only the deadline with Shift, and the due date with Alt', async () => {
+    const board = roadmap()
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    fireEvent.keyDown(await bar(/^RM-3 Beta/), {
+      key: 'ArrowRight',
+      shiftKey: true
+    })
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveBeenCalledWith(
+        board.id,
+        board.tasks[2]?.id,
+        { deadline: addDays(today, 11) }
+      )
+    })
+    fireEvent.keyDown(await bar(/^RM-1 Discovery/), {
+      key: 'ArrowLeft',
+      altKey: true
+    })
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveBeenCalledWith(
+        board.id,
+        board.tasks[0]?.id,
+        { dueDate: addDays(today, -1) }
+      )
+    })
+  })
+
+  it('drags a bar two days later', async () => {
+    const board = roadmap()
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const discovery = await bar(/^RM-1 Discovery/)
+    fireEvent.pointerDown(discovery, { button: 0, clientX: 400 })
+    fireEvent.pointerMove(window, { clientX: 400 + 2 * 36 })
+    fireEvent.pointerUp(window, { clientX: 400 + 2 * 36 })
+
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveBeenCalledWith(
+        board.id,
+        board.tasks[0]?.id,
+        { dueDate: addDays(today, 2), deadline: addDays(today, 6) }
+      )
+    })
+  })
+
+  it('opens a task from its bar', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    fireEvent.click(await bar(/^RM-1 Discovery/))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'RM-1 Discovery' })
+    ).toBeVisible()
+  })
+
+  it('lets a viewer look but not move', async () => {
+    const board = roadmap('viewer')
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    fireEvent.keyDown(await bar(/^RM-1 Discovery/), { key: 'ArrowRight' })
+
+    expect(boardsApi.editTask).not.toHaveBeenCalled()
+  })
+})

@@ -67,6 +67,19 @@ describe('board layouts', () => {
     )
   })
 
+  it('offers the gantt layout, as a pick and as the default', async () => {
+    const owner = aUser()
+    const board = await aBoard(owner)
+
+    await api
+      .as(owner)
+      .put(`/boards/${board.id}/default-layout`, { layout: 'gantt' })
+    await api.as(owner).put(`/boards/${board.id}/layout`, { layout: 'gantt' })
+    expect(await layoutOf(owner, board.id)).toEqual(
+      expect.objectContaining({ layout: 'gantt', defaultLayout: 'gantt' })
+    )
+  })
+
   it('refuses unknown layouts and boards I cannot see', async () => {
     const owner = aUser()
     const board = await aBoard(owner)
@@ -76,7 +89,7 @@ describe('board layouts', () => {
       (
         await api
           .as(owner)
-          .put(`/boards/${board.id}/layout`, { layout: 'gantt' })
+          .put(`/boards/${board.id}/layout`, { layout: 'mindmap' })
       ).statusCode
     ).toBe(400)
     expect(

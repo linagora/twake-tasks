@@ -53,7 +53,7 @@ export const recurrenceUnit = pgEnum('recurrence_unit', [
   'years'
 ])
 
-export const LAYOUTS = ['board', 'list', 'calendar', 'progress'] as const
+export const LAYOUTS = ['board', 'list', 'gantt', 'calendar', 'progress'] as const
 
 export const boardLayout = pgEnum('board_layout', LAYOUTS)
 

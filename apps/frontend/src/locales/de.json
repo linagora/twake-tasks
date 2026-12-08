@@ -819,6 +819,7 @@
     "title": "Layout",
     "board": "Kanban",
     "list": "Liste",
+    "gantt": "Gantt",
     "calendar": "Kalender",
     "progress": "Fortschritt",
     "useAsDefault": "Als Standardlayout verwenden",
@@ -837,6 +838,17 @@
     "today": "Heute",
     "todayDate": "%{date}, heute",
     "nothingDue": "An diesem Tag ist nichts fällig."
+  },
+  "gantt": {
+    "scale": "Maßstab",
+    "month": "Monat",
+    "quarter": "Quartal",
+    "year": "Jahr",
+    "earlier": "Früher",
+    "later": "Später",
+    "drawHint": "Entlang der Zeile ziehen, um diese Aufgabe zu planen",
+    "bar": "%{task}, %{span}",
+    "instructions": "Pfeil links und rechts verschieben sie um einen Tag, mit Umschalt ihre Frist, mit Alt ihr Fälligkeitsdatum. Eingabe öffnet sie."
   },
   "progress": {
     "open": "Offen",

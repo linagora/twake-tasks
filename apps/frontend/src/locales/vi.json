@@ -819,6 +819,7 @@
     "title": "Bố cục",
     "board": "Kanban",
     "list": "Danh sách",
+    "gantt": "Gantt",
     "calendar": "Lịch",
     "progress": "Tiến độ",
     "useAsDefault": "Đặt làm bố cục mặc định",
@@ -837,6 +838,17 @@
     "today": "Hôm nay",
     "todayDate": "%{date}, hôm nay",
     "nothingDue": "Không có việc nào đến hạn hôm đó."
+  },
+  "gantt": {
+    "scale": "Tỷ lệ",
+    "month": "Tháng",
+    "quarter": "Quý",
+    "year": "Năm",
+    "earlier": "Sớm hơn",
+    "later": "Muộn hơn",
+    "drawHint": "Kéo dọc theo hàng để lên lịch cho công việc này",
+    "bar": "%{task}, %{span}",
+    "instructions": "Mũi tên trái và phải dời nó một ngày, với Shift là hạn chót, với Alt là ngày đến hạn. Enter để mở."
   },
   "progress": {
     "open": "Đang mở",

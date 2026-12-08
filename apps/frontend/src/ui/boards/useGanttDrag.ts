@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+
+import type { TaskChanges } from '@/application/boards'
+import { addDays } from '@/application/reschedule'
+import {
+  drawn,
+  endAt,
+  moveBy,
+  spanOf,
+  startAt,
+  type Span
+} from '@/application/timeline'
+import type { Task } from '@/domain/board'
+
+export type GanttMode = 'move' | 'start' | 'end' | 'draw'
+
+export interface GanttDrag {
+  task: Task
+  mode: GanttMode
+  /** Where the pointer went down, and the start of its row's timeline. */
+  originX: number
+  trackLeft: number
+  /** Whole days the pointer went since. */
+  delta: number
+  moved: boolean
+  /** Where the pointer is on the row's timeline, while drawing. */
+  to: number
+}
+
+/** Where a task's bar is while it is dragged. */
+export function dragged(span: Span, drag: GanttDrag): Span {
+  const shift = (day: string) => addDays(day, drag.delta)
+  if (drag.mode === 'move') {
+    return { start: shift(span.start), end: shift(span.end) }
+  }
+  if (drag.mode === 'start') {
+    const start = shift(span.start)
+    return { start: start < span.end ? start : span.end, end: span.end }
+  }
+  const end = shift(span.end)
+  return { start: span.start, end: end > span.start ? end : span.start }
+}
+
+/**
+ * A bar moved or stretched, or a range drawn on an empty row, followed on the
+ * whole page until the pointer is let go; Escape gives up.
+ */
+export function useGanttDrag({
+  dayWidth,
+  dayAt,
+  onChange
+}: {
+  dayWidth: number
+  /** The day at a place of the timeline, in pixels from its start. */
+  dayAt: (px: number) => string
+  onChange?: ((task: Task, changes: TaskChanges) => void) | undefined
+}): {
+  drag: GanttDrag | null
+  begin: (
+    task: Task,
+    mode: GanttMode
+  ) => (event: PointerEvent<HTMLElement>) => void
+  /** Whether a click on a bar opens its task: not right after a drag. */
+  clicks: () => boolean
+} {
+  const [drag, setDrag] = useState<GanttDrag | null>(null)
+  const current = useRef<GanttDrag | null>(null)
+  const suppressClick = useRef(false)
+
+  const finish = (done: GanttDrag) => {
+    if (!onChange) return
+    if (done.mode === 'draw') {
+      onChange(
+        done.task,
+        drawn(dayAt(done.originX - done.trackLeft), dayAt(done.to))
+      )
+      return
+    }
+    suppressClick.current = done.moved
+    const span = spanOf(done.task)
+    if (!span || !done.moved || done.delta === 0) return
+    const target = dragged(span, done)
+    onChange(
+      done.task,
+      done.mode === 'move'
+        ? moveBy(done.task, done.delta)
+        : done.mode === 'start'
+          ? startAt(done.task, target.start)
+          : endAt(done.task, target.end)
+    )
+  }
+
+  const dragging = drag !== null
+  useEffect(() => {
+    if (!dragging) return
+    const update = (next: GanttDrag | null) => {
+      current.current = next
+      setDrag(next)
+    }
+    const move = (event: globalThis.PointerEvent) => {
+      const now = current.current
+      if (!now) return
+      const distance = event.clientX - now.originX
+      update({
+        ...now,
+        moved: now.moved || Math.abs(distance) > 3,
+        delta: Math.round(distance / dayWidth),
+        to: event.clientX - now.trackLeft
+      })
+    }
+    const end = () => {
+      const now = current.current
+      update(null)
+      if (now) finish(now)
+    }
+    const cancel = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      suppressClick.current = current.current?.moved ?? false
+      update(null)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    window.addEventListener('keydown', cancel)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      window.removeEventListener('keydown', cancel)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener per drag
+  }, [dragging])
+
+  const begin =
+    (task: Task, mode: GanttMode) =>
+    (event: PointerEvent<HTMLElement>): void => {
+      if (!onChange || event.button !== 0) return
+      event.preventDefault()
+      const track =
+        mode === 'draw'
+          ? event.currentTarget
+          : event.currentTarget.closest<HTMLElement>('[data-gantt-track]')
+      const trackLeft = track?.getBoundingClientRect().left ?? 0
+      suppressClick.current = false
+      const start = {
+        task,
+        mode,
+        originX: event.clientX,
+        trackLeft,
+        delta: 0,
+        moved: mode === 'draw',
+        to: event.clientX - trackLeft
+      }
+      current.current = start
+      setDrag(start)
+    }
+
+  const clicks = () => {
+    const open = !suppressClick.current
+    suppressClick.current = false
+    return open
+  }
+
+  return { drag, begin, clicks }
+}
