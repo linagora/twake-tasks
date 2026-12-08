@@ -10,7 +10,7 @@ const section = async () =>
 describe('calendar feed settings', () => {
   it('makes a link with the tasks chosen, and shows it once', async () => {
     const boardsApi = fakeBoardsApi()
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#calendar', { boardsApi })
     const settings = await section()
 
     fireEvent.mouseDown(
@@ -36,7 +36,7 @@ describe('calendar feed settings', () => {
   it('offers to reset a link made before, which gives a new one', async () => {
     const boardsApi = fakeBoardsApi()
     await boardsApi.openCalendarFeed('assigned')
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#calendar', { boardsApi })
     const settings = await section()
 
     expect(await settings.findByText(/^Created on/)).toBeVisible()
@@ -57,7 +57,7 @@ describe('calendar feed settings', () => {
   it('turns the feed off', async () => {
     const boardsApi = fakeBoardsApi()
     await boardsApi.openCalendarFeed('assigned')
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#calendar', { boardsApi })
     const settings = await section()
 
     fireEvent.click(await settings.findByRole('button', { name: 'Turn off' }))

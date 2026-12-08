@@ -129,3 +129,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#996](https://github.com/linagora/twake-tasks/issues/996)), applying the designers' Figma frames, to be confirmed by Khaled Ferjani
 - Why: the design shows these lists as tables with day groups and summary cards, so a task's facts line up from one row to the next.
 - Scope: `AgendaScreen`, `ds/TaskTable`. On the backend, `subtasks` on listed tasks and the completed tasks of `/my-tasks`, see the backend log.
+
+## 2026-12-08, [UI] Settings show one tab at a time
+
+- Decision: the settings page shows Notifications, Calendar feed and Templates as tabs, one at a time; the address hash names the tab, so `/settings#notifications` from the emails still opens it. Notifications is a table of events with an "In app" and an "Email" switch and a line describing each event; one email frequency for every email sits under it. The calendar feed keeps its name until the designers confirm "Agenda stream". With no template, quick starts (Monthly report, New member arrival, Meeting preparation) open a new template with that title. A template's schedule picks its repeat in a row of pills (every day, week, month, or year, which the design leaves out), the weekdays as toggles with "Business days" and "All" shortcuts, and its end as "Never" or "On a date", which then needs a date. The due date rule, "If the previous task is still open", "Working days only" and "Paused" fold under "Advanced", open when one of them is set.
+- Decided by: agent (issue [#1000](https://github.com/linagora/twake-tasks/issues/1000), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the settings and the template schedule match the design of the redesign epic.
+- Scope: the settings page and the schedule of the template dialog; the template cards are unchanged.

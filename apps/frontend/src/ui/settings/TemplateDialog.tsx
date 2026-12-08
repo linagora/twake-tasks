@@ -60,11 +60,14 @@ function useProjectBoard(projectId: string) {
 /** Edits a template, or with none makes one in a project the person edits. */
 export function TemplateDialog({
   template,
+  startTitle = '',
   projects,
   projectName,
   onClose
 }: {
   template?: Template | undefined
+  /** The title a new template starts with. */
+  startTitle?: string | undefined
   /** The projects the person edits, at least one. */
   projects: ProjectSummary[]
   projectName: (project: ProjectSummary) => string
@@ -79,7 +82,7 @@ export function TemplateDialog({
   const [projectId, setProjectId] = useState(
     template?.projectId ?? projects[0]?.id ?? ''
   )
-  const [title, setTitle] = useState(template?.title ?? '')
+  const [title, setTitle] = useState(template?.title ?? startTitle)
   const [untitled, setUntitled] = useState(false)
   const [description, setDescription] = useState(template?.description ?? '')
   const [priority, setPriority] = useState(template?.priority ?? null)
@@ -101,7 +104,7 @@ export function TemplateDialog({
   const assignees = members.filter(each => assigneeIds.includes(each.userId))
   const checkedLabels = labels.filter(each => labelIds.includes(each.id))
   const changed =
-    title !== (template?.title ?? '') ||
+    title !== (template?.title ?? startTitle) ||
     description !== (template?.description ?? '') ||
     priority !== (template?.priority ?? null) ||
     labelIds.join() !== (template?.labelIds ?? []).join() ||

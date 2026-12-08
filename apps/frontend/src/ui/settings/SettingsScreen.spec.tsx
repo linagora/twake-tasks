@@ -30,9 +30,9 @@ const templatesRegion = () =>
 
 describe('SettingsScreen', () => {
   it('says there are no templates yet', async () => {
-    renderRoute('/settings', aSetup())
+    renderRoute('/settings#templates', aSetup())
 
-    expect(await findEmptyState('No templates yet')).toBeVisible()
+    expect(await findEmptyState('No templates for now')).toBeVisible()
     expect(
       screen.getByRole('heading', { level: 1, name: 'Settings' })
     ).toBeVisible()
@@ -50,7 +50,7 @@ describe('SettingsScreen', () => {
       ...NO_DETAILS,
       title: 'Weekly review'
     })
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     const project = await screen.findByRole('region', { name: 'Design' })
 
@@ -62,7 +62,7 @@ describe('SettingsScreen', () => {
 
   it('creates a template in the only project the person edits', async () => {
     const { design, boardsApi } = aSetup()
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
     const dialog = within(
@@ -92,7 +92,7 @@ describe('SettingsScreen', () => {
       ...NO_DETAILS,
       title: 'Monthly report'
     })
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(
       await screen.findByRole('button', { name: 'New template in Design' })
@@ -113,32 +113,117 @@ describe('SettingsScreen', () => {
     ).toBeVisible()
   })
 
-  it('jumps to a section from the menu of sections', async () => {
-    renderRoute('/settings', aSetup())
-    const menu = within(
-      await screen.findByRole('navigation', { name: 'Settings sections' })
+  it('shows one tab at a time, named in the address', async () => {
+    const { router } = renderRoute('/settings', aSetup())
+    const tabs = within(
+      await screen.findByRole('tablist', { name: 'Settings sections' })
     )
 
-    expect(menu.getByRole('link', { name: 'Notifications' })).toHaveAttribute(
-      'aria-current',
-      'true'
-    )
-    fireEvent.click(menu.getByRole('link', { name: 'Templates' }))
-
-    expect(menu.getByRole('link', { name: 'Templates' })).toHaveAttribute(
-      'aria-current',
+    expect(tabs.getByRole('tab', { name: 'Notifications' })).toHaveAttribute(
+      'aria-selected',
       'true'
     )
     expect(
-      menu.getByRole('link', { name: 'Notifications' })
-    ).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('region', { name: 'Templates' })).toHaveFocus()
+      await screen.findByRole('region', { name: 'Notifications' })
+    ).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Templates' })).toBe(null)
+
+    fireEvent.click(tabs.getByRole('tab', { name: 'Templates' }))
+
+    expect(
+      await screen.findByRole('region', { name: 'Templates' })
+    ).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Notifications' })).toBe(null)
+    expect(router.state.location.hash).toBe('#templates')
+  })
+
+  it('starts a template from a quick start, with its title', async () => {
+    const { design, boardsApi } = aSetup()
+    renderRoute('/settings#templates', { boardsApi })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'New member arrival' })
+    )
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'New template' })
+    )
+    expect(dialog.getByRole('textbox', { name: 'Task title' })).toHaveValue(
+      'New member arrival'
+    )
+    fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
+
+    await waitFor(async () => {
+      expect(await boardsApi.listTemplates()).toMatchObject([
+        { projectId: design.project.id, title: 'New member arrival' }
+      ])
+    })
+  })
+
+  it('picks the business days, or every day, in one click', async () => {
+    const { boardsApi } = aSetup()
+    renderRoute('/settings#templates', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'New template' })
+    )
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
+      target: { value: 'Standup notes' }
+    })
+    fireEvent.click(dialog.getByLabelText('Automatic creation'))
+    fireEvent.click(dialog.getByRole('tab', { name: 'Every week' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Business days' }))
+
+    for (const day of ['Monday', 'Friday']) {
+      expect(dialog.getByRole('button', { name: day })).toBePressed()
+    }
+    expect(dialog.getByRole('button', { name: 'Sunday' })).not.toBePressed()
+
+    fireEvent.click(dialog.getByRole('button', { name: 'All' }))
+
+    expect(dialog.getByRole('button', { name: 'Sunday' })).toBePressed()
+    fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
+    await waitFor(() => {
+      expect(
+        boardsApi.createTemplate.mock.lastCall?.[1].schedule
+      ).toMatchObject({
+        rule: { kind: 'weekly', weekdays: [1, 2, 3, 4, 5, 6, 7] }
+      })
+    })
+  })
+
+  it('ends a schedule on a date, once the date is picked', async () => {
+    const { boardsApi } = aSetup()
+    renderRoute('/settings#templates', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'New template' })
+    )
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
+      target: { value: 'Yearly review' }
+    })
+    fireEvent.click(dialog.getByLabelText('Automatic creation'))
+    fireEvent.click(dialog.getByRole('tab', { name: 'Every year' }))
+    fireEvent.click(dialog.getByRole('tab', { name: 'On a date' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
+
+    expect(await dialog.findByText('Pick the end date.')).toBeVisible()
+    expect(boardsApi.createTemplate).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('tab', { name: 'Never' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
+
+    await waitFor(() => {
+      expect(
+        boardsApi.createTemplate.mock.lastCall?.[1].schedule
+      ).toMatchObject({ rule: { kind: 'yearly' }, endsOn: null })
+    })
   })
 
   it('offers no new template to someone who edits no project', async () => {
-    renderRoute('/settings', aSetup('viewer'))
+    renderRoute('/settings#templates', aSetup('viewer'))
 
-    expect(await findEmptyState('No templates yet')).toBeVisible()
+    expect(await findEmptyState('No templates for now')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'New template' })).toBe(null)
   })
 
@@ -146,7 +231,7 @@ describe('SettingsScreen', () => {
     const { design, boardsApi } = aSetup()
     const ops = aBoard({ name: 'Ops', project: aProject({ name: 'Ops' }) })
     boardsApi.projects.unshift({ ...ops.project, role: 'editor' })
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
     const dialog = within(
@@ -183,7 +268,7 @@ describe('SettingsScreen', () => {
       ...NO_DETAILS,
       title: 'Weekly review'
     })
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(
       await screen.findByRole('button', { name: 'Options for Weekly review' })
@@ -206,7 +291,7 @@ describe('SettingsScreen', () => {
       ).getByRole('button', { name: 'Delete' })
     )
 
-    expect(await findEmptyState('No templates yet')).toBeVisible()
+    expect(await findEmptyState('No templates for now')).toBeVisible()
   })
 
   it('shows a project’s templates to a viewer, without changing them', async () => {
@@ -215,7 +300,7 @@ describe('SettingsScreen', () => {
       ...NO_DETAILS,
       title: 'Monthly report'
     })
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     const project = await screen.findByRole('region', { name: 'Design' })
 
@@ -229,7 +314,7 @@ describe('SettingsScreen', () => {
 
   it('creates a template on a schedule and sums the schedule up', async () => {
     const { design, boardsApi } = aSetup()
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
     const dialog = within(
@@ -238,7 +323,7 @@ describe('SettingsScreen', () => {
     fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
       target: { value: 'Standup notes' }
     })
-    fireEvent.click(dialog.getByLabelText('Create on a schedule'))
+    fireEvent.click(dialog.getByLabelText('Automatic creation'))
     fireEvent.click(dialog.getByRole('button', { name: 'Monday' }))
     fireEvent.click(dialog.getByRole('button', { name: 'Create template' }))
     expect(await dialog.findByText('Pick at least one day.')).toBeVisible()
@@ -268,7 +353,7 @@ describe('SettingsScreen', () => {
 
   it('sets when a scheduled task is due and what happens to the previous one', async () => {
     const { boardsApi } = aSetup()
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(await screen.findByRole('button', { name: 'New template' }))
     const dialog = within(
@@ -277,7 +362,8 @@ describe('SettingsScreen', () => {
     fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
       target: { value: 'Monthly report' }
     })
-    fireEvent.click(dialog.getByLabelText('Create on a schedule'))
+    fireEvent.click(dialog.getByLabelText('Automatic creation'))
+    fireEvent.click(dialog.getByRole('button', { name: 'Advanced' }))
     fireEvent.mouseDown(dialog.getByRole('combobox', { name: 'Due' }))
     fireEvent.click(
       await screen.findByRole('option', { name: 'On a day of the month' })
@@ -325,7 +411,7 @@ describe('SettingsScreen', () => {
         previous: 'overwrite'
       }
     })
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     fireEvent.click(
       await screen.findByRole('button', { name: 'Options for Monthly report' })
@@ -373,7 +459,7 @@ describe('SettingsScreen', () => {
         }
       }
     ])
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     expect(
       await screen.findByText(/^Paused · Every working day at 08:00/)
@@ -401,11 +487,11 @@ describe('SettingsScreen', () => {
     boardsApi.listTemplates.mockRejectedValueOnce(
       new ApiError(403, 'forbidden')
     )
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#templates', { boardsApi })
 
     const failed = await screen.findByRole('alert')
     fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
 
-    expect(await findEmptyState('No templates yet')).toBeVisible()
+    expect(await findEmptyState('No templates for now')).toBeVisible()
   })
 })

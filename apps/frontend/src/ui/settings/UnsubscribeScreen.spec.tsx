@@ -20,7 +20,7 @@ describe('UnsubscribeScreen', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Stop emails about “Changes on tasks I follow”?'
+        name: 'Stop emails about “Changes to followed tasks”?'
       })
     ).toBeVisible()
     expect(unsubscribe).not.toHaveBeenCalled()
@@ -29,7 +29,7 @@ describe('UnsubscribeScreen', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'You won’t get emails about “Changes on tasks I follow” any more.'
+        name: 'You won’t get emails about “Changes to followed tasks” any more.'
       })
     ).toBeVisible()
     expect(unsubscribe).toHaveBeenCalledWith(TOKEN, 'changes')
