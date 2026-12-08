@@ -61,9 +61,6 @@ export function BoardCard({
   subtitle,
   flag,
   chip,
-  done,
-  doneLabel,
-  doneText,
   meta,
   forYou,
   late,
@@ -85,11 +82,6 @@ export function BoardCard({
   flag?: string | undefined
   /** After `meta`, such as a template's. */
   chip?: ReactNode
-  /** The share of its tasks done, from 0 to 1; null hides the bar. */
-  done: number | null
-  doneLabel: string
-  /** In the bar's place, as text, when the bar is hidden. */
-  doneText?: string | undefined
   meta: string
   /** Beside `meta`, in the primary tint, such as "2 for you". */
   forYou?: string | undefined
@@ -201,35 +193,6 @@ export function BoardCard({
           </Typography>
         </Box>
       </Box>
-      {done !== null && (
-        <Box
-          role="progressbar"
-          aria-label={doneLabel}
-          aria-valuenow={Math.round(done * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          sx={{
-            height: 4,
-            borderRadius: 4,
-            bgcolor: 'background.default',
-            overflow: 'hidden'
-          }}
-        >
-          <Box
-            sx={{
-              height: '100%',
-              width: `${String(done * 100)}%`,
-              borderRadius: 4,
-              bgcolor: 'primary.main'
-            }}
-          />
-        </Box>
-      )}
-      {done === null && doneText && (
-        <Typography variant="caption" color="textSecondary" noWrap>
-          {doneText}
-        </Typography>
-      )}
       <Box
         sx={{
           display: 'flex',

@@ -233,7 +233,6 @@
     "openTasks": "%{smart_count} offen",
     "noOpenTasks": "Keine offenen Aufgaben",
     "lateTasks": "%{smart_count} überfällig",
-    "progress": "%{done} von %{smart_count} Aufgabe erledigt |||| %{done} von %{smart_count} Aufgaben erledigt",
     "newlyShared": "Neu",
     "sharedBy": "Geteilt von %{name}"
   },

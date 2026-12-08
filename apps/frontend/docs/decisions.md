@@ -241,3 +241,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat, keeping this change (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002))
 - Why: the Bin gathers every board's trash, so it offers what each trash offers.
 - Scope: the `/bin` page. The action column of `ds/ShelfList` widens so Restore and Delete for good fit side by side, on each board's trash too.
+
+## 2026-12-09, [UI] Board cards show no progress
+
+- Decision: replaces, in "The boards home has sections, and the sidebar a Recent list and a Bin" (2026-12-08), "A card draws its progress bar only when the board has an end date", and, in "The boards home redesign keeps what the cards and the sidebar offered" (2026-12-09), the done count shown as text in the bar's place. A board card shows no progress, neither bar nor count; it keeps its open and late counts.
+- Decided by: Khaled Ferjani in chat, keeping the product owner's pull request [#1006](https://github.com/linagora/twake-tasks/pull/1006)
+- Why: the product owner asked for cards without progress; a board's progress stays in its own header and Progress layout.
+- Scope: `BoardsScreen`, `ds/TileGrid` `BoardCard`.
