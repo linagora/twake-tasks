@@ -6,6 +6,7 @@ import {
   Magnifier
 } from '@linagora/twake-icons'
 import {
+  Badge,
   Box,
   Chip,
   IconButton,
@@ -26,23 +27,25 @@ const tinted = (theme: Theme) => ({
 
 /**
  * An icon, beside the view switch, tinted while the filter bar is open or a
- * filter narrows the page; `children` names it.
+ * filter narrows the page, badged with the number of criteria in use;
+ * `children` names it.
  */
 export function FilterButton({
-  active,
+  count,
   expanded,
   shortcut,
   disabled,
   onClick,
   children
 }: {
-  active: boolean
+  count: number
   expanded: boolean
   shortcut?: string | undefined
   disabled?: boolean
   onClick: () => void
   children: string
 }): ReactElement {
+  const active = count > 0
   const button = (
     <IconButton
       size="small"
@@ -61,15 +64,33 @@ export function FilterButton({
         ...((active || expanded) && tinted(theme))
       })}
     >
-      <Icon icon={Filter} size={16} />
+      <Badge
+        color="primary"
+        badgeContent={count}
+        max={9}
+        sx={{
+          '& .MuiBadge-badge': {
+            height: 14,
+            minWidth: 14,
+            px: 0.25,
+            fontSize: 10
+          }
+        }}
+      >
+        <Icon icon={Filter} size={16} />
+      </Badge>
     </IconButton>
   )
-  // A disabled button has no events for its tooltip.
-  return disabled ? (
-    button
-  ) : (
+  return (
     <Tooltip disableInteractive title={children}>
-      {button}
+      {/* A disabled button has no events: the span takes them. */}
+      {disabled ? (
+        <Box component="span" sx={{ display: 'inline-flex' }}>
+          {button}
+        </Box>
+      ) : (
+        button
+      )}
     </Tooltip>
   )
 }

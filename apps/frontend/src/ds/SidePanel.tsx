@@ -57,8 +57,8 @@ function closeOnEscape(
 }
 
 /**
- * Where a task opens: the frame's window, from its top to its bottom. Without
- * it, as in an embed, the task opens in a drawer.
+ * Where a task opens: the frame under the top bar and beside the sidebar,
+ * which stay in reach. Without it, as in an embed, the task opens in a drawer.
  */
 export const PanelHostContext = createContext<HTMLElement | null>(null)
 
@@ -108,54 +108,56 @@ const PEEK_WIDTH = 'clamp(480px, 36vw, 560px)'
 const CONTROLS =
   'button, a, input, textarea, select, label, [role="button"], [contenteditable]'
 
-function inPeekPanel(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('[data-peek]') !== null
-}
-
 /**
- * The page beside a peek stays in use: a click there closes the peek, unless
- * it hits a control (a task there opens in its place), and so does Escape
- * anywhere out of a field.
- * Unsaved changes stop the click, and the peek asks before it goes. Only the
- * top one of a sub-task's stack listens.
+ * The top bar, and the sidebar beside an expanded task, stay in use: unsaved
+ * changes stop a click there, and the task asks before it goes.
+ * Beside a peek, the page stays in use too: a click there closes the peek,
+ * unless it hits a control (a task there opens in its place), and so does
+ * Escape anywhere out of a field. Only the top one of a sub-task's stack
+ * listens.
  */
-function usePageBesidePeek(
-  page: HTMLElement | null | undefined,
+function usePageBesidePanel(
+  host: HTMLElement | null,
+  beside: boolean,
   panel: RefObject<HTMLElement | null>,
   onClose: () => void,
   unsaved: () => boolean
 ): void {
   useEffect(() => {
-    if (!page) return
+    const page = host?.closest<HTMLElement>('[data-app-frame]')
+    if (!host || !page) return
+    const inPanel = (target: EventTarget | null) =>
+      target instanceof Node && host.contains(target)
     const top = () =>
       panel.current !== null &&
       panel.current === panel.current.parentElement?.lastElementChild
     // Captured, so that it comes before the page's own handlers.
     const click = (event: MouseEvent) => {
-      if (inPeekPanel(event.target) || !top()) return
+      if (inPanel(event.target) || !top()) return
       if (unsaved()) {
         event.stopPropagation()
         event.preventDefault()
         onClose()
-      } else if (!(
-        event.target instanceof Element && event.target.closest(CONTROLS)
-      )) {
+      } else if (
+        beside &&
+        !(event.target instanceof Element && event.target.closest(CONTROLS))
+      ) {
         onClose()
       }
     }
     const key = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || inPeekPanel(event.target) || !top()) return
+      if (event.key !== 'Escape' || inPanel(event.target) || !top()) return
       if (!inField(document.activeElement)) onClose()
     }
     page.addEventListener('click', click, true)
     // The document, not the page: with the focus on the body or the sidebar,
     // the key never passes through the page.
-    document.addEventListener('keydown', key)
+    if (beside) document.addEventListener('keydown', key)
     return () => {
       page.removeEventListener('click', click, true)
       document.removeEventListener('keydown', key)
     }
-  }, [page, panel, onClose, unsaved])
+  }, [host, beside, panel, onClose, unsaved])
 }
 
 // twake-icons has the arrows that narrow, not the ones that widen.
@@ -181,9 +183,10 @@ const InPanelContext = createContext(false)
  * properties (one third) from the top. In a narrow panel, the properties sit
  * between the title and the rest of the content.
  *
- * In the frame, it opens in a peek over the right of the window, the full
- * height of it, beside the page, which stays in use, or expanded over the
- * whole window. On a phone, both take the whole window.
+ * In the frame, it opens in a peek over the right of the window, from the top
+ * bar to the bottom, beside the page, which stays in use, or expanded from
+ * the sidebar to the right. On a phone, both take the window under the top
+ * bar.
  */
 export function SidePanel(props: Parameters<typeof Panel>[0]): ReactElement {
   const nested = useContext(InPanelContext)
@@ -229,12 +232,7 @@ function Panel({
   const theme = useTheme()
   const phone = useMediaQuery(theme.breakpoints.down('md'))
   const peek = host !== null && !expanded
-  usePageBesidePeek(
-    peek && !phone ? host.parentElement : null,
-    focused,
-    onClose,
-    unsaved
-  )
+  usePageBesidePanel(host, peek && !phone, focused, onClose, unsaved)
   const gutter = { minWidth: 0, px: { xs: 2, sm: 3 } }
   const column = { display: 'flex', flexDirection: 'column', gap: 3 }
   // One reading order for both layouts: a wide panel takes the properties
@@ -366,7 +364,6 @@ function Panel({
       role="dialog"
       aria-label={label}
       tabIndex={-1}
-      data-peek={peek ? '' : undefined}
       onKeyDown={event => {
         closeOnEscape(event, onClose)
       }}

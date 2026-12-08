@@ -832,6 +832,7 @@
   "hero": {
     "numbers": "El tablero de un vistazo",
     "open": "abierta |||| abiertas",
+    "started": "en curso",
     "late": "atrasada |||| atrasadas",
     "done": "completado",
     "nextDue": "Próximo vencimiento",

@@ -832,6 +832,7 @@
   "hero": {
     "numbers": "La bacheca in breve",
     "open": "aperta |||| aperte",
+    "started": "in corso",
     "late": "in ritardo",
     "done": "completato",
     "nextDue": "Prossima scadenza",

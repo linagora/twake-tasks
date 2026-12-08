@@ -132,7 +132,7 @@ describe('the board filter', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Filter · 1' })
-    ).toBeInTheDocument()
+    ).toHaveTextContent('1')
     expect(router.state.location.search).toBe('?assignee=me')
   })
 

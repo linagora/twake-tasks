@@ -157,3 +157,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#1003](https://github.com/linagora/twake-tasks/issues/1003)), to be confirmed by Khaled Ferjani
 - Why: the embedded view grows the frame's page rather than scrolling in an element of its own, so the window's scroll is the one the person sees.
 - Scope: the embed layout, its project and board pages. A task panel or a dialog scrolls in its own drawer over the page and is not reported.
+
+## 2026-12-08, [UX] The board page redesign keeps what the page offered
+
+- Decision: replaces, in "The board page and the task panel follow the designers' layout" (2026-12-08), the sentence "The panel spans the window's height, over the top bar, and expanded it covers the whole window", an agent choice issue [#994](https://github.com/linagora/twake-tasks/issues/994) did not ask for. An open task spans from the top bar to the bottom of the window; expanded, it stops at the sidebar. The account menu, the search, the app switcher and the sidebar stay in reach while a task is open. The board header counts the tasks in progress beside the open ones, with or without an end date. The filter icon shows the number of criteria in use as a badge, and its tooltip names it even while it is disabled. "From the completion date" can be ticked as soon as the task has a due date, before a repeat is picked, as before #994.
+- Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features; the account, search and app switcher stay in reach, the expanded panel stops at the sidebar, and the in-progress count stays visible without an end date. Starting the peek under the top bar, so that the account on the right stays in reach, is the agent's reading, to be confirmed by Khaled Ferjani.
+- Why: the redesign hid the number of active filters, the in-progress count of boards without an end date, and the top bar and sidebar while a task was open.
+- Scope: `AppFrame`, `SidePanel`, `FilterBar`, the board header numbers and the repeat fields of the date picker.
