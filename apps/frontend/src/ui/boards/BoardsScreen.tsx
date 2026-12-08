@@ -6,6 +6,7 @@ import { Link as RouterLink, useNavigate } from 'react-router'
 import { BoardIcon } from '@/ds/BoardIcon'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { Icon } from '@/ds/Icon'
+import { useNarrowScreen } from '@/ds/PhoneShell'
 import { BoardCard, BoardChip, CardGrid, CreateCard } from '@/ds/TileGrid'
 import { Toast } from '@/ds/Toast'
 import {
@@ -210,6 +211,7 @@ export function BoardsScreen({
   const favorites = all.filter(board => board.favorite)
   const others = all.filter(board => !board.favorite)
   const isNewlyShared = newlyShared()
+  const narrow = useNarrowScreen()
   const startCreating = (): void => {
     setCreating(true)
   }
@@ -247,13 +249,26 @@ export function BoardsScreen({
           archives ? (
             <ArchivesActions archived={shown} />
           ) : (
-            <Button
-              variant="secondary"
-              startIcon={<Icon icon={Plus} />}
-              onClick={startCreating}
-            >
-              {t('boards.create')}
-            </Button>
+            <>
+              {/* Below lg, the sidebar with Archives is a drawer. */}
+              {narrow && (
+                <Button
+                  component={RouterLink}
+                  to="/archives"
+                  variant="text"
+                  startIcon={<Icon icon={Archive} />}
+                >
+                  {t('boards.archives')}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                startIcon={<Icon icon={Plus} />}
+                onClick={startCreating}
+              >
+                {t('boards.create')}
+              </Button>
+            </>
           )
         }
       />

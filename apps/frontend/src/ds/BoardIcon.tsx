@@ -1,4 +1,4 @@
-import { Avatar, Box, nameToColor } from '@linagora/twake-mui'
+import { Avatar, Box, nameToColor, Skeleton } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import { HIGH_CONTRAST_AVATAR, useContrast } from '@/ds/contrast'
@@ -70,4 +70,8 @@ export function BoardIcon({
       {initials}
     </Avatar>
   )
+}
+
+export function BoardIconSkeleton(): ReactElement {
+  return <Skeleton variant="rounded" sx={ICON} />
 }

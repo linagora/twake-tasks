@@ -12,6 +12,9 @@ function daysFromToday(days: number): string {
   return day.toLocaleDateString('en-CA')
 }
 
+const alice = { userId: 'u-alice', email: 'alice@example.com', name: 'Alice' }
+const bob = { userId: 'u-bob', email: 'bob@example.com', name: 'Bob' }
+
 function launchBoard() {
   const board = aBoard({
     name: 'Launch',
@@ -286,6 +289,7 @@ describe('the board hero', () => {
     phoneScreen()
     const board = launchBoard()
     board.project = aProject({ name: 'Marketing' })
+    board.members = [alice, bob]
     const boardsApi = fakeBoardsApi([board])
     const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })
 
@@ -294,9 +298,13 @@ describe('the board hero', () => {
     ).toBeVisible()
     const hero = within(screen.getByTestId('board-hero'))
     expect(hero.getByText('Marketing')).toBeVisible()
-    expect(hero.queryByRole('navigation', { name: 'Where the page is' })).toBe(
-      null
+    const crumbs = within(
+      hero.getByRole('navigation', { name: 'Where the page is' })
     )
+    expect(crumbs.getByRole('link', { name: 'Boards' })).toBeInTheDocument()
+    expect(
+      crumbs.getByRole('heading', { level: 1, name: 'Launch' })
+    ).toHaveAttribute('aria-current', 'page')
     const labels = hero
       .getAllByRole('button')
       .map(button => button.getAttribute('aria-label') ?? button.textContent)
@@ -305,6 +313,7 @@ describe('the board hero', () => {
       'Search the board',
       'Share',
       'Board options',
+      '2 members',
       'Kanban',
       'List',
       'Calendar',
@@ -328,6 +337,65 @@ describe('the board hero', () => {
 
     fireEvent.click(hero.getByRole('link', { name: 'Boards' }))
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('tells a viewer their role on a phone, and lists the members', async () => {
+    phoneScreen()
+    const board = { ...launchBoard(), role: 'viewer' as const }
+    board.members = [alice, bob]
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    const chip = await screen.findByRole('button', { name: 'Viewer' })
+    const hero = within(screen.getByTestId('board-hero'))
+    expect(hero.getByRole('button', { name: 'Viewer' })).toBe(chip)
+    expect(chip).toHaveAccessibleDescription(
+      'You can view tasks, comment and set your own reminders.'
+    )
+    fireEvent.click(chip)
+    expect(
+      await screen.findByRole('dialog', { name: 'People with access' })
+    ).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    fireEvent.click(hero.getByRole('button', { name: '2 members' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'People with access' })
+    ).toBeVisible()
+  })
+
+  it('holds the place of the star on a phone until the boards list loads', async () => {
+    phoneScreen()
+    const board = launchBoard()
+    const boardsApi = fakeBoardsApi([board])
+    boardsApi.listBoards.mockImplementation(() => new Promise(() => undefined))
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const search = await screen.findByRole('button', {
+      name: 'Search the board'
+    })
+    expect(search.parentElement?.previousElementSibling).toBe(
+      screen.getByTestId('board-star-placeholder')
+    )
+  })
+
+  it('holds the place of the phone header while the board loads', async () => {
+    phoneScreen()
+    const board = launchBoard()
+    const boardsApi = fakeBoardsApi([board])
+    boardsApi.getBoard.mockImplementation(() => new Promise(() => undefined))
+    // Opened from the boards, whose list knows its name.
+    renderRoute('/', { boardsApi })
+    fireEvent.click(await screen.findByRole('link', { name: 'Launch' }))
+
+    const hero = within(await screen.findByTestId('board-hero'))
+    const crumbs = within(
+      hero.getByRole('navigation', { name: 'Where the page is' })
+    )
+    expect(
+      await crumbs.findByRole('heading', { level: 1, name: 'Launch' })
+    ).toBeInTheDocument()
+    expect(crumbs.getByRole('link', { name: 'Boards' })).toBeInTheDocument()
+    expect(hero.getByTestId('board-icon')).toBeInTheDocument()
   })
 
   it('holds the place of the header and its numbers while the board loads', async () => {

@@ -14,7 +14,9 @@ export async function newBoard(page: Page) {
   await dialog.getByLabel('Board name').fill(name)
   await dialog.getByLabel('Task prefix').fill(prefix)
   await dialog.getByRole('button', { name: 'Create board' }).click()
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  await expect(
+    page.getByRole('navigation', { name: 'Where the page is' })
+  ).toContainText(name)
   return { name, prefix }
 }
 

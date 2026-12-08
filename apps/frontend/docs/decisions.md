@@ -213,3 +213,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani, in chat, 2026-12-09: the badge was a questionable choice the designers' frame does not show.
 - Why: the designers' frame shows a tinted filter icon with no badge, and the number stays visible while the filter bar is closed.
 - Scope: `FilterButton` in `ds/FilterBar`, on board pages.
+
+## 2026-12-09, [UX] The phone board header redesign keeps what the header offered
+
+- Decision: replaces, in "The boards list has Favorites and All boards, and a phone's board header fits one line" (2026-12-08), "Archives leaves the phone's page header and stays in the drawer" and "The members and the role chip leave the phone header, Share listing the members", agent choices issue [#1001](https://github.com/linagora/twake-tasks/issues/1001) did not ask for. Below the `lg` breakpoint, the boards page header has an Archives button beside Create. On a phone, the role chip, with its hint, and the member avatars follow the board's numbers, over the views. The phone's title row is the page's breadcrumb, a navigation landmark, and shows the same back, icon and name while the board loads. The star keeps its place while the boards list loads.
+- Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Placing the people beside the numbers is the agent's reading, to be confirmed by Khaled Ferjani.
+- Why: the redesign hid the person's role, its hint and the members on a phone, the Archives shortcut on tablets and phones, and the breadcrumb landmark of the phone header.
+- Scope: `BoardsScreen`, `BoardHeader`, `BoardScreen`, `ds/BoardHero` and `ds/PhoneTitle`.

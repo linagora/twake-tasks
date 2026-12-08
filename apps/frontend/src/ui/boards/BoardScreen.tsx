@@ -18,6 +18,10 @@ import {
   useArchivesOrigin,
   useBoardsOrigin
 } from '@/ui/boards/Crumbs'
+import {
+  PhoneBoardTitle,
+  usePhoneBoardLayout
+} from '@/ui/boards/PhoneBoardHeader'
 import { useBoardOf, useListedBoard } from '@/ui/queries/boards'
 import { forgetBoardOpened, markBoardOpened } from '@/ui/boards/recentBoards'
 import { markBoardSeen } from '@/ui/boards/seenBoards'
@@ -53,6 +57,7 @@ export function BoardScreen({
   const origin =
     (shown ?? listed)?.archived && !flush ? archivesOrigin : boardsOrigin
   const loading = board.isPending || (waiting && !board.isError && !missing)
+  const phoneLayout = usePhoneBoardLayout(back, flush)
   useDocumentTitle(shown ? boardName(shown) : null)
   const shownId = shown?.id
   useEffect(() => {
@@ -76,8 +81,16 @@ export function BoardScreen({
         >
           {loading ? (
             <BoardHeroSkeleton
+              phone={phoneLayout}
               title={
-                back ? (
+                phoneLayout ? (
+                  <PhoneBoardTitle
+                    board={known}
+                    origin={origin}
+                    title={name}
+                    renaming={false}
+                  />
+                ) : back ? (
                   <Crumbs
                     label={t('page.breadcrumb')}
                     origin={origin}
