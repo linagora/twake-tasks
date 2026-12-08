@@ -6,7 +6,7 @@ import {
   waitForElementToBeRemoved,
   within
 } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Notification } from '@/application/boards'
 import {
@@ -157,7 +157,8 @@ describe('notifications', () => {
 
     const row = await rowOf()
     expect(row).toHaveTextContent('Alice Martin assigned you')
-    expect(row).toHaveTextContent('DES-1 · Product launch')
+    expect(row).toHaveTextContent('DES-1 · ')
+    expect(row).not.toHaveTextContent('Product launch')
     expect(within(row).getByText('AM')).toBeInTheDocument()
     expect(within(row).getByRole('link', { name: 'Logo' })).toHaveAttribute(
       'href',
@@ -171,14 +172,14 @@ describe('notifications', () => {
         { id: 'n2', createdAt: '2026-10-05T11:00:00Z' },
         { id: 'n1', createdAt: '2026-10-05T10:00:00Z' }
       )
-    const fresh = async () =>
-      within(await screen.findByRole('region', { name: 'New' }))
+    const earlierList = async () =>
+      within(await screen.findByRole('list', { name: 'Earlier' }))
 
     it('keeps them unread while the page is only visited', async () => {
       const { boardsApi } = twoUnread()
       renderRoute('/notifications', { boardsApi })
 
-      expect((await fresh()).getAllByRole('listitem')).toHaveLength(2)
+      expect((await earlierList()).getAllByRole('listitem')).toHaveLength(2)
       await act(() => Promise.resolve())
       expect(boardsApi.markNotificationsRead).not.toHaveBeenCalled()
       expect(boardsApi.markNotificationRead).not.toHaveBeenCalled()
@@ -188,7 +189,9 @@ describe('notifications', () => {
       const { boardsApi } = twoUnread()
       renderRoute('/notifications', { boardsApi })
 
-      const [, older] = (await fresh()).getAllByRole('link', { name: 'Logo' })
+      const [, older] = (await earlierList()).getAllByRole('link', {
+        name: 'Logo'
+      })
       if (!older) throw new Error('two links expected')
       fireEvent.click(older)
 
@@ -201,16 +204,17 @@ describe('notifications', () => {
     it('marks read all the ones shown, and none received since', async () => {
       const { boardsApi } = twoUnread()
       renderRoute('/notifications', { boardsApi })
-      await fresh()
+      await earlierList()
       const since = aNotification({ id: 'n3', taskId: 'other' })
       boardsApi.notifications.push(since)
 
+      expect(screen.getAllByRole('img', { name: 'Unread' })).toHaveLength(2)
       fireEvent.click(screen.getByRole('button', { name: 'Mark all as read' }))
 
-      const earlier = within(
-        await screen.findByRole('region', { name: 'Earlier' })
-      )
-      expect(earlier.getAllByRole('listitem')).toHaveLength(2)
+      await waitFor(() => {
+        expect(screen.getAllByRole('img', { name: 'Unread' })).toHaveLength(1)
+      })
+      expect((await earlierList()).getAllByRole('listitem')).toHaveLength(3)
       expect(boardsApi.markNotificationsRead).toHaveBeenCalledWith(['n2', 'n1'])
       expect(since.readAt).toBeNull()
     })
@@ -241,7 +245,7 @@ describe('notifications', () => {
 
     await waitFor(() => {
       expect(
-        within(screen.getByRole('region', { name: 'New' })).getAllByRole(
+        within(screen.getByRole('list', { name: 'Earlier' })).getAllByRole(
           'listitem'
         )
       ).toHaveLength(1)
@@ -338,26 +342,60 @@ describe('notifications', () => {
     }
   })
 
-  it('puts unread notifications apart from the ones already seen', async () => {
-    const { boardsApi } = anInbox(
-      { id: 'n1', reason: 'mentioned', readAt: null },
-      {
-        id: 'n2',
-        reason: 'assigned',
-        createdAt: '2026-10-01T10:00:00Z',
-        readAt: '2026-10-02T10:00:00Z'
-      }
-    )
-    renderRoute('/notifications', { boardsApi })
+  describe('grouped by day', () => {
+    function inboxOfTwoDays() {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-10-23T12:00:00Z'))
+      followZone('UTC')
+      return anInbox(
+        {
+          id: 'n1',
+          reason: 'mentioned',
+          createdAt: '2026-10-23T08:00:00Z',
+          readAt: '2026-10-23T09:00:00Z'
+        },
+        { id: 'n2', reason: 'assigned', createdAt: '2026-10-22T23:00:00Z' }
+      )
+    }
 
-    const fresh = await screen.findByRole('region', { name: 'New' })
-    expect(within(fresh).getByRole('listitem')).toHaveTextContent(
-      'You were mentioned'
-    )
-    const seen = screen.getByRole('region', { name: 'Earlier' })
-    expect(within(seen).getByRole('listitem')).toHaveTextContent(
-      'You were assigned'
-    )
+    afterEach(() => {
+      vi.useRealTimers()
+      followZone(null)
+    })
+
+    it('puts the ones of today apart from the earlier ones, read or not', async () => {
+      const { boardsApi } = inboxOfTwoDays()
+      renderRoute('/notifications', { boardsApi })
+
+      const today = await screen.findByRole('list', { name: 'Today' })
+      expect(within(today).getByRole('listitem')).toHaveTextContent(
+        'You were mentioned'
+      )
+      expect(within(today).queryByRole('img', { name: 'Unread' })).toBeNull()
+      const earlier = screen.getByRole('list', { name: 'Earlier' })
+      expect(within(earlier).getByRole('listitem')).toHaveTextContent(
+        'You were assigned'
+      )
+      expect(
+        within(earlier).getByRole('img', { name: 'Unread' })
+      ).toBeInTheDocument()
+    })
+
+    it('folds a group and unfolds it', async () => {
+      const { boardsApi } = inboxOfTwoDays()
+      renderRoute('/notifications', { boardsApi })
+
+      await screen.findByRole('list', { name: 'Today' })
+      const toggle = screen.getByRole('button', { name: /^Today/ })
+      expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(toggle)
+
+      expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByRole('list', { name: 'Today' })).toBeNull()
+      expect(screen.getByRole('list', { name: 'Earlier' })).toBeInTheDocument()
+      fireEvent.click(toggle)
+      expect(screen.getByRole('list', { name: 'Today' })).toBeInTheDocument()
+    })
   })
 
   it('says when there are none', async () => {
