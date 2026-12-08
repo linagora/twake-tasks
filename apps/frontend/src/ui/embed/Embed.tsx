@@ -30,6 +30,8 @@ import { EMBED_PREFIX, getTwakeSpace } from '@/ui/embed/twakeSpace'
 function SpaceReporter({ space }: { space: TwakeSpaceConnection }): null {
   useReportBadges(space)
   useReportMetadata(space)
+  // The embedded view grows the frame's page, which scrolls the window
+  useEffect(() => space.watchScroll(window), [space])
   return null
 }
 
