@@ -704,9 +704,7 @@ export function FilterForm({
           onKeep={() => {
             setAsking(false)
           }}
-          onDiscard={() => {
-            onClose()
-          }}
+          onDiscard={onClose}
         />
       )}
     </Dialog>

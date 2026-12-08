@@ -44,7 +44,6 @@ async function closePicker(name: string) {
   })
 }
 
-/** The chips of a saved filter's card, as they read on screen. */
 async function chipsOf(name: string) {
   const card = within(await screen.findByRole('listitem', { name }))
   return [
