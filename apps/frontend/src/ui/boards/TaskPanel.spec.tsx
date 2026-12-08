@@ -13,7 +13,10 @@ import { typeRichText } from '@/testing/richText'
 
 function logoBoard() {
   const board = aBoard({ name: 'Design', keyPrefix: 'DES' })
-  const logo = aTask(board.sections[0] ?? null, { key: 'DES-1', title: 'Logo' })
+  const logo = aTask(board.sections[0] ?? null, {
+    key: 'DES-1',
+    title: 'Logo'
+  })
   board.tasks = [logo]
   const boardsApi = fakeBoardsApi([board])
   boardsApi.descriptions.set(logo.id, {
@@ -334,6 +337,83 @@ describe('TaskPanel', () => {
     expect(boardsApi.getBoard).toHaveBeenCalledTimes(reads)
   })
 
+  it('opens a task, and then its history, with one read', async () => {
+    const { board, logo, boardsApi } = logoBoard()
+    const entry = {
+      actor: { userId: 'alice', email: 'alice@example.com', name: 'Alice' },
+      name: null,
+      at: '2026-10-05T09:00:00Z'
+    }
+    boardsApi.history.set(logo.id, [
+      { ...entry, field: 'title', from: 'Draft', to: 'Logo' }
+    ])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+    const parts = [
+      boardsApi.getDescription,
+      boardsApi.listComments,
+      boardsApi.listLinks,
+      boardsApi.listReminders,
+      boardsApi.following,
+      boardsApi.listHistory
+    ]
+
+    const panel = await openLogo()
+    expect(await panel.findByText('new', { selector: 'strong' })).toBeVisible()
+    fireEvent.click(panel.getByRole('tab', { name: 'History' }))
+
+    expect(await panel.findByText(/renamed/i)).toBeVisible()
+    expect(boardsApi.getTaskDetails).toHaveBeenCalledTimes(1)
+    for (const part of parts) expect(part).not.toHaveBeenCalled()
+  })
+
+  it('reads the task again in one read when it opens again', async () => {
+    const { board, logo, boardsApi } = logoBoard()
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    let panel = await openLogo()
+    expect(await panel.findByText('new', { selector: 'strong' })).toBeVisible()
+    fireEvent.click(panel.getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    boardsApi.descriptions.set(logo.id, { markdown: 'Use *red*.', version: 4 })
+    panel = await openLogo()
+
+    expect(await panel.findByText('red', { selector: 'em' })).toBeVisible()
+    expect(boardsApi.getTaskDetails).toHaveBeenCalledTimes(2)
+    expect(boardsApi.getDescription).not.toHaveBeenCalled()
+  })
+
+  it('reads the history again when the task changed while it opened', async () => {
+    const { board, boardsApi } = logoBoard()
+    const { promise: opened, resolve: open } = Promise.withResolvers<null>()
+    const read = boardsApi.getTaskDetails.getMockImplementation()
+    boardsApi.getTaskDetails.mockImplementationOnce(async (...at) => {
+      await opened
+      if (!read) throw new Error('no details')
+      return read(...at)
+    })
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const panel = await openLogo()
+    fireEvent.mouseDown(panel.getByRole('combobox', { name: 'Priority' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Priority 2' }))
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveResolved()
+    })
+    act(() => {
+      open(null)
+    })
+    await waitFor(() => {
+      expect(boardsApi.getTaskDetails).toHaveResolved()
+    })
+    fireEvent.click(panel.getByRole('tab', { name: 'History' }))
+
+    await waitFor(() => {
+      expect(boardsApi.listHistory).toHaveBeenCalled()
+    })
+  })
+
   it('reads again only the history of a task given a new priority', async () => {
     const { board, boardsApi } = logoBoard()
     renderRoute(`/boards/${board.id}`, { boardsApi })
@@ -341,11 +421,12 @@ describe('TaskPanel', () => {
     const panel = await openLogo()
     fireEvent.click(panel.getByRole('tab', { name: 'History' }))
     await waitFor(() => {
-      expect(boardsApi.listHistory).toHaveResolved()
+      expect(boardsApi.getTaskDetails).toHaveResolved()
     })
     await act(() => Promise.resolve())
     const history = boardsApi.listHistory.mock.calls.length
     const reads = [
+      boardsApi.getTaskDetails,
       boardsApi.getDescription,
       boardsApi.listComments,
       boardsApi.listLinks,

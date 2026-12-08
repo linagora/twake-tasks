@@ -28,6 +28,10 @@ export const keys = {
   // the board must not fetch it again.
   backgroundImage: (boardId: string, imageId: string | null) =>
     ['backgroundImage', boardId, imageId] as const,
+  // Outside `boards()`: after a change each part of the task reads again on
+  // its own route.
+  taskDetails: (boardId: string, taskId: string) =>
+    ['taskDetails', boardId, taskId] as const,
   description: (boardId: string, taskId: string) =>
     [...task(boardId, taskId), 'description'] as const,
   history: (boardId: string, taskId: string) =>
