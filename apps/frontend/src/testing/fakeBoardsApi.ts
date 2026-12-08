@@ -251,6 +251,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
   }
 
   const watchers = new Map<string, Set<(version: number) => void>>()
+  const binned = new Map<string, { board: Board; deletedAt: string }>()
   const favorites = new Set<string>()
   const shares = new Map<string, Pick<BoardSummary, 'sharedBy' | 'joinedAt'>>()
   const descriptions = new Map<string, Description>()
@@ -625,6 +626,46 @@ export function fakeBoardsApi(boards: Board[] = []) {
         Promise.resolve().then(() => {
           find(boardId).archived = archived
         })
+    ),
+    deleteBoard: vi.fn<BoardsApi['deleteBoard']>(boardId =>
+      Promise.resolve().then(() => {
+        const board = find(boardId)
+        if (board.role !== 'admin' || board.inbox) {
+          throw new ApiError(403, 'forbidden')
+        }
+        store.delete(boardId)
+        binned.set(boardId, { board, deletedAt: new Date().toISOString() })
+      })
+    ),
+    binnedBoards: vi.fn<BoardsApi['binnedBoards']>(() =>
+      Promise.resolve(
+        [...binned.values()]
+          .filter(({ board }) => board.role === 'admin')
+          .toReversed()
+          .map(({ board, deletedAt }) => ({
+            id: board.id,
+            name: board.name,
+            project: board.project,
+            deletedAt,
+            icon: board.icon,
+            background: board.background,
+            backgroundImage: board.backgroundImage,
+            backgroundColor: board.backgroundColor
+          }))
+      )
+    ),
+    restoreBoard: vi.fn<BoardsApi['restoreBoard']>(boardId =>
+      Promise.resolve().then(() => {
+        const entry = binned.get(boardId)
+        if (!entry) throw new ApiError(404, 'not_found')
+        binned.delete(boardId)
+        store.set(boardId, entry.board)
+      })
+    ),
+    deleteBoardForGood: vi.fn<BoardsApi['deleteBoardForGood']>(boardId =>
+      Promise.resolve().then(() => {
+        if (!binned.delete(boardId)) throw new ApiError(404, 'not_found')
+      })
     ),
     listProjects: vi.fn<BoardsApi['listProjects']>(() =>
       Promise.resolve(structuredClone(projects))

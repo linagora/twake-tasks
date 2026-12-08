@@ -501,6 +501,20 @@ export function httpBoardsApi(
         route`/boards/${boardId}/${archived ? 'archive' : 'unarchive'}`,
         {}
       ),
+    deleteBoard: boardId => call('DELETE', route`/boards/${boardId}`),
+    binnedBoards: async () =>
+      (
+        await parsed(
+          'binned boards',
+          wire.binnedBoardsResponse,
+          'GET',
+          '/bin/boards'
+        )
+      ).boards,
+    restoreBoard: boardId =>
+      call('POST', route`/bin/boards/${boardId}/restore`, {}),
+    deleteBoardForGood: boardId =>
+      call('DELETE', route`/bin/boards/${boardId}`),
     listProjects: async () =>
       (await parsed('projects', wire.projectsResponse, 'GET', '/projects'))
         .projects,

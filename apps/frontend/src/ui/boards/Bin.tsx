@@ -12,11 +12,17 @@ import { Toast } from '@/ds/Toast'
 import { isEditable, type BoardSummary } from '@/domain/board'
 import { listBoards } from '@/domain/boardList'
 import { ago, daysLeft } from '@/ui/boards/Archive'
+import { BinnedBoards } from '@/ui/boards/BinnedBoards'
 import { useBoardName } from '@/ui/boards/BoardsScreen'
 import { PageCrumbs, type Origin } from '@/ui/boards/Crumbs'
 import { momentFormat } from '@/ui/boards/dueLabel'
 import { Assignees, PriorityChip } from '@/ui/boards/TaskFacts'
-import { useBoardChange, useBoards, useTrashes } from '@/ui/queries/boards'
+import {
+  useBinnedBoards,
+  useBoardChange,
+  useBoards,
+  useTrashes
+} from '@/ui/queries/boards'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
@@ -41,8 +47,14 @@ export function BinScreen(): ReactElement {
     const tasks = trashes[index]?.data ?? []
     return tasks.length > 0 ? [{ board, tasks }] : []
   })
-  const pending = boards.isPending || trashes.some(trash => trash.isPending)
-  const failed = boards.isError || trashes.some(trash => trash.isError)
+  const binned = useBinnedBoards()
+  const binnedBoards = binned.data ?? []
+  const pending =
+    boards.isPending ||
+    binned.isPending ||
+    trashes.some(trash => trash.isPending)
+  const failed =
+    boards.isError || binned.isError || trashes.some(trash => trash.isError)
 
   return (
     <main className="u-ph-2 u-pt-half u-pb-2">
@@ -56,14 +68,18 @@ export function BinScreen(): ReactElement {
         </Alert>
       )}
       {pending && <ListSkeleton label={t('app.loading')} />}
-      {!pending && !failed && filled.length === 0 && (
-        <EmptyState
-          icon={Trash}
-          illustrated
-          title={t('bin.empty')}
-          text={t('bin.emptyHint')}
-        />
-      )}
+      {!pending &&
+        !failed &&
+        filled.length === 0 &&
+        binnedBoards.length === 0 && (
+          <EmptyState
+            icon={Trash}
+            illustrated
+            title={t('bin.empty')}
+            text={t('bin.emptyHint')}
+          />
+        )}
+      <BinnedBoards boards={binnedBoards} />
       {filled.map(({ board, tasks }) => (
         <BoardTrash
           key={board.id}

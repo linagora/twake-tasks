@@ -191,7 +191,14 @@
   "bin": {
     "title": "Bin",
     "empty": "The bin is empty",
-    "emptyHint": "Deleted tasks from every board you edit show here."
+    "emptyHint": "Deleted tasks from every board you edit, and the deleted boards you administer, show here.",
+    "deletedBoards": "Deleted boards",
+    "deletedAgo": "Deleted %{ago}",
+    "restoreBoard": "Restore %{name}",
+    "deleteBoardForGood": "Delete %{name} for good",
+    "deleteBoardForGoodTitle": "Delete “%{name}” for good?",
+    "deleteBoardForGoodText": "The board and all its tasks are deleted for everyone. It can't be restored.",
+    "boardRestored": "“%{name}” is restored"
   },
   "boards": {
     "title": "Boards",
@@ -713,7 +720,6 @@
     "emptyTrash": "The trash is empty",
     "failed": "The change could not be saved.",
     "archiveBoard": "Archive board",
-    "unarchiveBoard": "Unarchive board",
     "boardArchived": "This board is archived and read only.",
     "archived": "%{key} archived",
     "trashed": "%{key} moved to the trash",
@@ -745,7 +751,15 @@
     "cancel": "Cancel",
     "boardArchivedToast": "“%{name}” archived",
     "unarchive": "Unarchive",
-    "boardUnarchivedToast": "“%{name}” is back in Boards"
+    "boardUnarchivedToast": "“%{name}” is back in Boards",
+    "restoreAll": "Restore all",
+    "deleteAll": "Delete all",
+    "restoreAllTitle": "Restore all boards?",
+    "restoreAllText": "The archived board goes back to Boards. |||| The %{smart_count} archived boards go back to Boards.",
+    "deleteAllTitle": "Delete all archived boards?",
+    "deleteAllText": "The archived board moves to the Bin with its tasks. Its admins can restore it from there. |||| The %{smart_count} archived boards move to the Bin with their tasks. Their admins can restore them from there.",
+    "deleteBoardTitle": "Delete “%{name}”?",
+    "deleteBoardText": "It moves to the Bin with its tasks, for everyone on it. Its admins can restore it from there."
   },
   "sharing": {
     "share": "Share",

@@ -15,6 +15,7 @@ import {
 } from '@/domain/board'
 import { listBoards } from '@/domain/boardList'
 import { LeftNotice } from '@/ui/boards/LeaveBoardDialog'
+import { ArchivesActions } from '@/ui/boards/ArchivesActions'
 import { useBoardBackground } from '@/ui/boards/Backgrounds'
 import { BoardCardMenu } from '@/ui/boards/BoardCardMenu'
 import {
@@ -239,10 +240,13 @@ export function BoardsScreen({
   return (
     <main className="u-ph-2 u-pt-half u-pb-2">
       <PageCrumbs
-        origin={origin}
+        origin={boardsOrigin}
+        current={archives ? origin.label : undefined}
         heading
         actions={
-          !archives && (
+          archives ? (
+            <ArchivesActions archived={shown} />
+          ) : (
             <Button
               variant="secondary"
               startIcon={<Icon icon={Plus} />}

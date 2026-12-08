@@ -1,4 +1,11 @@
-import { Archive, Dots, Palette, Pen, Restore } from '@linagora/twake-icons'
+import {
+  Archive,
+  Dots,
+  Palette,
+  Pen,
+  Restore,
+  Trash
+} from '@linagora/twake-icons'
 import {
   Button,
   Dialog,
@@ -10,6 +17,7 @@ import {
 } from '@linagora/twake-mui'
 import { useId, useState, type ElementType, type ReactElement } from 'react'
 
+import { ConfirmDialog } from '@/ds/ConfirmDialog'
 import { Icon } from '@/ds/Icon'
 import { IconMenuItem } from '@/ds/IconMenuItem'
 import { Menu } from '@/ds/Menu'
@@ -23,11 +31,15 @@ import {
 } from '@/domain/board'
 import { BackgroundDialog } from '@/ui/boards/Backgrounds'
 import { ArchiveBoardDialog } from '@/ui/boards/ArchiveBoardDialog'
-import { useRenameBoard, useSetBoardArchived } from '@/ui/queries/boards'
+import {
+  useDeleteBoards,
+  useRenameBoard,
+  useSetBoardArchived
+} from '@/ui/queries/boards'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useI18n } from '@/ui/i18n/useI18n'
 
-type Next = 'rename' | 'archive' | 'background'
+type Next = 'rename' | 'archive' | 'background' | 'delete'
 
 /** The actions on a board, from its card in the list of boards. */
 export function BoardCardMenu({
@@ -42,6 +54,7 @@ export function BoardCardMenu({
   const [next, setNext] = useState<Next | null>(null)
   const [dialog, setDialog] = useState<Next | null>(null)
   const archive = useSetBoardArchived()
+  const remove = useDeleteBoards()
   const admin = isAdmin(board.role)
   const item = (icon: ElementType, label: string, action: () => void) => (
     <IconMenuItem
@@ -102,15 +115,18 @@ export function BoardCardMenu({
         {isArchivable(board) &&
           item(
             board.archived ? Restore : Archive,
-            t(
-              board.archived ? 'archive.unarchiveBoard' : 'archive.archiveBoard'
-            ),
+            t(board.archived ? 'archive.restore' : 'archive.archiveBoard'),
             () => {
               if (board.archived) {
                 archive.mutate({ boardId: board.id, archived: false })
               } else setNext('archive')
             }
           )}
+        {isArchivable(board) &&
+          board.archived &&
+          item(Trash, t('archive.delete'), () => {
+            setNext('delete')
+          })}
       </Menu>
       {dialog === 'background' && (
         <BackgroundDialog
@@ -137,6 +153,25 @@ export function BoardCardMenu({
           onArchive={() => {
             setDialog(null)
             archive.mutate({ boardId: board.id, archived: true })
+          }}
+        />
+      )}
+      {dialog === 'delete' && (
+        <ConfirmDialog
+          icon={Trash}
+          labels={{
+            title: t('archive.deleteBoardTitle', { name: board.name }),
+            text: t('archive.deleteBoardText'),
+            cancel: t('archive.cancel'),
+            confirm: t('archive.delete')
+          }}
+          pending={remove.isPending || remove.isSuccess}
+          error={remove.isError && t('archive.failed')}
+          onCancel={() => {
+            setDialog(null)
+          }}
+          onConfirm={() => {
+            remove.mutate([board.id])
           }}
         />
       )}

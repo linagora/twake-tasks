@@ -1,5 +1,6 @@
 import type {
   Background,
+  BinnedBoard,
   Board,
   BoardChanges,
   BoardSummary,
@@ -486,6 +487,12 @@ export interface BoardsApi {
   importTasks: (boardId: string, rows: ImportRow[]) => Promise<ImportResult>
   /** An archived board is read only. Admins only. */
   setBoardArchived: (boardId: string, archived: boolean) => Promise<void>
+  /** Moves the board, with its tasks, to the Bin. Admins only. */
+  deleteBoard: (boardId: string) => Promise<void>
+  /** The boards in the Bin the person administers, last deleted first. */
+  binnedBoards: () => Promise<BinnedBoard[]>
+  restoreBoard: (boardId: string) => Promise<void>
+  deleteBoardForGood: (boardId: string) => Promise<void>
   renameBoard: (boardId: string, name: string) => Promise<void>
   /** The projects the signed-in person belongs to, with their role. */
   listProjects: () => Promise<Project[]>

@@ -191,7 +191,14 @@
   "bin": {
     "title": "Papierkorb",
     "empty": "Der Papierkorb ist leer",
-    "emptyHint": "Gelöschte Aufgaben aus allen Boards, die Sie bearbeiten, erscheinen hier."
+    "emptyHint": "Gelöschte Aufgaben aus allen Boards, die Sie bearbeiten, und gelöschte Boards, die Sie verwalten, erscheinen hier.",
+    "deletedBoards": "Gelöschte Boards",
+    "deletedAgo": "Gelöscht %{ago}",
+    "restoreBoard": "%{name} wiederherstellen",
+    "deleteBoardForGood": "%{name} endgültig löschen",
+    "deleteBoardForGoodTitle": "„%{name}“ endgültig löschen?",
+    "deleteBoardForGoodText": "Das Board und alle seine Aufgaben werden für alle gelöscht. Es kann nicht wiederhergestellt werden.",
+    "boardRestored": "„%{name}“ wiederhergestellt"
   },
   "boards": {
     "title": "Boards",
@@ -713,7 +720,6 @@
     "emptyTrash": "Der Papierkorb ist leer",
     "failed": "Die Änderung konnte nicht gespeichert werden.",
     "archiveBoard": "Board archivieren",
-    "unarchiveBoard": "Board aus dem Archiv holen",
     "boardArchived": "Dieses Board ist archiviert und schreibgeschützt.",
     "archived": "%{key} archiviert",
     "trashed": "%{key} in den Papierkorb verschoben",
@@ -745,7 +751,15 @@
     "cancel": "Abbrechen",
     "boardArchivedToast": "„%{name}“ archiviert",
     "unarchive": "Archivierung aufheben",
-    "boardUnarchivedToast": "„%{name}“ ist wieder unter Boards"
+    "boardUnarchivedToast": "„%{name}“ ist wieder unter Boards",
+    "restoreAll": "Alle wiederherstellen",
+    "deleteAll": "Alle löschen",
+    "restoreAllTitle": "Alle Boards wiederherstellen?",
+    "restoreAllText": "Das archivierte Board kehrt zu den Boards zurück. |||| Die %{smart_count} archivierten Boards kehren zu den Boards zurück.",
+    "deleteAllTitle": "Alle archivierten Boards löschen?",
+    "deleteAllText": "Das archivierte Board kommt mit seinen Aufgaben in den Papierkorb. Seine Admins können es dort wiederherstellen. |||| Die %{smart_count} archivierten Boards kommen mit ihren Aufgaben in den Papierkorb. Ihre Admins können sie dort wiederherstellen.",
+    "deleteBoardTitle": "„%{name}“ löschen?",
+    "deleteBoardText": "Es kommt mit seinen Aufgaben für alle Mitglieder in den Papierkorb. Seine Admins können es dort wiederherstellen."
   },
   "sharing": {
     "share": "Teilen",

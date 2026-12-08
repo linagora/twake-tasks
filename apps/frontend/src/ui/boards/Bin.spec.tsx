@@ -78,4 +78,55 @@ describe('BinScreen', () => {
     })
     expect(router.state.location.search).toBe('?task=DES-1')
   })
+
+  it('lists the deleted boards the person administers, and restores one', async () => {
+    const old = aBoard({ name: 'Old plans', keyPrefix: 'OLD', archived: true })
+    const shared = aBoard({ name: 'Shared', keyPrefix: 'SHA', role: 'editor' })
+    const boardsApi = fakeBoardsApi([old, shared])
+    await boardsApi.deleteBoard(old.id)
+    shared.role = 'admin'
+    await boardsApi.deleteBoard(shared.id)
+    shared.role = 'editor'
+    const { router } = renderRoute('/bin', { boardsApi })
+
+    const deleted = within(
+      await screen.findByRole('region', { name: 'Deleted boards' })
+    )
+    expect(deleted.getByRole('listitem', { name: 'Old plans' })).toBeVisible()
+    expect(deleted.queryByRole('listitem', { name: 'Shared' })).toBeNull()
+
+    fireEvent.click(deleted.getByRole('button', { name: 'Restore Old plans' }))
+
+    await findEmptyState('The bin is empty')
+    expect(boardsApi.restoreBoard).toHaveBeenCalledWith(old.id)
+    fireEvent.click(
+      within(
+        await screen.findByRole('status', { name: '“Old plans” is restored' })
+      ).getByRole('button', { name: 'Open' })
+    )
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/boards/${old.id}`)
+    })
+  })
+
+  it('deletes a board for good, once confirmed', async () => {
+    const old = aBoard({ name: 'Old plans', keyPrefix: 'OLD' })
+    const boardsApi = fakeBoardsApi([old])
+    await boardsApi.deleteBoard(old.id)
+    renderRoute('/bin', { boardsApi })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete Old plans for good' })
+    )
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', {
+          name: 'Delete “Old plans” for good?'
+        })
+      ).getByRole('button', { name: 'Delete for good' })
+    )
+
+    await findEmptyState('The bin is empty')
+    expect(boardsApi.deleteBoardForGood).toHaveBeenCalledWith(old.id)
+  })
 })

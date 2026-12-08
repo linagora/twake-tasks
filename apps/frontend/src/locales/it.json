@@ -191,7 +191,14 @@
   "bin": {
     "title": "Cestino",
     "empty": "Il cestino è vuoto",
-    "emptyHint": "Le attività eliminate da tutte le bacheche che modifichi compaiono qui."
+    "emptyHint": "Le attività eliminate da tutte le bacheche che modifichi, e le bacheche eliminate che amministri, compaiono qui.",
+    "deletedBoards": "Bacheche eliminate",
+    "deletedAgo": "Eliminata %{ago}",
+    "restoreBoard": "Ripristina %{name}",
+    "deleteBoardForGood": "Elimina definitivamente %{name}",
+    "deleteBoardForGoodTitle": "Eliminare definitivamente “%{name}”?",
+    "deleteBoardForGoodText": "La bacheca e tutte le sue attività vengono eliminate per tutti. Non potrà essere ripristinata.",
+    "boardRestored": "“%{name}” ripristinata"
   },
   "boards": {
     "title": "Bacheche",
@@ -713,7 +720,6 @@
     "emptyTrash": "Il cestino è vuoto",
     "failed": "Impossibile salvare la modifica.",
     "archiveBoard": "Archivia bacheca",
-    "unarchiveBoard": "Ripristina bacheca dall’archivio",
     "boardArchived": "Questa bacheca è archiviata e in sola lettura.",
     "archived": "%{key} archiviata",
     "trashed": "%{key} spostata nel cestino",
@@ -745,7 +751,15 @@
     "cancel": "Annulla",
     "boardArchivedToast": "“%{name}” archiviata",
     "unarchive": "Ripristina",
-    "boardUnarchivedToast": "“%{name}” è di nuovo tra le Bacheche"
+    "boardUnarchivedToast": "“%{name}” è di nuovo tra le Bacheche",
+    "restoreAll": "Ripristina tutto",
+    "deleteAll": "Elimina tutto",
+    "restoreAllTitle": "Ripristinare tutte le bacheche?",
+    "restoreAllText": "La bacheca archiviata torna tra le Bacheche. |||| Le %{smart_count} bacheche archiviate tornano tra le Bacheche.",
+    "deleteAllTitle": "Eliminare tutte le bacheche archiviate?",
+    "deleteAllText": "La bacheca archiviata va nel cestino con le sue attività. I suoi amministratori possono ripristinarla da lì. |||| Le %{smart_count} bacheche archiviate vanno nel cestino con le loro attività. I loro amministratori possono ripristinarle da lì.",
+    "deleteBoardTitle": "Eliminare “%{name}”?",
+    "deleteBoardText": "Va nel cestino con le sue attività, per tutti i membri. I suoi amministratori possono ripristinarla da lì."
   },
   "sharing": {
     "share": "Condividi",

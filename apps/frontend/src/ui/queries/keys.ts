@@ -53,6 +53,7 @@ export const keys = {
     [...searches(), text, scope] as const,
   keyPrefixes,
   keyPrefix: (keyPrefix: string) => [...keyPrefixes(), keyPrefix] as const,
+  binnedBoards: () => ['binnedBoards'] as const,
   filters: () => ['filters'] as const,
   templates: () => ['templates'] as const,
   labels: () => ['labels'] as const,

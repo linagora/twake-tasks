@@ -25,6 +25,7 @@ import {
   type TaskChanges
 } from '@/application/boards'
 import {
+  type BinnedBoard,
   type Board,
   type BoardSummary,
   type Layout,
@@ -495,6 +496,71 @@ export function useSetBoardArchived(): UseMutationResult<
     mutationFn: ({ boardId, archived }) =>
       api.setBoardArchived(boardId, archived),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.boards() })
+  })
+}
+
+/** Unarchives the boards, each on its own: one failing leaves the others done. */
+export function useUnarchiveBoards(): UseMutationResult<void, Error, string[]> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async boardIds => {
+      await Promise.all(
+        boardIds.map(boardId => api.setBoardArchived(boardId, false))
+      )
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.boards() })
+  })
+}
+
+/** Moves the boards to the Bin, each on its own. */
+export function useDeleteBoards(): UseMutationResult<void, Error, string[]> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async boardIds => {
+      await Promise.all(boardIds.map(boardId => api.deleteBoard(boardId)))
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.boards() }),
+        queryClient.invalidateQueries({ queryKey: keys.binnedBoards() })
+      ])
+  })
+}
+
+export function useBinnedBoards(): UseQueryResult<BinnedBoard[]> {
+  const api = useBoardsApi()
+  return useQuery({
+    queryKey: keys.binnedBoards(),
+    queryFn: () => api.binnedBoards()
+  })
+}
+
+export function useRestoreBoard(): UseMutationResult<void, Error, string> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: boardId => api.restoreBoard(boardId),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.boards() }),
+        queryClient.invalidateQueries({ queryKey: keys.binnedBoards() })
+      ])
+  })
+}
+
+export function useDeleteBoardForGood(): UseMutationResult<
+  void,
+  Error,
+  string
+> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: boardId => api.deleteBoardForGood(boardId),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: keys.binnedBoards() })
   })
 }
 
