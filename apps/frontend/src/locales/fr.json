@@ -848,7 +848,11 @@
     "later": "Plus tard",
     "drawHint": "Glissez le long de la ligne pour planifier cette tâche",
     "bar": "%{task}, %{span}",
-    "instructions": "Les flèches gauche et droite la déplacent d'un jour, avec Maj sa date limite, avec Alt son échéance. Entrée l'ouvre."
+    "instructions": "Les flèches gauche et droite la déplacent d'un jour, avec Maj sa date limite, avec Alt son échéance. Entrée l'ouvre.",
+    "add": "Ajouter une tâche à %{section}",
+    "draftTitle": "Nouvelle tâche",
+    "draftHint": "Tracez ses dates le long de cette ligne, puis appuyez sur Entrée",
+    "draftSpan": "Planifiée %{span}. Entrée l'ajoute, Échap ferme."
   },
   "progress": {
     "open": "Ouvertes",

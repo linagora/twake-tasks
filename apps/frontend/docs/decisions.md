@@ -256,3 +256,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier
 - Why: to plan a roadmap directly in Twake Tasks rather than in another tool.
 - Scope: board layouts only, not saved filters or My tasks. Dependencies drawn as arrows, working days and moving the tasks that depend on a moved one are left for later. On the backend, `board_layout` gains `gantt`, before `calendar`.
+
+## 2026-12-08, [UX] A task is added to a column from the Gantt, with its dates drawn
+
+- Decision: on a board the person can edit, the title row of each column of the Gantt layout ends with a + that opens a row at the end of the column: its title is typed on the start side, and its dates drawn along the row, before or after. Enter creates the task in that column, with the drawn range as its due date and deadline, then empties the row and keeps it open for the next task; Escape closes it. A folded column unfolds. Without a range, the task is created without dates and its row can be drawn on later.
+- Decided by: Benoit Tellier
+- Why: to fill a roadmap without leaving the Gantt layout.
+- Scope: the Gantt layout only; the other details of the task (assignees, labels, priority) are set from its panel, as for a task added from a Kanban column.

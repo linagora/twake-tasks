@@ -13,15 +13,25 @@ export type GanttTone = 'neutral' | 'error' | 'done'
 /** The range being drawn on a task's row. */
 export function GanttGhost({
   left,
-  width
+  width,
+  children
 }: {
   left: number
   width: number
+  /** What the range covers, said inside it. */
+  children?: ReactNode
 }): ReactElement {
   return (
     <Box
       aria-hidden
       sx={{
+        display: 'flex',
+        alignItems: 'center',
+        px: 1,
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        typography: 'caption',
+        color: 'primary.main',
         position: 'absolute',
         top: 6,
         bottom: 6,
@@ -33,7 +43,9 @@ export function GanttGhost({
         borderRadius: 1.5,
         pointerEvents: 'none'
       }}
-    />
+    >
+      {children}
+    </Box>
   )
 }
 

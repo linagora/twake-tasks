@@ -1,5 +1,11 @@
-import { Bottom, Right } from '@linagora/twake-icons'
-import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
+import { Bottom, Plus, Right } from '@linagora/twake-icons'
+import {
+  Box,
+  ButtonBase,
+  IconButton,
+  Tooltip,
+  Typography
+} from '@linagora/twake-mui'
 import type { PointerEvent, ReactElement, ReactNode, Ref, UIEvent } from 'react'
 
 import { Icon } from '@/ds/Icon'
@@ -232,6 +238,7 @@ export function GanttSection({
   count,
   expanded,
   onToggle,
+  add,
   children
 }: {
   labelWidth: number
@@ -239,6 +246,8 @@ export function GanttSection({
   count: number | string
   expanded: boolean
   onToggle: () => void
+  /** Adds a task to the column, from a button at the end of its title. */
+  add?: { label: string; onAdd: () => void } | undefined
   children: ReactNode
 }): ReactElement {
   return (
@@ -256,27 +265,49 @@ export function GanttSection({
           backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`
         })}
       >
-        <ButtonBase
-          aria-expanded={expanded}
-          onClick={onToggle}
+        <Box
           sx={{
             ...sticky(labelWidth),
             bgcolor: 'transparent',
             borderRight: 0,
-            justifyContent: 'flex-start',
-            gap: 1,
-            px: 1.5,
-            '&:focus-visible': { outline: 2, outlineColor: 'primary.main' }
+            display: 'flex',
+            alignItems: 'center',
+            pr: 0.5
           }}
         >
-          <Icon icon={expanded ? Bottom : Right} size={12} />
-          <Typography variant="subtitle2" component="h3" noWrap>
-            {label}
-          </Typography>
-          <Typography variant="caption" color="textSecondary">
-            {count}
-          </Typography>
-        </ButtonBase>
+          <ButtonBase
+            aria-expanded={expanded}
+            onClick={onToggle}
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              alignSelf: 'stretch',
+              justifyContent: 'flex-start',
+              gap: 1,
+              px: 1.5,
+              '&:focus-visible': { outline: 2, outlineColor: 'primary.main' }
+            }}
+          >
+            <Icon icon={expanded ? Bottom : Right} size={12} />
+            <Typography variant="subtitle2" component="h3" noWrap>
+              {label}
+            </Typography>
+            <Typography variant="caption" color="textSecondary">
+              {count}
+            </Typography>
+          </ButtonBase>
+          {add && (
+            <Tooltip disableInteractive title={add.label}>
+              <IconButton
+                size="small"
+                aria-label={add.label}
+                onClick={add.onAdd}
+              >
+                <Icon icon={Plus} size={14} />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
       </Box>
       {expanded && (
         <Box component="ul" aria-label={label} sx={{ m: 0, p: 0 }}>
@@ -297,7 +328,7 @@ export function GanttRow({
   labelWidth: number
   label: ReactNode
   /** What a pointer on the empty row can do, shown on hover. */
-  hint?: { left: number; text: string } | undefined
+  hint?: { left: number; text: string; always?: boolean } | undefined
   onTrackPointerDown?:
     ((event: PointerEvent<HTMLDivElement>) => void) | undefined
   children?: ReactNode
@@ -347,7 +378,7 @@ export function GanttRow({
               top: '50%',
               left: hint.left + 8,
               transform: 'translateY(-50%)',
-              opacity: 0,
+              opacity: hint.always ? 1 : 0,
               pointerEvents: 'none',
               whiteSpace: 'nowrap',
               transition: 'opacity 120ms'

@@ -171,4 +171,81 @@ describe('the Gantt layout', () => {
 
     expect(boardsApi.editTask).not.toHaveBeenCalled()
   })
+
+  describe('adding a task from a column', () => {
+    const open = async () => {
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Add a task to To do' })
+      )
+      return screen.getByRole('textbox', { name: 'Add a task to To do' })
+    }
+
+    it('adds it to the column on Enter, and stays open for the next', async () => {
+      const board = roadmap()
+      const boardsApi = fakeBoardsApi([board])
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const title = await open()
+      fireEvent.change(title, { target: { value: 'Pilot' } })
+      fireEvent.keyDown(title, { key: 'Enter' })
+
+      await waitFor(() => {
+        expect(boardsApi.createTask).toHaveBeenCalledWith(board.id, {
+          sectionId: board.sections[0]?.id,
+          title: 'Pilot'
+        })
+      })
+      await waitFor(() => {
+        expect(title).toHaveValue('')
+      })
+      expect(title).toHaveFocus()
+      expect(boardsApi.editTask).not.toHaveBeenCalled()
+    })
+
+    it('gives it the dates drawn along its row', async () => {
+      const board = roadmap()
+      const boardsApi = fakeBoardsApi([board])
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const title = await open()
+      const track = title.closest('li')?.querySelector('[data-gantt-track]')
+      if (!track) throw new Error('no track')
+      fireEvent.pointerDown(track, { button: 0, clientX: 36 * 10 })
+      fireEvent.pointerMove(window, { clientX: 36 * 13 })
+      fireEvent.pointerUp(window, { clientX: 36 * 13 })
+      fireEvent.change(title, { target: { value: 'Pilot' } })
+      fireEvent.keyDown(title, { key: 'Enter' })
+
+      await waitFor(() => {
+        expect(boardsApi.editTask).toHaveBeenCalledTimes(1)
+      })
+      const changes = boardsApi.editTask.mock.calls[0]?.[2]
+      expect(
+        (Date.parse(changes?.deadline ?? '') -
+          Date.parse(changes?.dueDate ?? '')) /
+          86_400_000
+      ).toBe(3)
+    })
+
+    it('closes on Escape', async () => {
+      const board = roadmap()
+      renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+      fireEvent.keyDown(await open(), { key: 'Escape' })
+
+      expect(
+        screen.queryByRole('textbox', { name: 'Add a task to To do' })
+      ).toBeNull()
+    })
+
+    it('is not offered to a viewer', async () => {
+      const board = roadmap('viewer')
+      renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+      await bar(/^RM-1 Discovery/)
+      expect(
+        screen.queryByRole('button', { name: 'Add a task to To do' })
+      ).toBeNull()
+    })
+  })
 })

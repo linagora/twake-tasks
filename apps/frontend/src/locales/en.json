@@ -848,7 +848,11 @@
     "later": "Later",
     "drawHint": "Drag along the row to schedule this task",
     "bar": "%{task}, %{span}",
-    "instructions": "Left and right arrows move it by a day, with Shift its deadline, with Alt its due date. Enter opens it."
+    "instructions": "Left and right arrows move it by a day, with Shift its deadline, with Alt its due date. Enter opens it.",
+    "add": "Add a task to %{section}",
+    "draftTitle": "New task",
+    "draftHint": "Draw its dates along this row, then press Enter",
+    "draftSpan": "Planned %{span}. Enter adds it, Escape closes."
   },
   "progress": {
     "open": "Open",

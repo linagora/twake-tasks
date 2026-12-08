@@ -15,8 +15,12 @@ import type { Task } from '@/domain/board'
 export type GanttMode = 'move' | 'start' | 'end' | 'draw'
 
 export interface GanttDrag {
-  task: Task
+  /** The task's id, or the draft's while a new task's dates are drawn. */
+  id: string
+  task: Task | null
   mode: GanttMode
+  /** Where a range drawn for a task not created yet goes. */
+  onSpan?: ((span: Span) => void) | undefined
   /** Where the pointer went down, and the start of its row's timeline. */
   originX: number
   trackLeft: number
@@ -60,6 +64,11 @@ export function useGanttDrag({
     task: Task,
     mode: GanttMode
   ) => (event: PointerEvent<HTMLElement>) => void
+  /** Draws a range for a task not created yet. */
+  draw: (
+    id: string,
+    onSpan: (span: Span) => void
+  ) => (event: PointerEvent<HTMLElement>) => void
   /** Whether a click on a bar opens its task: not right after a drag. */
   clicks: () => boolean
 } {
@@ -68,14 +77,19 @@ export function useGanttDrag({
   const suppressClick = useRef(false)
 
   const finish = (done: GanttDrag) => {
-    if (!onChange) return
     if (done.mode === 'draw') {
-      onChange(
-        done.task,
-        drawn(dayAt(done.originX - done.trackLeft), dayAt(done.to))
+      const changes = drawn(
+        dayAt(done.originX - done.trackLeft),
+        dayAt(done.to)
       )
+      const { dueDate, deadline } = changes
+      if (done.onSpan && dueDate && deadline) {
+        done.onSpan({ start: dueDate, end: deadline })
+      }
+      if (done.task && onChange) onChange(done.task, changes)
       return
     }
+    if (!done.task || !onChange) return
     suppressClick.current = done.moved
     const span = spanOf(done.task)
     if (!span || !done.moved || done.delta === 0) return
@@ -131,28 +145,42 @@ export function useGanttDrag({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener per drag
   }, [dragging])
 
+  const start = (
+    target: Pick<GanttDrag, 'id' | 'task' | 'mode' | 'onSpan'>,
+    event: PointerEvent<HTMLElement>
+  ) => {
+    event.preventDefault()
+    const track =
+      target.mode === 'draw'
+        ? event.currentTarget
+        : event.currentTarget.closest<HTMLElement>('[data-gantt-track]')
+    const trackLeft = track?.getBoundingClientRect().left ?? 0
+    suppressClick.current = false
+    const next = {
+      ...target,
+      originX: event.clientX,
+      trackLeft,
+      delta: 0,
+      moved: target.mode === 'draw',
+      to: event.clientX - trackLeft
+    }
+    current.current = next
+    setDrag(next)
+  }
+
   const begin =
     (task: Task, mode: GanttMode) =>
     (event: PointerEvent<HTMLElement>): void => {
-      if (!onChange || event.button !== 0) return
-      event.preventDefault()
-      const track =
-        mode === 'draw'
-          ? event.currentTarget
-          : event.currentTarget.closest<HTMLElement>('[data-gantt-track]')
-      const trackLeft = track?.getBoundingClientRect().left ?? 0
-      suppressClick.current = false
-      const start = {
-        task,
-        mode,
-        originX: event.clientX,
-        trackLeft,
-        delta: 0,
-        moved: mode === 'draw',
-        to: event.clientX - trackLeft
+      if (onChange && event.button === 0) {
+        start({ id: task.id, task, mode }, event)
       }
-      current.current = start
-      setDrag(start)
+    }
+
+  const draw =
+    (id: string, onSpan: (span: Span) => void) =>
+    (event: PointerEvent<HTMLElement>): void => {
+      if (event.button === 0)
+        start({ id, task: null, mode: 'draw', onSpan }, event)
     }
 
   const clicks = () => {
@@ -161,5 +189,5 @@ export function useGanttDrag({
     return open
   }
 
-  return { drag, begin, clicks }
+  return { drag, begin, draw, clicks }
 }

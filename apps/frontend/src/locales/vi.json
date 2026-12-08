@@ -848,7 +848,11 @@
     "later": "Muộn hơn",
     "drawHint": "Kéo dọc theo hàng để lên lịch cho công việc này",
     "bar": "%{task}, %{span}",
-    "instructions": "Mũi tên trái và phải dời nó một ngày, với Shift là hạn chót, với Alt là ngày đến hạn. Enter để mở."
+    "instructions": "Mũi tên trái và phải dời nó một ngày, với Shift là hạn chót, với Alt là ngày đến hạn. Enter để mở.",
+    "add": "Thêm công việc vào %{section}",
+    "draftTitle": "Công việc mới",
+    "draftHint": "Kéo ngày của nó dọc theo hàng này, rồi nhấn Enter",
+    "draftSpan": "Đã lên lịch %{span}. Enter để thêm, Escape để đóng."
   },
   "progress": {
     "open": "Đang mở",

@@ -848,7 +848,11 @@
     "later": "Dopo",
     "drawHint": "Trascina lungo la riga per pianificare questa attività",
     "bar": "%{task}, %{span}",
-    "instructions": "Le frecce sinistra e destra la spostano di un giorno, con Maiusc la sua scadenza finale, con Alt la sua data. Invio la apre."
+    "instructions": "Le frecce sinistra e destra la spostano di un giorno, con Maiusc la sua scadenza finale, con Alt la sua data. Invio la apre.",
+    "add": "Aggiungi un'attività a %{section}",
+    "draftTitle": "Nuova attività",
+    "draftHint": "Traccia le sue date lungo questa riga, poi premi Invio",
+    "draftSpan": "Pianificata %{span}. Invio la aggiunge, Esc chiude."
   },
   "progress": {
     "open": "Aperte",

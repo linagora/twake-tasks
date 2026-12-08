@@ -40,11 +40,14 @@ import type { FieldDisplays } from '@/domain/fields'
 import { formatDay, localToday } from '@/ui/boards/dueLabel'
 import { ganttAxis } from '@/ui/boards/ganttAxis'
 import { GanttFacts, GanttName } from '@/ui/boards/GanttTask'
-import { dragged, useGanttDrag } from '@/ui/boards/useGanttDrag'
+import { GanttDraft } from '@/ui/boards/GanttDraft'
+import { dragged, useGanttDrag, type GanttDrag } from '@/ui/boards/useGanttDrag'
 import { useI18n } from '@/ui/i18n/useI18n'
 
 export interface GanttColumn {
   key: string
+  /** Its section, or none for the tasks outside any. */
+  id: string | null
   name: string
   tasks: Task[]
   count: number | string
@@ -66,7 +69,8 @@ export function GanttLayout({
   scale,
   onScale,
   onOpen,
-  onChange
+  onChange,
+  onAdd
 }: {
   columns: GanttColumn[]
   sections: Section[]
@@ -75,6 +79,14 @@ export function GanttLayout({
   onScale: (scale: Scale) => void
   onOpen: (key: string) => void
   onChange?: ((task: Task, changes: TaskChanges) => void) | undefined
+  /** Adds a task to a column, with the dates drawn for it if any. */
+  onAdd?:
+    | ((
+        sectionId: string | null,
+        title: string,
+        span: Span | null
+      ) => Promise<unknown>)
+    | undefined
 }): ReactElement {
   const { t, lang } = useI18n()
   const theme = useTheme()
@@ -160,7 +172,13 @@ export function GanttLayout({
     }
   }
 
-  const { drag, begin, clicks } = useGanttDrag({ dayWidth, dayAt, onChange })
+  const { drag, begin, draw, clicks } = useGanttDrag({
+    dayWidth,
+    dayAt,
+    onChange
+  })
+  // The column a task is being added to, from the + of its title.
+  const [adding, setAdding] = useState<string | null>(null)
 
   // From the keyboard, the arrows move a bar by a day, with Shift its end
   // and with Alt its start.
@@ -191,17 +209,28 @@ export function GanttLayout({
           new Date(`${span.end}T00:00:00Z`)
         )
 
+  const place = (span: Span) => ({
+    left: x(span.start),
+    width: (daysBetween(span.start, span.end) + 1) * dayWidth
+  })
+  // The range a drawing covers, either way it went.
+  const drawnOf = (live: GanttDrag): Span | null => {
+    if (live.mode !== 'draw') return null
+    const [start, end] = [
+      dayAt(live.originX - live.trackLeft),
+      dayAt(live.to)
+    ].sort()
+    return start && end ? { start, end } : null
+  }
+
   const row = (task: Task) => {
     const done = isDone(task, sections)
     const saved = spanOf(task)
-    const live = drag?.task.id === task.id ? drag : null
+    const live = drag?.id === task.id ? drag : null
     const span = saved && live?.moved ? dragged(saved, live) : saved
     const name = <GanttName task={task} done={done} onOpen={onOpen} />
     if (!span) {
-      const drawing = live?.mode === 'draw' && {
-        from: dayAt(live.originX - live.trackLeft),
-        to: dayAt(live.to)
-      }
+      const drawing = live && drawnOf(live)
       return (
         <GanttRow
           key={task.id}
@@ -215,14 +244,7 @@ export function GanttLayout({
           }
           onTrackPointerDown={onChange && begin(task, 'draw')}
         >
-          {drawing && (
-            <GanttGhost
-              left={x(drawing.from < drawing.to ? drawing.from : drawing.to)}
-              width={
-                (Math.abs(daysBetween(drawing.from, drawing.to)) + 1) * dayWidth
-              }
-            />
-          )}
+          {drawing && <GanttGhost {...place(drawing)} />}
         </GanttRow>
       )
     }
@@ -329,6 +351,19 @@ export function GanttLayout({
             label={column.name}
             count={column.count}
             expanded={!collapsed.has(column.key)}
+            add={
+              onAdd && {
+                label: t('gantt.add', { section: column.name }),
+                onAdd: () => {
+                  setAdding(column.key)
+                  setCollapsed(keys => {
+                    const next = new Set(keys)
+                    next.delete(column.key)
+                    return next
+                  })
+                }
+              }
+            }
             onToggle={() => {
               setCollapsed(keys => {
                 const next = new Set(keys)
@@ -338,6 +373,23 @@ export function GanttLayout({
             }}
           >
             {column.tasks.map(row)}
+            {onAdd && adding === column.key && (
+              <GanttDraft
+                labelWidth={labelWidth}
+                sectionName={column.name}
+                drawing={
+                  drag?.id === `draft:${column.key}` ? drawnOf(drag) : null
+                }
+                place={place}
+                hintLeft={x(shown.start)}
+                spanLabel={spanLabel}
+                onDraw={onSpan => draw(`draft:${column.key}`, onSpan)}
+                onAdd={(title, span) => onAdd(column.id, title, span)}
+                onClose={() => {
+                  setAdding(null)
+                }}
+              />
+            )}
           </GanttSection>
         ))}
       </GanttFrame>
