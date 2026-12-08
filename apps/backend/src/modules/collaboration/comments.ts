@@ -3,7 +3,7 @@ import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
 import {
-  bumpBoard,
+  bumpBoardAs,
   comments,
   looksOn,
   roleOn,
@@ -40,10 +40,7 @@ async function openTask(
   await seeBoard(tx, identity, boardId)
   // Before reading the task, so a concurrent archive cannot slip in between.
   // The bump also has the board's viewers reload the open comments.
-  await bumpBoard(tx, boardId)
-  // Again once the bump waited out a removal in flight, or the comment would
-  // make its author follow a task they no longer see.
-  await seeBoard(tx, identity, boardId)
+  await bumpBoardAs(tx, identity, boardId, 'viewer')
   const task = await taskOf(tx, boardId, taskId)
   await refuseIfShelved(tx, boardId, task)
   return task

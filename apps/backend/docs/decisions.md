@@ -257,3 +257,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#993](https://github.com/linagora/twake-tasks/issues/993), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the create board dialog offers an icon and built-in starting points, shipped and kept with the app.
 - Scope: `boards.icon`, `boards/presets.ts`, `createBoard` and `setIcon` in `boards/store.ts`; a board made for a Twake Space stays on `kanban`. Ready is a started section and Launched the completed one.
+
+## 2026-12-08, [Tech] A write that bumps a board for a person checks their role in the same call
+
+- Decision: `bumpBoardAs` (boards/access.ts) bumps the board, then checks the person's role again; duplicating a task, importing tasks and commenting use it. Creating a task keeps its own check, as its bump sits in `insertTask`, which the scheduler also calls without a person.
+- Decided by: Khaled Ferjani (issue [#1004](https://github.com/linagora/twake-tasks/issues/1004))
+- Why: the bump waits out a member removal in flight, and each write repeated the check after it by hand.
+- Scope: the board, task and comment stores.

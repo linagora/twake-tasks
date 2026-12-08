@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm'
 import {
   inTenant,
   openingStanding,
@@ -16,7 +16,7 @@ import { Refused } from '../kernel/index.ts'
 import type { LiveBoards } from '../live/index.ts'
 import { userSettings } from '../settings/index.ts'
 import { boards, projectMembers, projects } from './schema.ts'
-import { bumpProjects } from './versions.ts'
+import { bumpBoard, bumpProjects } from './versions.ts'
 
 export type Role = 'viewer' | 'editor' | 'admin'
 
@@ -352,6 +352,24 @@ export async function checkRole(
   if (role === 'viewer' || (needed === 'admin' && role !== 'admin')) {
     throw new Refused('forbidden')
   }
+}
+
+// The bump waits out a member removal in flight, so the role is checked again
+// once it holds the board, or the writer would follow a task on a board they
+// no longer see. `viewer` asks only that the board is theirs to see.
+export async function bumpBoardAs(
+  tx: Tx,
+  identity: Identity,
+  boardId: string,
+  needed: 'viewer' | 'editor',
+  extra: { taskCounter?: SQL } = {}
+) {
+  const board = await bumpBoard(tx, boardId, extra)
+  if (needed === 'editor') await checkRole(tx, identity, boardId, 'editor')
+  else if (!(await roleOn(tx, identity.userId, boardId))) {
+    throw new Refused('not_found')
+  }
+  return board
 }
 
 export async function roleIn(
