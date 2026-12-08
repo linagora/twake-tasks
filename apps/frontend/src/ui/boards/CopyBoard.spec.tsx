@@ -34,7 +34,7 @@ describe('copying a board', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Copy Launch' })
     )
-    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue(
+    expect(dialog.getByRole('textbox', { name: 'Board name' })).toHaveValue(
       'Launch (copy)'
     )
     const project = await dialog.findByRole('combobox', { name: 'Project' })
@@ -50,7 +50,7 @@ describe('copying a board', () => {
       dialog.getByRole('checkbox', { name: 'Open tasks and their sub-tasks' })
     ).toBeChecked()
     fireEvent.click(dialog.getByRole('checkbox', { name: 'Keep due dates' }))
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Key prefix' }), {
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Task prefix' }), {
       target: { value: 'LCHB' }
     })
     fireEvent.click(dialog.getByRole('button', { name: 'Copy' }))
@@ -118,22 +118,22 @@ describe('board templates', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'New board' })
     )
-    const startFrom = await dialog.findByRole('combobox', {
-      name: 'Start from'
+    const startFrom = dialog.getByRole('combobox', { name: 'Starting point' })
+    await waitFor(() => {
+      expect(
+        within(startFrom)
+          .getAllByRole('option')
+          .map(option => option.textContent)
+      ).toEqual(['Empty', 'Kanban', 'Sprint', 'Launch', 'Event'])
     })
-    expect(
-      within(startFrom)
-        .getAllByRole('option')
-        .map(option => option.textContent)
-    ).toEqual(['Empty board', 'Event'])
     fireEvent.change(startFrom, { target: { value: template.id } })
     expect(
       dialog.getByText('Its sections, its labels and 1 open task.')
     ).toBeInTheDocument()
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Name' }), {
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Board name' }), {
       target: { value: 'Summit' }
     })
-    fireEvent.click(dialog.getByRole('button', { name: 'Create' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Create board' }))
 
     await waitFor(() => {
       expect(boardsApi.createBoard).toHaveBeenCalledWith({

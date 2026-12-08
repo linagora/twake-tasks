@@ -1,8 +1,14 @@
-import { CalendarToday, Number as NumberIcon, Pen } from '@linagora/twake-icons'
+import {
+  CalendarToday,
+  CrossMedium,
+  Number as NumberIcon,
+  Pen
+} from '@linagora/twake-icons'
 import {
   Button,
   Dialog,
   DialogContent,
+  IconButton,
   MenuItem,
   Select,
   Tab,
@@ -11,7 +17,9 @@ import {
 } from '@linagora/twake-mui'
 import { useId, useState, type ReactElement } from 'react'
 
+import { AddReactionIcon } from '@/ds/AddReactionIcon'
 import { DialogHeader } from '@/ds/DialogHeader'
+import { EmojiPicker } from '@/ds/EmojiPicker'
 import { Icon } from '@/ds/Icon'
 import { DayPopover } from '@/ds/Pickers'
 import { SettingsRow } from '@/ds/SettingsTable'
@@ -21,8 +29,9 @@ import { BackgroundPicker } from '@/ui/boards/Backgrounds'
 import { summedField } from '@/ui/boards/columnAggregate'
 import { formatDay } from '@/ui/boards/dueLabel'
 import { FieldSettings, SaveError } from '@/ui/boards/FieldSettings'
+import { useEmojiInput } from '@/ui/boards/useEmojiInput'
 import { useI18n } from '@/ui/i18n/useI18n'
-import { useSetEndDate } from '@/ui/queries/boards'
+import { useSetEndDate, useSetIcon } from '@/ui/queries/boards'
 import { useFieldSettings } from '@/ui/queries/fields'
 
 type Section = 'general' | 'fields' | 'columns'
@@ -83,6 +92,7 @@ export function ManageBoardDialog({
         {section === 'general' && (
           <>
             <EndDateSetting board={board} />
+            <IconSetting board={board} />
             {cover && (
               <>
                 <Typography
@@ -141,6 +151,63 @@ function EndDateSetting({ board }: { board: Board }): ReactElement {
           if (day !== (board.endDate ?? '')) save.mutate(day || null)
         }}
         picks={[{ label: t('dates.noDate'), day: '' }]}
+      />
+      <SaveError
+        failed={save.isError}
+        onRetry={() => {
+          save.mutate(save.variables ?? null)
+        }}
+      />
+    </>
+  )
+}
+
+function IconSetting({ board }: { board: Board }): ReactElement {
+  const { t } = useI18n()
+  const { emoji } = useEmojiInput()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const save = useSetIcon(board.id)
+  const shown = board.icon ?? t('manage.noIcon')
+  return (
+    <>
+      <SettingsRow
+        icon={AddReactionIcon}
+        label={t('manage.icon')}
+        hint={t('manage.iconHint')}
+      >
+        <Button
+          variant="text"
+          size="small"
+          aria-haspopup="dialog"
+          aria-label={t('manage.pickIcon', { icon: shown })}
+          endIcon={<Icon icon={Pen} size={14} />}
+          onClick={event => {
+            setAnchor(event.currentTarget)
+          }}
+        >
+          {shown}
+        </Button>
+        {board.icon && (
+          <IconButton
+            size="small"
+            aria-label={t('manage.removeIcon')}
+            onClick={() => {
+              save.mutate(null)
+            }}
+          >
+            <Icon icon={CrossMedium} size={16} />
+          </IconButton>
+        )}
+      </SettingsRow>
+      <EmojiPicker
+        anchor={anchor}
+        options={emoji}
+        onPick={picked => {
+          if (picked.unicode !== board.icon) save.mutate(picked.unicode)
+        }}
+        onClose={() => {
+          setAnchor(null)
+        }}
       />
       <SaveError
         failed={save.isError}

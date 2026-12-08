@@ -550,6 +550,10 @@ export function httpBoardsApi(
       call('PUT', route`/boards/${boardId}/end-date`, {
         endDate
       } satisfies Body<'boardEndDate'>),
+    setIcon: (boardId, icon) =>
+      call('PUT', route`/boards/${boardId}/icon`, {
+        icon
+      } satisfies Body<'boardIcon'>),
     completions: async (boardId, zone) =>
       (
         await parsed(

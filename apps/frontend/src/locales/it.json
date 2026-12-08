@@ -231,17 +231,35 @@
   },
   "newBoard": {
     "title": "Nuova bacheca",
-    "name": "Nome",
-    "keyPrefix": "Prefisso chiave",
-    "keyPrefixHelp": "Fino a 10 lettere o cifre, iniziando con una lettera. Le chiavi delle attività iniziano con esso, ad esempio DES-1.",
-    "create": "Crea",
+    "intro": "Uno spazio per raggruppare le attività di un progetto o di un team.",
+    "name": "Nome della bacheca",
+    "namePlaceholder": "Inserisci un nome",
+    "icon": "Scegli un'icona",
+    "changeIcon": "Icona %{icon}, cambiala",
+    "keyPrefix": "Prefisso delle attività",
+    "keyPrefixPlaceholder": "Es. SITE",
+    "keyPrefixHelp": "Fino a 10 lettere o cifre, iniziando con una lettera, preso dal nome. Le chiavi delle attività iniziano con esso, ad esempio DES-1.",
+    "create": "Crea bacheca",
+    "cancel": "Annulla",
     "close": "Chiudi",
     "keyPrefixTaken": "Un’altra bacheca usa già %{prefix}.",
     "keyPrefixProposed": "%{prefix} è già in uso, quindi la bacheca usa %{suggestion}.",
     "useKeyPrefix": "Usa %{prefix}",
     "failed": "Impossibile creare la bacheca.",
-    "startFrom": "Parti da",
-    "emptyBoard": "Bacheca vuota",
+    "startFrom": "Punto di partenza",
+    "presets": {
+      "empty": "Vuota",
+      "kanban": "Kanban",
+      "sprint": "Sprint",
+      "launch": "Lancio"
+    },
+    "presetHints": {
+      "empty": "Nessuna sezione, da organizzare a modo tuo.",
+      "kanban": "Da fare, In corso, Fatto.",
+      "sprint": "Backlog, Da fare, In corso, In revisione, Fatto.",
+      "launch": "Pianificazione, In realizzazione, Pronto, Lanciato."
+    },
+    "templates": "Modelli di bacheca",
     "fromTemplate": "Le sue sezioni, le sue etichette e %{smart_count} attività aperta. |||| Le sue sezioni, le sue etichette e %{smart_count} attività aperte."
   },
   "copyBoard": {
@@ -1238,6 +1256,11 @@
     "endDate": "Data di fine",
     "endDateHint": "Con una data di fine, l'intestazione mostra l'avanzamento della bacheca.",
     "pickEndDate": "Data di fine: %{day}",
+    "icon": "Icona",
+    "iconHint": "Mostrata al posto delle iniziali della bacheca.",
+    "noIcon": "Iniziali",
+    "pickIcon": "Icona: %{icon}",
+    "removeIcon": "Rimuovi l'icona",
     "failed": "Impossibile salvare la modifica."
   },
   "fields": {

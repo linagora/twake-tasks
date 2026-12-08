@@ -231,17 +231,35 @@
   },
   "newBoard": {
     "title": "Nuevo tablero",
-    "name": "Nombre",
-    "keyPrefix": "Prefijo de clave",
-    "keyPrefixHelp": "Hasta 10 letras o dígitos, empezando por una letra. Las claves de las tareas empiezan con él, como DES-1.",
-    "create": "Crear",
+    "intro": "Un espacio para agrupar las tareas de un proyecto o de un equipo.",
+    "name": "Nombre del tablero",
+    "namePlaceholder": "Escribe un nombre",
+    "icon": "Elegir un icono",
+    "changeIcon": "Icono %{icon}, cambiarlo",
+    "keyPrefix": "Prefijo de las tareas",
+    "keyPrefixPlaceholder": "Ej. SITE",
+    "keyPrefixHelp": "Hasta 10 letras o dígitos, empezando por una letra, tomado del nombre. Las claves de las tareas empiezan con él, como DES-1.",
+    "create": "Crear tablero",
+    "cancel": "Cancelar",
     "close": "Cerrar",
     "keyPrefixTaken": "Otro tablero ya usa %{prefix}.",
     "keyPrefixProposed": "%{prefix} ya está en uso, así que el tablero usa %{suggestion}.",
     "useKeyPrefix": "Usar %{prefix}",
     "failed": "No se pudo crear el tablero.",
-    "startFrom": "Partir de",
-    "emptyBoard": "Tablero vacío",
+    "startFrom": "Punto de partida",
+    "presets": {
+      "empty": "Vacío",
+      "kanban": "Kanban",
+      "sprint": "Sprint",
+      "launch": "Lanzamiento"
+    },
+    "presetHints": {
+      "empty": "Sin secciones, para organizar a tu manera.",
+      "kanban": "Por hacer, En curso, Hecho.",
+      "sprint": "Backlog, Por hacer, En curso, En revisión, Hecho.",
+      "launch": "Planificación, En desarrollo, Listo, Lanzado."
+    },
+    "templates": "Plantillas de tablero",
     "fromTemplate": "Sus secciones, sus etiquetas y %{smart_count} tarea abierta. |||| Sus secciones, sus etiquetas y %{smart_count} tareas abiertas."
   },
   "copyBoard": {
@@ -1238,6 +1256,11 @@
     "endDate": "Fecha de fin",
     "endDateHint": "Con una fecha de fin, el encabezado muestra el progreso del tablero.",
     "pickEndDate": "Fecha de fin: %{day}",
+    "icon": "Icono",
+    "iconHint": "Se muestra en lugar de las iniciales del tablero.",
+    "noIcon": "Iniciales",
+    "pickIcon": "Icono: %{icon}",
+    "removeIcon": "Quitar el icono",
     "failed": "No se pudo guardar el cambio."
   },
   "fields": {

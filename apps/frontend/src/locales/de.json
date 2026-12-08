@@ -231,17 +231,35 @@
   },
   "newBoard": {
     "title": "Neues Board",
-    "name": "Name",
-    "keyPrefix": "Schlüsselpräfix",
-    "keyPrefixHelp": "Bis zu 10 Buchstaben oder Ziffern, beginnend mit einem Buchstaben. Aufgabenschlüssel beginnen damit, z. B. DES-1.",
-    "create": "Erstellen",
+    "intro": "Ein Ort, um die Aufgaben eines Projekts oder Teams zu bündeln.",
+    "name": "Name des Boards",
+    "namePlaceholder": "Namen eingeben",
+    "icon": "Symbol wählen",
+    "changeIcon": "Symbol %{icon}, ändern",
+    "keyPrefix": "Aufgabenpräfix",
+    "keyPrefixPlaceholder": "z. B. SITE",
+    "keyPrefixHelp": "Bis zu 10 Buchstaben oder Ziffern, beginnend mit einem Buchstaben, aus dem Namen gebildet. Aufgabenschlüssel beginnen damit, z. B. DES-1.",
+    "create": "Board erstellen",
+    "cancel": "Abbrechen",
     "close": "Schließen",
     "keyPrefixTaken": "Ein anderes Board verwendet bereits %{prefix}.",
     "keyPrefixProposed": "%{prefix} wird bereits verwendet, daher erhält das Board %{suggestion}.",
     "useKeyPrefix": "%{prefix} verwenden",
     "failed": "Das Board konnte nicht erstellt werden.",
-    "startFrom": "Ausgehend von",
-    "emptyBoard": "Leeres Board",
+    "startFrom": "Ausgangspunkt",
+    "presets": {
+      "empty": "Leer",
+      "kanban": "Kanban",
+      "sprint": "Sprint",
+      "launch": "Launch"
+    },
+    "presetHints": {
+      "empty": "Keine Abschnitte, frei zu gestalten.",
+      "kanban": "Zu erledigen, In Arbeit, Erledigt.",
+      "sprint": "Backlog, Zu erledigen, In Arbeit, In Prüfung, Erledigt.",
+      "launch": "Planung, In Umsetzung, Bereit, Gestartet."
+    },
+    "templates": "Board-Vorlagen",
     "fromTemplate": "Seine Abschnitte, seine Labels und %{smart_count} offene Aufgabe. |||| Seine Abschnitte, seine Labels und %{smart_count} offene Aufgaben."
   },
   "copyBoard": {
@@ -1238,6 +1256,11 @@
     "endDate": "Enddatum",
     "endDateHint": "Mit einem Enddatum zeigt die Kopfzeile den Fortschritt des Boards.",
     "pickEndDate": "Enddatum: %{day}",
+    "icon": "Symbol",
+    "iconHint": "Wird anstelle der Initialen des Boards angezeigt.",
+    "noIcon": "Initialen",
+    "pickIcon": "Symbol: %{icon}",
+    "removeIcon": "Symbol entfernen",
     "failed": "Die Änderung konnte nicht gespeichert werden."
   },
   "fields": {

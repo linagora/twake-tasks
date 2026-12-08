@@ -554,10 +554,10 @@ describe('AppShell', () => {
     fireEvent.click(nav.getByRole('button', { name: 'Unfold boards' }))
     fireEvent.click(nav.getByRole('button', { name: 'New board' }))
     const dialog = within(await screen.findByRole('dialog'))
-    fireEvent.change(dialog.getByLabelText(/^Name/), {
+    fireEvent.change(dialog.getByLabelText(/^Board name/), {
       target: { value: 'Roadmap' }
     })
-    fireEvent.click(dialog.getByRole('button', { name: 'Create' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Create board' }))
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -565,7 +565,8 @@ describe('AppShell', () => {
     expect(boardsApi.createBoard).toHaveBeenCalledWith({
       name: 'Roadmap',
       keyPrefix: 'ROA',
-      language: 'en'
+      language: 'en',
+      preset: 'kanban'
     })
     await waitFor(() => {
       expect(nav.getByRole('link', { name: 'Roadmap' })).toHaveAttribute(

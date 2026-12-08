@@ -41,6 +41,7 @@ function board(
     sharedBy: null,
     members: [],
     memberCount: 0,
+    icon: null,
     background: null,
     backgroundImage: null,
     backgroundColor: null,

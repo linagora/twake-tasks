@@ -55,6 +55,8 @@ export interface BoardSummary {
    */
   members: Person[]
   memberCount: number
+  /** One emoji shown in place of its initials. */
+  icon: string | null
   background: BoardBackground
   backgroundImage: string | null
   /** A plain color instead of a picture, in six hex digits. */
@@ -320,6 +322,8 @@ export interface Board {
   role: Role
   layout: Layout
   defaultLayout: Layout
+  /** One emoji shown in place of its initials. */
+  icon: string | null
   background: BoardBackground
   backgroundImage: string | null
   /** A plain color instead of a picture, in six hex digits. */

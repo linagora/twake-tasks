@@ -564,6 +564,37 @@ describe('board fields', () => {
     })
   })
 
+  it('sets and removes the icon of the board in its General settings', async () => {
+    const { board, boardsApi } = logoBoard()
+
+    const manage = await openManage('General')
+    fireEvent.click(manage.getByRole('button', { name: 'Icon: Initials' }))
+    fireEvent.change(await screen.findByLabelText('Search emoji'), {
+      target: { value: 'rocket' }
+    })
+    fireEvent.click(
+      within(await screen.findByRole('group', { name: 'Emoji' })).getByRole(
+        'button',
+        { name: 'rocket' }
+      )
+    )
+
+    await waitFor(() => {
+      expect(boardsApi.setIcon).toHaveBeenCalledWith(board.id, '🚀')
+    })
+    expect(
+      await manage.findByRole('button', { name: 'Icon: 🚀' })
+    ).toBeVisible()
+
+    fireEvent.click(manage.getByRole('button', { name: 'Remove the icon' }))
+    await waitFor(() => {
+      expect(boardsApi.setIcon).toHaveBeenLastCalledWith(board.id, null)
+    })
+    expect(
+      await manage.findByRole('button', { name: 'Icon: Initials' })
+    ).toBeVisible()
+  })
+
   it('shows a custom field on the card once it is set', async () => {
     const { logo } = logoBoard({ customFields: [stage, approved] })
     expect((await logoCard()).queryByText('Final')).toBeNull()

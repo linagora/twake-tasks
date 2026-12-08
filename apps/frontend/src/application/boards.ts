@@ -43,10 +43,18 @@ export interface TransferPreview {
   createdLabels: string[]
 }
 
+/** The sections a new board starts with, shipped with the app. */
+export const BOARD_PRESETS = ['empty', 'kanban', 'sprint', 'launch'] as const
+
+export type BoardPreset = (typeof BOARD_PRESETS)[number]
+
 export interface NewBoard {
   name: string
   keyPrefix: string
   language: string
+  icon?: string
+  /** Kanban without it; left out with `copyOf`, whose sections it takes. */
+  preset?: BoardPreset
   /** Without it, a project of its own. */
   projectId?: string
   copyOf?: BoardCopy
@@ -536,6 +544,8 @@ export interface BoardsApi {
   setDefaultLayout: (boardId: string, layout: Layout) => Promise<void>
   /** Admins only. Null clears it. */
   setEndDate: (boardId: string, endDate: string | null) => Promise<void>
+  /** Admins only. Null gives the board its initials back. */
+  setIcon: (boardId: string, icon: string | null) => Promise<void>
   /**
    * The days of the last `PROGRESS_DAYS` in `zone` on which the board's tasks
    * were completed, each completion of a recurring task counted.

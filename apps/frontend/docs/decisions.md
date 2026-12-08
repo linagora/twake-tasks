@@ -178,3 +178,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Listing unread first within a day and the "N unread" text in the header, in place of the former "New" group, are the agent's reading, to be confirmed by Khaled Ferjani.
 - Why: the redesign dropped the board name, the reason badge, the unread group with its count and the named regions of the groups.
 - Scope: the notifications page and `ListSection`.
+
+## 2026-12-08, [UI] The create board dialog follows the Figma layout
+
+- Decision: the dialog opens with an intro line, a round icon button beside the board name, the task prefix in a short field under it, and "Starting point": Empty, Kanban, Sprint and Launch, each with its sections as a hint, then the board templates. Kanban is picked first, so a board made without a choice keeps To do, In progress and Done. Labels sit above their fields, and Cancel and "Create board" close it in a footer. There is no "Who can see it" choice: a board stays visible to its project's members. A board's emoji takes the place of its initials or cover on its card and phone header, and an admin changes or removes it under General in the board's settings.
+- Decided by: agent (issue [#993](https://github.com/linagora/twake-tasks/issues/993), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the dialog matches the design of the redesign epic; the presets and the icon come with the backend decision of the same day.
+- Scope: `NewBoardDialog`, the copy dialog sharing it, `BoardIcon`, `ManageBoardDialog`.

@@ -334,6 +334,22 @@ export function useSetEndDate(
   })
 }
 
+// The boards list shows the icon too.
+export function useSetIcon(
+  boardId: string
+): UseMutationResult<void, Error, string | null> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (icon: string | null) => api.setIcon(boardId, icon),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.board(boardId) }),
+        queryClient.invalidateQueries({ queryKey: keys.boards(), exact: true })
+      ])
+  })
+}
+
 // Only fields the server stores as sent: a date change moves others with it.
 type PlainChanges = Pick<
   TaskChanges,

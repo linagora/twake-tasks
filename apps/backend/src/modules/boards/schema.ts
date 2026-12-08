@@ -222,6 +222,8 @@ export const boards = pgTable.withRLS(
     boardTemplate: boolean('board_template').notNull().default(false),
     // Null for the default: white, or a space's picture on a space's board.
     background: boardBackground(),
+    // One emoji shown in place of the board's initials.
+    icon: text(),
     // A plain color instead of a picture, with `background` null.
     backgroundColor: text('background_color'),
     // The id of the picture an admin sent, in `board_covers`, with

@@ -421,14 +421,16 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: /^Create a board/ })
     )
     const dialog = screen.getByRole('dialog', { name: 'New board' })
-    const name = within(dialog).getByRole('textbox', { name: 'Name' })
+    const name = within(dialog).getByRole('textbox', { name: 'Board name' })
     expect(name).toHaveFocus()
     fireEvent.change(name, { target: { value: 'Design' } })
     fireEvent.change(
-      within(dialog).getByRole('textbox', { name: 'Key prefix' }),
+      within(dialog).getByRole('textbox', { name: 'Task prefix' }),
       { target: { value: 'des' } }
     )
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Create board' })
+    )
 
     await waitFor(() => {
       expect(
@@ -440,9 +442,97 @@ describe('BoardsScreen', () => {
     expect(boardsApi.createBoard).toHaveBeenCalledWith({
       name: 'Design',
       keyPrefix: 'DES',
-      language: 'en'
+      language: 'en',
+      preset: 'kanban'
     })
     expect(router.state.location.pathname).toMatch(/^\/boards\//)
+  })
+
+  it('creates a board with an icon from a preset, the board templates after the presets', async () => {
+    const boardsApi = fakeBoardsApi([
+      aBoard({ name: 'Event', keyPrefix: 'EVT', boardTemplate: true })
+    ])
+    renderRoute('/', { boardsApi })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Create a board/ })
+    )
+    const dialog = within(screen.getByRole('dialog', { name: 'New board' }))
+    expect(
+      dialog.getByText('A space to group the tasks of a project or a team.')
+    ).toBeVisible()
+    const start = dialog.getByRole('combobox', { name: 'Starting point' })
+    await waitFor(() => {
+      expect(
+        within(start)
+          .getAllByRole('option')
+          .map(option => option.textContent)
+      ).toEqual(['Empty', 'Kanban', 'Sprint', 'Launch', 'Event'])
+    })
+    expect(start).toHaveValue('kanban')
+    expect(dialog.getByText('To do, In progress, Done.')).toBeVisible()
+    fireEvent.change(start, { target: { value: 'sprint' } })
+    expect(
+      dialog.getByText('Backlog, To do, In progress, Review, Done.')
+    ).toBeVisible()
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Choose an icon' }))
+    fireEvent.change(await screen.findByLabelText('Search emoji'), {
+      target: { value: 'rocket' }
+    })
+    fireEvent.click(
+      within(await screen.findByRole('group', { name: 'Emoji' })).getByRole(
+        'button',
+        { name: 'rocket' }
+      )
+    )
+    expect(
+      await dialog.findByRole('button', { name: 'Icon 🚀, change it' })
+    ).toBeInTheDocument()
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Board name' }), {
+      target: { value: 'Sprint 12' }
+    })
+    fireEvent.click(dialog.getByRole('button', { name: 'Create board' }))
+
+    await waitFor(() => {
+      expect(boardsApi.createBoard).toHaveBeenCalledWith({
+        name: 'Sprint 12',
+        keyPrefix: 'SPR',
+        language: 'en',
+        icon: '🚀',
+        preset: 'sprint'
+      })
+    })
+  })
+
+  it('shows the icon of a board on its card in place of its initials', async () => {
+    renderRoute('/', {
+      boardsApi: fakeBoardsApi([
+        aBoard({ name: 'Launch', icon: '🚀' }),
+        aBoard({ name: 'Design', keyPrefix: 'DSG' })
+      ])
+    })
+
+    await screen.findByRole('link', { name: 'Launch' })
+    expect(
+      screen.getAllByTestId('board-icon').map(icon => icon.textContent)
+    ).toEqual(expect.arrayContaining(['🚀', 'D']))
+  })
+
+  it('closes the new board dialog on Cancel', async () => {
+    const boardsApi = fakeBoardsApi()
+    renderRoute('/', { boardsApi })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Create a board/ })
+    )
+    const dialog = screen.getByRole('dialog', { name: 'New board' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBe(null)
+    })
+    expect(boardsApi.createBoard).not.toHaveBeenCalled()
   })
 
   it('creates a board in the language of the interface', async () => {
@@ -453,16 +543,20 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: 'Créer un tableau' })
     )
     const dialog = screen.getByRole('dialog', { name: 'Nouveau tableau' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Nom' }), {
-      target: { value: 'Équipe' }
-    })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }))
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Nom du tableau' }),
+      { target: { value: 'Équipe' } }
+    )
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Créer le tableau' })
+    )
 
     await waitFor(() => {
       expect(boardsApi.createBoard).toHaveBeenCalledWith({
         name: 'Équipe',
         keyPrefix: 'EQU',
-        language: 'fr'
+        language: 'fr',
+        preset: 'kanban'
       })
     })
   })
@@ -506,23 +600,32 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: /^Create a board/ })
     )
     const dialog = screen.getByRole('dialog', { name: 'New board' })
-    const prefix = within(dialog).getByRole('textbox', { name: 'Key prefix' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
-      target: { value: 'Équipe marketing' }
-    })
+    const prefix = within(dialog).getByRole('textbox', { name: 'Task prefix' })
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Board name' }),
+      {
+        target: { value: 'Équipe marketing' }
+      }
+    )
     expect(prefix).toHaveValue('EQU')
 
     fireEvent.change(prefix, { target: { value: 'mkt' } })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
-      target: { value: 'Marketing' }
-    })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Board name' }),
+      {
+        target: { value: 'Marketing' }
+      }
+    )
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Create board' })
+    )
 
     await waitFor(() => {
       expect(boardsApi.createBoard).toHaveBeenCalledWith({
         name: 'Marketing',
         keyPrefix: 'MKT',
-        language: 'en'
+        language: 'en',
+        preset: 'kanban'
       })
     })
   })
@@ -535,21 +638,26 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: /^Create a board/ })
     )
     const dialog = screen.getByRole('dialog', { name: 'New board' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
-      target: { value: 'Desk' }
-    })
     fireEvent.change(
-      within(dialog).getByRole('textbox', { name: 'Key prefix' }),
+      within(dialog).getByRole('textbox', { name: 'Board name' }),
+      {
+        target: { value: 'Desk' }
+      }
+    )
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Task prefix' }),
       { target: { value: 'DES' } }
     )
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Create board' })
+    )
 
     expect(
       await within(dialog).findByText('Another board already uses DES.')
     ).toBeInTheDocument()
 
     fireEvent.change(
-      within(dialog).getByRole('textbox', { name: 'Key prefix' }),
+      within(dialog).getByRole('textbox', { name: 'Task prefix' }),
       { target: { value: 'DSK' } }
     )
 
@@ -564,10 +672,13 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: /^Create a board/ })
     )
     const dialog = screen.getByRole('dialog', { name: 'New board' })
-    const prefix = within(dialog).getByRole('textbox', { name: 'Key prefix' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
-      target: { value: 'Desk' }
-    })
+    const prefix = within(dialog).getByRole('textbox', { name: 'Task prefix' })
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Board name' }),
+      {
+        target: { value: 'Desk' }
+      }
+    )
     fireEvent.change(prefix, { target: { value: 'des' } })
 
     expect(
@@ -576,13 +687,16 @@ describe('BoardsScreen', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use DES2' }))
     expect(prefix).toHaveValue('DES2')
     expect(within(dialog).queryByText(/already uses/)).not.toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Create board' })
+    )
 
     await waitFor(() => {
       expect(boardsApi.createBoard).toHaveBeenCalledWith({
         name: 'Desk',
         keyPrefix: 'DES2',
-        language: 'en'
+        language: 'en',
+        preset: 'kanban'
       })
     })
   })
@@ -598,9 +712,12 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: /^Create a board/ })
     )
     const dialog = screen.getByRole('dialog', { name: 'New board' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
-      target: { value: 'Design' }
-    })
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Board name' }),
+      {
+        target: { value: 'Design' }
+      }
+    )
 
     expect(
       await within(dialog).findByText(
@@ -608,15 +725,18 @@ describe('BoardsScreen', () => {
       )
     ).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('textbox', { name: 'Key prefix' })
+      within(dialog).getByRole('textbox', { name: 'Task prefix' })
     ).toHaveValue('DES3')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Create board' })
+    )
 
     await waitFor(() => {
       expect(boardsApi.createBoard).toHaveBeenCalledWith({
         name: 'Design',
         keyPrefix: 'DES3',
-        language: 'en'
+        language: 'en',
+        preset: 'kanban'
       })
     })
   })
@@ -628,12 +748,15 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: /^Create a board/ })
     )
     const dialog = screen.getByRole('dialog', { name: 'New board' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
-      target: { value: '   ' }
-    })
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Board name' }),
+      {
+        target: { value: '   ' }
+      }
+    )
 
     expect(
-      within(dialog).getByRole('button', { name: 'Create' })
+      within(dialog).getByRole('button', { name: 'Create board' })
     ).toBeDisabled()
   })
 

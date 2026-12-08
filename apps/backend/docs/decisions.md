@@ -243,3 +243,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#992](https://github.com/linagora/twake-tasks/issues/992), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: a board card shows its progress only against an end date, and a "N for you" chip.
 - Scope: `listBoards` and `taskCountsOf` in `boards/store.ts`, `boardsResponse` in the API contract; the frontend decision of the same day.
+
+## 2026-12-08, [Product] A new board starts from a preset, and a board has an emoji icon
+
+- Decision: `POST /boards` takes `preset`, one of `empty`, `kanban`, `sprint`, `launch`, whose sections the board starts with, named in the creator's language: none; To do, In progress, Done; Backlog, To do, In progress, Review, Done; Planning, Building, Ready, Launched. Without one it starts from `kanban`, as before; with `copyOf` the sections come from the copied board. A board carries `icon`, one emoji or null, set at creation and by an admin with `PUT /boards/:boardId/icon`, and listed by `GET /boards`.
+- Decided by: agent (issue [#993](https://github.com/linagora/twake-tasks/issues/993), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the create board dialog offers an icon and built-in starting points, shipped and kept with the app.
+- Scope: `boards.icon`, `boards/presets.ts`, `createBoard` and `setIcon` in `boards/store.ts`; a board made for a Twake Space stays on `kanban`. Ready is a started section and Launched the completed one.

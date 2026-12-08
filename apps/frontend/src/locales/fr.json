@@ -231,17 +231,35 @@
   },
   "newBoard": {
     "title": "Nouveau tableau",
-    "name": "Nom",
-    "keyPrefix": "Préfixe des clés",
-    "keyPrefixHelp": "Jusqu'à 10 lettres ou chiffres, en commençant par une lettre. Les clés des tâches commencent par lui, comme DES-1.",
-    "create": "Créer",
+    "intro": "Un espace pour regrouper les tâches d'un projet ou d'une équipe.",
+    "name": "Nom du tableau",
+    "namePlaceholder": "Saisissez un nom",
+    "icon": "Choisir une icône",
+    "changeIcon": "Icône %{icon}, la changer",
+    "keyPrefix": "Préfixe des tâches",
+    "keyPrefixPlaceholder": "Ex. SITE",
+    "keyPrefixHelp": "Jusqu'à 10 lettres ou chiffres, en commençant par une lettre, rempli à partir du nom. Les clés des tâches commencent par lui, comme DES-1.",
+    "create": "Créer le tableau",
+    "cancel": "Annuler",
     "close": "Fermer",
     "keyPrefixTaken": "Un autre tableau utilise déjà %{prefix}.",
     "keyPrefixProposed": "%{prefix} est déjà utilisé, le tableau prend donc %{suggestion}.",
     "useKeyPrefix": "Utiliser %{prefix}",
     "failed": "Le tableau n'a pas pu être créé.",
-    "startFrom": "Partir de",
-    "emptyBoard": "Tableau vide",
+    "startFrom": "Point de départ",
+    "presets": {
+      "empty": "Vide",
+      "kanban": "Kanban",
+      "sprint": "Sprint",
+      "launch": "Lancement"
+    },
+    "presetHints": {
+      "empty": "Aucune section, à structurer à votre façon.",
+      "kanban": "À faire, En cours, Terminé.",
+      "sprint": "Backlog, À faire, En cours, En revue, Terminé.",
+      "launch": "Planification, En réalisation, Prêt, Lancé."
+    },
+    "templates": "Modèles de tableau",
     "fromTemplate": "Ses sections, ses étiquettes et %{smart_count} tâche ouverte. |||| Ses sections, ses étiquettes et %{smart_count} tâches ouvertes."
   },
   "copyBoard": {
@@ -1238,6 +1256,11 @@
     "endDate": "Date de fin",
     "endDateHint": "Avec une date de fin, l'en-tête montre la progression du tableau.",
     "pickEndDate": "Date de fin : %{day}",
+    "icon": "Icône",
+    "iconHint": "Affichée à la place des initiales du tableau.",
+    "noIcon": "Initiales",
+    "pickIcon": "Icône : %{icon}",
+    "removeIcon": "Retirer l'icône",
     "failed": "La modification n'a pas pu être enregistrée."
   },
   "fields": {

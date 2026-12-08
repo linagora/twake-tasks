@@ -4,15 +4,25 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  Divider,
   FormControlLabel,
   FormGroup,
-  TextField
+  TextField,
+  Typography
 } from '@linagora/twake-mui'
 import { useId, useState, type ReactElement } from 'react'
 
-import { ApiError, type BoardCopy, type Project } from '@/application/boards'
-import { ClosableTitle } from '@/ds/ClosableTitle'
+import {
+  ApiError,
+  BOARD_PRESETS,
+  type BoardCopy,
+  type BoardPreset,
+  type Project
+} from '@/application/boards'
+import { DialogHeader } from '@/ds/DialogHeader'
+import { BesideAvatar, FormRows, hintId, LabeledField } from '@/ds/LabeledField'
 import { isAdmin, type Board, type BoardSummary } from '@/domain/board'
+import { BoardIconButton } from '@/ui/boards/BoardIconButton'
 import {
   useBoards,
   useCreateBoard,
@@ -32,6 +42,9 @@ function suggestedPrefix(name: string): string {
 }
 
 const NEW_PROJECT = 'new'
+
+const isPreset = (value: string): value is BoardPreset =>
+  (BOARD_PRESETS as readonly string[]).includes(value)
 
 function useBoardTemplates(): BoardSummary[] {
   return (useBoards().data ?? [])
@@ -53,7 +66,7 @@ function useCopyTargets(
     .sort((a, b) => Number(b.id === projectId) - Number(a.id === projectId))
 }
 
-/** With `copying`, a copy of that board; else a new board, maybe from a board template. */
+/** With `copying`, a copy of that board; else a new board, from a preset or a board template. */
 export function NewBoardDialog({
   copying,
   embedded = false,
@@ -67,9 +80,14 @@ export function NewBoardDialog({
 }): ReactElement {
   const { t, lang } = useI18n()
   const titleId = useId()
+  const nameId = useId()
+  const prefixId = useId()
+  const startId = useId()
+  const projectFieldId = useId()
   const [name, setName] = useState(
     copying ? t('copyBoard.defaultName', { name: copying.name }) : ''
   )
+  const [icon, setIcon] = useState<string | null>(copying?.icon ?? null)
   const [typedPrefix, setTypedPrefix] = useState<string | null>(null)
   const wanted = typedPrefix ?? suggestedPrefix(name)
   const check = useKeyPrefixCheck(wanted)
@@ -81,8 +99,11 @@ export function NewBoardDialog({
   const create = useCreateBoard()
 
   const templates = useBoardTemplates()
-  const [templateId, setTemplateId] = useState('')
-  const template = templates.find(({ id }) => id === templateId)
+  const [picked, setPicked] = useState<string>('kanban')
+  const template = templates.find(({ id }) => id === picked)
+  // A template unmarked meanwhile falls back to the default preset.
+  const preset = isPreset(picked) ? picked : template ? undefined : 'kanban'
+  const start = template?.id ?? preset ?? 'kanban'
   const targets = useCopyTargets(copying?.project.id, embedded)
   const [chosenProject, setChosenProject] = useState<string | null>(null)
   const projectId =
@@ -147,6 +168,8 @@ export function NewBoardDialog({
               name: name.trim(),
               keyPrefix,
               language: lang,
+              ...(icon && { icon }),
+              ...(!copyOf && preset && { preset }),
               ...(copying && projectId !== NEW_PROJECT && { projectId }),
               ...(copyOf && { copyOf })
             },
@@ -154,150 +177,194 @@ export function NewBoardDialog({
           )
         }}
       >
-        <ClosableTitle
+        <DialogHeader
           id={titleId}
           title={
             copying
               ? t('copyBoard.title', { name: copying.name })
               : t('newBoard.title')
           }
-          closeLabel={t('newBoard.close')}
-          onClose={onClose}
+          close={{ label: t('newBoard.close'), onClick: onClose }}
         />
+        <Divider />
         <DialogContent>
-          <TextField
-            label={t('newBoard.name')}
-            value={name}
-            onChange={event => {
-              setName(event.target.value)
-            }}
-            required
-            fullWidth
-            margin="dense"
-            inputRef={focusOnMount}
-            slotProps={{ htmlInput: { maxLength: 100 } }}
-          />
-          <TextField
-            label={t('newBoard.keyPrefix')}
-            value={keyPrefix}
-            onChange={event => {
-              setTypedPrefix(event.target.value.toUpperCase())
-              create.reset()
-            }}
-            required
-            fullWidth
-            margin="dense"
-            error={prefixTaken}
-            helperText={
-              prefixTaken
-                ? t('newBoard.keyPrefixTaken', { prefix: keyPrefix })
-                : proposed
-                  ? t('newBoard.keyPrefixProposed', {
-                      prefix: wanted,
-                      suggestion: proposed
-                    })
-                  : t('newBoard.keyPrefixHelp')
-            }
-            slotProps={{
-              htmlInput: { maxLength: 10, pattern: '[A-Z][A-Z0-9]*' }
-            }}
-          />
-          {freePrefix && (
-            <Button
-              variant="text"
-              size="small"
-              onClick={() => {
-                setTypedPrefix(freePrefix)
-                create.reset()
-              }}
+          <FormRows>
+            {!copying && (
+              <Typography variant="body1" color="textSecondary">
+                {t('newBoard.intro')}
+              </Typography>
+            )}
+            <BesideAvatar
+              avatar={<BoardIconButton icon={icon} onPick={setIcon} />}
             >
-              {t('newBoard.useKeyPrefix', { prefix: freePrefix })}
-            </Button>
-          )}
-          {copying ? (
-            <>
+              <LabeledField id={nameId} label={t('newBoard.name')}>
+                <TextField
+                  id={nameId}
+                  value={name}
+                  placeholder={t('newBoard.namePlaceholder')}
+                  onChange={event => {
+                    setName(event.target.value)
+                  }}
+                  required
+                  fullWidth
+                  inputRef={focusOnMount}
+                  slotProps={{ htmlInput: { maxLength: 100 } }}
+                />
+              </LabeledField>
+            </BesideAvatar>
+            <LabeledField
+              id={prefixId}
+              label={t('newBoard.keyPrefix')}
+              error={prefixTaken}
+              hint={
+                prefixTaken
+                  ? t('newBoard.keyPrefixTaken', { prefix: keyPrefix })
+                  : proposed
+                    ? t('newBoard.keyPrefixProposed', {
+                        prefix: wanted,
+                        suggestion: proposed
+                      })
+                    : t('newBoard.keyPrefixHelp')
+              }
+              action={
+                freePrefix && (
+                  <Button
+                    variant="text"
+                    size="small"
+                    onClick={() => {
+                      setTypedPrefix(freePrefix)
+                      create.reset()
+                    }}
+                  >
+                    {t('newBoard.useKeyPrefix', { prefix: freePrefix })}
+                  </Button>
+                )
+              }
+            >
               <TextField
-                select
-                fullWidth
-                margin="dense"
-                label={t('copyBoard.project')}
-                value={projectId}
+                id={prefixId}
+                value={keyPrefix}
+                placeholder={t('newBoard.keyPrefixPlaceholder')}
                 onChange={event => {
-                  setChosenProject(event.target.value)
+                  setTypedPrefix(event.target.value.toUpperCase())
+                  create.reset()
                 }}
-                helperText={t('copyBoard.projectHelp')}
+                required
+                error={prefixTaken}
                 slotProps={{
-                  select: { native: true },
-                  inputLabel: { shrink: true }
+                  htmlInput: {
+                    maxLength: 10,
+                    size: 12,
+                    pattern: '[A-Z][A-Z0-9]*',
+                    'aria-describedby': hintId(prefixId)
+                  }
                 }}
-              >
-                {targets?.map(project => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-                {!embedded && (
-                  <option value={NEW_PROJECT}>
-                    {t('copyBoard.newProject')}
-                  </option>
-                )}
-              </TextField>
-              <FormGroup className="u-mt-1">
-                {option(t('copyBoard.tasks'), withTasks, setWithTasks)}
-                <FormGroup className="u-pl-2">
-                  {option(
-                    t('copyBoard.assignees'),
-                    withTasks && assignees,
-                    setAssignees,
-                    !withTasks
-                  )}
-                  {option(
-                    t('copyBoard.dueDates'),
-                    withTasks && dueDates,
-                    setDueDates,
-                    !withTasks
-                  )}
+              />
+            </LabeledField>
+            {copying ? (
+              <div>
+                <LabeledField
+                  id={projectFieldId}
+                  label={t('copyBoard.project')}
+                  hint={t('copyBoard.projectHelp')}
+                >
+                  <TextField
+                    id={projectFieldId}
+                    select
+                    fullWidth
+                    value={projectId}
+                    onChange={event => {
+                      setChosenProject(event.target.value)
+                    }}
+                    slotProps={{
+                      select: { native: true },
+                      htmlInput: { 'aria-describedby': hintId(projectFieldId) }
+                    }}
+                  >
+                    {targets?.map(project => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                    {!embedded && (
+                      <option value={NEW_PROJECT}>
+                        {t('copyBoard.newProject')}
+                      </option>
+                    )}
+                  </TextField>
+                </LabeledField>
+                <FormGroup className="u-mt-1">
+                  {option(t('copyBoard.tasks'), withTasks, setWithTasks)}
+                  <FormGroup className="u-pl-2">
+                    {option(
+                      t('copyBoard.assignees'),
+                      withTasks && assignees,
+                      setAssignees,
+                      !withTasks
+                    )}
+                    {option(
+                      t('copyBoard.dueDates'),
+                      withTasks && dueDates,
+                      setDueDates,
+                      !withTasks
+                    )}
+                  </FormGroup>
                 </FormGroup>
-              </FormGroup>
-            </>
-          ) : (
-            templates.length > 0 && (
-              <TextField
-                select
-                fullWidth
-                margin="dense"
+              </div>
+            ) : (
+              <LabeledField
+                id={startId}
                 label={t('newBoard.startFrom')}
-                value={templateId}
-                onChange={event => {
-                  setTemplateId(event.target.value)
-                }}
-                helperText={
-                  template &&
-                  t('newBoard.fromTemplate', {
-                    smart_count: template.openTasks
-                  })
+                hint={
+                  template
+                    ? t('newBoard.fromTemplate', {
+                        smart_count: template.openTasks
+                      })
+                    : preset && t(`newBoard.presetHints.${preset}`)
                 }
-                slotProps={{
-                  select: { native: true },
-                  inputLabel: { shrink: true }
-                }}
               >
-                <option value="">{t('newBoard.emptyBoard')}</option>
-                {templates.map(board => (
-                  <option key={board.id} value={board.id}>
-                    {board.name}
-                  </option>
-                ))}
-              </TextField>
-            )
-          )}
-          {error && !prefixTaken && (
-            <p role="alert">
-              {t(copying ? 'copyBoard.failed' : 'newBoard.failed')}
-            </p>
-          )}
+                <TextField
+                  id={startId}
+                  select
+                  fullWidth
+                  value={start}
+                  onChange={event => {
+                    setPicked(event.target.value)
+                  }}
+                  slotProps={{
+                    select: { native: true },
+                    htmlInput: { 'aria-describedby': hintId(startId) }
+                  }}
+                >
+                  {BOARD_PRESETS.map(each => (
+                    <option key={each} value={each}>
+                      {t(`newBoard.presets.${each}`)}
+                    </option>
+                  ))}
+                  {templates.length > 0 && (
+                    <optgroup label={t('newBoard.templates')}>
+                      {templates.map(board => (
+                        <option key={board.id} value={board.id}>
+                          {board.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </TextField>
+              </LabeledField>
+            )}
+            {error && !prefixTaken && (
+              <Typography role="alert" color="error">
+                {t(copying ? 'copyBoard.failed' : 'newBoard.failed')}
+              </Typography>
+            )}
+          </FormRows>
         </DialogContent>
+        <Divider />
         <DialogActions>
+          <Button variant="secondary" onClick={onClose}>
+            {t('newBoard.cancel')}
+          </Button>
           <Button
             type="submit"
             disabled={

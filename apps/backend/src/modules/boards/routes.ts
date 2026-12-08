@@ -6,6 +6,7 @@ import {
   boardRename,
   boardChangesQuery,
   boardEndDate,
+  boardIcon,
   boardChangesResponse,
   boardResponse,
   boardsQuery,
@@ -297,6 +298,16 @@ export function registerBoards(
       status: 204,
       handler: ({ identity, params, body }) =>
         store.setEndDate(identity, params.boardId, body.endDate)
+    }),
+    defineRoute({
+      method: 'PUT',
+      url: '/boards/:boardId/icon',
+      access: admin,
+      params: boardParams,
+      body: boardIcon,
+      status: 204,
+      handler: ({ identity, params, body }) =>
+        store.setIcon(identity, params.boardId, body.icon)
     }),
     ...(
       [
