@@ -120,7 +120,7 @@ describe('agenda', () => {
     expect((await agenda(alice, 1)).tasks).toEqual([])
   })
 
-  it('lists my open tasks across boards, dated ones first', async () => {
+  it('lists my tasks across boards, dated ones first', async () => {
     const alice = aUser()
     const design = await aBoardOf(alice, 'DES')
     const home = await aBoardOf(alice, 'HOM')
@@ -145,7 +145,7 @@ describe('agenda', () => {
 
     expect(
       response.json<{ tasks: { key: string }[] }>().tasks.map(task => task.key)
-    ).toEqual(['HOM-1', 'DES-1'])
+    ).toEqual(['HOM-1', 'DES-1', 'HOM-2'])
   })
 
   it('refuses an unknown zone', async () => {

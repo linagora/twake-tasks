@@ -245,7 +245,7 @@ describe('FiltersScreen', () => {
     renderRoute(`/filters/${id}`, { boardsApi })
 
     expect(await screen.findByText('Logo')).toBeVisible()
-    expect(screen.getByText('DES-2 · Design · Sub-task of Logo')).toBeVisible()
+    expect(screen.getByText('Sub-task of Logo')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Kanban' }))
     expect(screen.getByText('DES-2 · Design · Sub-task of Logo')).toBeVisible()
   })

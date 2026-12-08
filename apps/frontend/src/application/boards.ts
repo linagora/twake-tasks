@@ -273,6 +273,7 @@ export type AgendaTask = Task & {
   boardId: string
   boardName: string
   parentTitle: string | null
+  subtasks?: { done: number; total: number } | undefined
 }
 
 /** Why a task answers a search: the field that matched, and its text. */
@@ -516,7 +517,7 @@ export interface BoardsApi {
   agenda: (zone: string, days: number) => Promise<Agenda>
   /** Tasks whose key starts with, or whose title, description or comments contain, `text`. */
   search: (text: string, scope?: SearchScope) => Promise<SearchResult[]>
-  /** Open tasks assigned to the signed-in person, dated ones first. */
+  /** Tasks assigned to the signed-in person, open or completed lately, dated ones first. */
   myTasks: () => Promise<AgendaTask[]>
   /** Late tasks are counted from today in `zone`, UTC without one. */
   listBoards: (zone?: string) => Promise<BoardSummary[]>

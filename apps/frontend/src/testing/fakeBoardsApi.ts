@@ -347,18 +347,27 @@ export function fakeBoardsApi(boards: Board[] = []) {
   const agendaTask = (
     board: Board,
     task: Task
-  ): AgendaTask & { projectId: string } => ({
-    ...structuredClone(task),
-    projectId: board.project.id,
-    category:
-      board.sections.find(section => section.id === task.sectionId)?.category ??
-      null,
-    boardId: board.id,
-    boardName: board.name,
-    parentTitle:
-      board.tasks.find(candidate => candidate.id === task.parentId)?.title ??
-      null
-  })
+  ): AgendaTask & { projectId: string } => {
+    const children = board.tasks.filter(each => each.parentId === task.id)
+    return {
+      ...structuredClone(task),
+      projectId: board.project.id,
+      category:
+        board.sections.find(section => section.id === task.sectionId)
+          ?.category ?? null,
+      boardId: board.id,
+      boardName: board.name,
+      parentTitle:
+        board.tasks.find(candidate => candidate.id === task.parentId)?.title ??
+        null,
+      ...(children.length > 0 && {
+        subtasks: {
+          done: children.filter(each => each.completedAt !== null).length,
+          total: children.length
+        }
+      })
+    }
+  }
 
   const filters: Omit<SavedFilter, 'count'>[] = []
   const openTasks = (status: SavedFilter['criteria']['status'] = 'open') =>
@@ -826,13 +835,17 @@ export function fakeBoardsApi(boards: Board[] = []) {
               .filter(
                 task =>
                   task.assignees.some(person => person.userId === 'me') &&
-                  !task.completedAt &&
-                  !task.canceledAt
+                  !task.canceledAt &&
+                  (task.completedAt === null ||
+                    Date.now() - Date.parse(task.completedAt) <
+                      30 * 24 * 3600_000)
               )
               .map(task => agendaTask(board, task))
               .filter(
                 task =>
-                  task.category !== 'completed' && task.category !== 'canceled'
+                  task.completedAt !== null ||
+                  (task.category !== 'completed' &&
+                    task.category !== 'canceled')
               )
           )
           .sort((a, b) =>

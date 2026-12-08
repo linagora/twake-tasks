@@ -2,12 +2,20 @@ import {
   Calendar,
   CalendarToday,
   CheckCircle,
+  CheckList,
   Filter,
   Pen,
   Plus,
   Profile
 } from '@linagora/twake-icons'
-import { Button, Link, ToggleButton, Typography } from '@linagora/twake-mui'
+import {
+  Button,
+  Checkbox,
+  FormControlLabel,
+  Link,
+  ToggleButton,
+  Typography
+} from '@linagora/twake-mui'
 import { memo, useState, type ReactElement, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 
@@ -16,6 +24,7 @@ import {
   type AgendaTask,
   type SearchResult
 } from '@/application/boards'
+import { addDays } from '@/application/reschedule'
 import {
   Card,
   CardTitle,
@@ -23,7 +32,8 @@ import {
   Columns,
   EmptyColumn,
   LabelChip,
-  Meta
+  Meta,
+  MetaChip
 } from '@/ds/Columns'
 import { displayName } from '@/domain/person'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
@@ -31,6 +41,13 @@ import { Highlight } from '@/ds/Highlight'
 import { Icon } from '@/ds/Icon'
 import { ViewToggleGroup } from '@/ds/PageHeader'
 import { TaskGroup, TaskRow } from '@/ds/TaskList'
+import {
+  BoardChip,
+  StatCards,
+  TaskTable,
+  TaskTableGroup,
+  TaskTableRow
+} from '@/ds/TaskTable'
 import {
   AgendaTaskPanel,
   useAgendaPanels,
@@ -41,7 +58,7 @@ import { QuickActions } from '@/ui/agenda/QuickActions'
 import { FilterForm } from '@/ui/agenda/FiltersScreen'
 import { useBoardName } from '@/ui/boards/BoardsScreen'
 import { OriginContext, PageCrumbs, type Origin } from '@/ui/boards/Crumbs'
-import { formatDay, localDay, localToday } from '@/ui/boards/dueLabel'
+import { formatDay, localDay, localToday, shortDay } from '@/ui/boards/dueLabel'
 import { LayoutToggle } from '@/ui/boards/Layouts'
 import { Assignees, DueChip, PriorityChip } from '@/ui/boards/TaskFacts'
 import {
@@ -74,24 +91,18 @@ export function Group({
   label,
   tasks,
   listed = tasks,
-  tone,
-  dated = false,
-  highlight = '',
-  quick = false
+  highlight = ''
 }: {
   label: string
   tasks: (AgendaTask | SearchResult)[]
   /** The whole list, so a parent in another group holds its sub-task's panel. */
   listed?: (AgendaTask | SearchResult)[]
-  tone?: 'error'
-  dated?: boolean
   highlight?: string
-  quick?: boolean
 }): ReactElement {
   const contextOf = useContextOf()
   const panels = useAgendaPanels(listed)
   return (
-    <TaskGroup label={label} count={tasks.length} tone={tone}>
+    <TaskGroup label={label} count={tasks.length}>
       {tasks.map(task => (
         <AgendaRow
           key={task.id}
@@ -99,9 +110,7 @@ export function Group({
           context={contextOf(task)}
           open={panels.isOpen(task.key)}
           onShow={panels.show}
-          showDue={!dated}
           highlight={highlight}
-          quick={quick}
         />
       ))}
     </TaskGroup>
@@ -113,17 +122,13 @@ const AgendaRow = memo(function AgendaRow({
   context,
   open,
   onShow,
-  showDue,
-  highlight,
-  quick
+  highlight
 }: {
   task: AgendaTask | SearchResult
   context: string
   open: boolean
   onShow: AgendaPanels['show']
-  showDue: boolean
   highlight: string
-  quick: boolean
 }): ReactElement {
   const { t } = useI18n()
   const match = 'match' in task ? task.match : null
@@ -162,14 +167,13 @@ const AgendaRow = memo(function AgendaRow({
       facts={
         <>
           {task.priority !== null && <PriorityChip priority={task.priority} />}
-          {showDue && <DueChip task={task} />}
+          <DueChip task={task} />
           {task.labels.map(label => (
             <LabelChip key={label.id} name={label.name} color={label.color} />
           ))}
           {task.assignees.length > 0 && <Assignees people={task.assignees} />}
         </>
       }
-      trailing={quick && <QuickActions task={task} />}
     />
   )
 })
@@ -420,6 +424,7 @@ export function AgendaScreen(
 ): ReactElement {
   const { t } = useI18n()
   const { view } = props
+  const { openNewTask } = useNewTaskParam()
   const [span, setSpan] = useUpcomingSpan()
   const agenda = useAgenda(view, span)
   const title = 'title' in props ? props.title : t(`agenda.${props.view}`)
@@ -427,9 +432,15 @@ export function AgendaScreen(
     'actions' in props ? (
       props.actions
     ) : view === 'mine' ? (
-      <CalendarFeedButton />
+      <>
+        <CalendarFeedButton />
+        <NewTaskButton view={view} />
+      </>
     ) : view === 'upcoming' ? (
-      <SpanToggle value={span} onChange={setSpan} />
+      <>
+        <SpanToggle value={span} onChange={setSpan} />
+        <NewTaskButton view={view} />
+      </>
     ) : undefined
   const form = 'form' in props ? props.form : undefined
   const body = 'body' in props ? props.body : undefined
@@ -481,15 +492,63 @@ export function AgendaScreen(
           !empty &&
           (body ? (
             body(tasks)
+          ) : view === 'mine' ? (
+            <MyTasks today={agenda.data.today} tasks={tasks} />
           ) : (
-            <ByDay
+            <ByDue
               today={agenda.data.today}
               tasks={tasks}
-              quick={view === 'mine'}
+              onAdd={
+                typeof view === 'string'
+                  ? day => {
+                      openNewTask({ dueDate: day })
+                    }
+                  : undefined
+              }
             />
           ))}
       </main>
     </OriginContext>
+  )
+}
+
+function ByDue({
+  today,
+  tasks,
+  onAdd
+}: {
+  today: string
+  tasks: AgendaTask[]
+  onAdd: ((day: string) => void) | undefined
+}): ReactElement {
+  const byDue = useByDue()
+  return (
+    <TaskTableList
+      groups={byDue(tasks, today)}
+      tasks={tasks}
+      quick={false}
+      onAdd={onAdd}
+    />
+  )
+}
+
+function NewTaskButton({
+  view
+}: {
+  view: 'today' | 'upcoming' | 'mine'
+}): ReactElement {
+  const { t } = useI18n()
+  const { openNewTask } = useNewTaskParam()
+  return (
+    <Button
+      variant="secondary"
+      startIcon={<Icon icon={Plus} />}
+      onClick={() => {
+        openNewTask(agendaPreset(view))
+      }}
+    >
+      {t('agenda.newTask')}
+    </Button>
   )
 }
 
@@ -553,7 +612,7 @@ const EMPTY_AGENDA = {
   },
   upcoming: {
     icon: CheckCircle,
-    scope: 'agenda.scope',
+    scope: 'agenda.upcomingScope',
     title: 'agenda.upcomingEmpty'
   },
   mine: {
@@ -615,52 +674,323 @@ function ByCompletion({ tasks }: { tasks: AgendaTask[] }): ReactElement {
   )
 }
 
-function ByDay({
-  today,
+interface TableGroup {
+  /** Two boards of different projects can share a name. */
+  id?: string
+  label: string
+  tasks: AgendaTask[]
+  tone?: 'error'
+  /** The day its tasks are due on, where a task can be added. */
+  day?: string
+}
+
+// A done task is never late: a filter of any status lists it under its day.
+const isLate = (task: AgendaTask, today: string) =>
+  task.completedAt === null && task.dueDate !== null && task.dueDate < today
+
+const isOpen = (task: AgendaTask) => task.completedAt === null
+
+function useDayLabel(): (day: string, today: string) => string {
+  const { t, lang } = useI18n()
+  return (day, today) => {
+    const weekday = new Intl.DateTimeFormat(lang, {
+      weekday: 'long',
+      timeZone: 'UTC'
+    }).format(new Date(day))
+    const name =
+      day === today
+        ? t('agenda.today')
+        : weekday.charAt(0).toLocaleUpperCase(lang) + weekday.slice(1)
+    return `${name} · ${shortDay(day, lang)}`
+  }
+}
+
+function useByDue(): (tasks: AgendaTask[], today: string) => TableGroup[] {
+  const { t } = useI18n()
+  const dayLabel = useDayLabel()
+  return (tasks, today) => {
+    const late = tasks.filter(task => isLate(task, today))
+    const onTime = tasks.filter(task => !isLate(task, today))
+    const days = [
+      ...new Set(onTime.flatMap(task => (task.dueDate ? [task.dueDate] : [])))
+    ].sort()
+    const undated = tasks.filter(task => task.dueDate === null)
+    return [
+      ...(late.length > 0
+        ? [{ label: t('agenda.overdue'), tasks: late, tone: 'error' as const }]
+        : []),
+      ...days.map(day => ({
+        label: dayLabel(day, today),
+        tasks: onTime.filter(task => task.dueDate === day),
+        // Completed tasks list past days, where no task is added.
+        ...(day >= today && { day })
+      })),
+      ...(undated.length > 0
+        ? [{ label: t('agenda.noDate'), tasks: undated }]
+        : [])
+    ]
+  }
+}
+
+function useByBoard(): (tasks: AgendaTask[]) => TableGroup[] {
+  const boardName = useBoardName()
+  return tasks =>
+    [...new Map(tasks.map(task => [task.boardId, task])).values()]
+      .map(({ boardId, boardName: name }) => ({
+        id: boardId,
+        label: boardName({ id: boardId, name }),
+        tasks: tasks.filter(task => task.boardId === boardId)
+      }))
+      .sort((one, other) => one.label.localeCompare(other.label))
+}
+
+function useByPriority(): (tasks: AgendaTask[]) => TableGroup[] {
+  const { t } = useI18n()
+  return tasks =>
+    ([1, 2, 3, 4, null] as const)
+      .map(priority => ({
+        label:
+          priority === null
+            ? t('agenda.noPriority')
+            : t('board.priorityLabel', { level: priority }),
+        tasks: tasks.filter(task => task.priority === priority)
+      }))
+      .filter(group => group.tasks.length > 0)
+}
+
+function TaskTableList({
+  groups,
   tasks,
+  quick,
+  onAdd
+}: {
+  groups: TableGroup[]
+  /** The whole list, so a parent in another group holds its sub-task's panel. */
+  tasks: AgendaTask[]
+  quick: boolean
+  onAdd?: ((day: string) => void) | undefined
+}): ReactElement {
+  const { t } = useI18n()
+  const panels = useAgendaPanels(tasks)
+  return (
+    <TaskTable>
+      {groups.map(group => {
+        const { day } = group
+        return (
+          <TaskTableGroup
+            key={group.id ?? group.label}
+            label={group.label}
+            count={group.tasks.length}
+            tone={group.tone}
+            icon={
+              group.tone === 'error' && <Icon icon={CalendarToday} size={14} />
+            }
+            add={
+              day !== undefined && onAdd
+                ? {
+                    label: t('agenda.addOn', { day: group.label }),
+                    onClick: () => {
+                      onAdd(day)
+                    }
+                  }
+                : undefined
+            }
+          >
+            {group.tasks.map(task => (
+              <TableRow
+                key={task.id}
+                task={task}
+                open={panels.isOpen(task.key)}
+                onShow={panels.show}
+                quick={quick && isOpen(task)}
+              />
+            ))}
+          </TaskTableGroup>
+        )
+      })}
+    </TaskTable>
+  )
+}
+
+const TableRow = memo(function TableRow({
+  task,
+  open,
+  onShow,
   quick
+}: {
+  task: AgendaTask
+  open: boolean
+  onShow: AgendaPanels['show']
+  quick: boolean
+}): ReactElement {
+  const { t } = useI18n()
+  const boardName = useBoardName()
+  return (
+    <TaskTableRow
+      label={`${task.key} ${task.title}`}
+      done={!isOpen(task)}
+      title={
+        <>
+          <Link
+            component="button"
+            variant="body1"
+            color="inherit"
+            underline="hover"
+            className="u-ta-left"
+            onClick={() => {
+              onShow(task.key)
+            }}
+          >
+            {task.title}
+          </Link>
+          {open && <AgendaTaskPanel task={task} />}
+          {task.parentTitle && (
+            <Typography variant="caption" color="textSecondary" noWrap>
+              {t('agenda.subtaskOf', { title: task.parentTitle })}
+            </Typography>
+          )}
+          {task.labels.map(label => (
+            <LabelChip key={label.id} name={label.name} color={label.color} />
+          ))}
+        </>
+      }
+      taskKey={task.key}
+      board={
+        <BoardChip
+          name={boardName({ id: task.boardId, name: task.boardName })}
+        />
+      }
+      subtasks={
+        task.subtasks && (
+          <MetaChip
+            icon={<Icon icon={CheckList} />}
+            label={t('board.subtaskProgress', task.subtasks)}
+          >
+            {`${String(task.subtasks.done)}/${String(task.subtasks.total)}`}
+          </MetaChip>
+        )
+      }
+      priority={
+        task.priority !== null && <PriorityChip priority={task.priority} />
+      }
+      due={<DueChip task={task} />}
+      people={
+        task.assignees.length > 0 && <Assignees people={task.assignees} />
+      }
+      actions={quick && <QuickActions task={task} />}
+    />
+  )
+})
+
+const GROUPINGS = ['due', 'board', 'priority'] as const
+type Grouping = (typeof GROUPINGS)[number]
+
+const useGrouping = () =>
+  useStoredChoice<Grouping>('twake-tasks:mine-group', GROUPINGS)
+
+function endOfWeek(today: string): string {
+  // Weeks start on Monday, so Sunday ends them.
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
+  return addDays(today, (7 - weekday) % 7)
+}
+
+function MyTasks({
+  today,
+  tasks
 }: {
   today: string
   tasks: AgendaTask[]
-  quick: boolean
 }): ReactElement {
-  const { t, lang } = useI18n()
-  // A done task is never late: a filter of any status lists it under its day.
-  const late = (task: AgendaTask) =>
-    task.completedAt === null && task.dueDate !== null && task.dueDate < today
-  const overdue = tasks.filter(late)
-  const undated = tasks.filter(task => task.dueDate === null)
-  const onTime = tasks.filter(task => !late(task))
-  const days = [
-    ...new Set(onTime.flatMap(task => (task.dueDate ? [task.dueDate] : [])))
-  ]
+  const { t } = useI18n()
+  const { openNewTask } = useNewTaskParam()
+  const [grouping, setGrouping] = useGrouping()
+  const [showCompleted, setShowCompleted] = useState(false)
+  const byDue = useByDue()
+  const byBoard = useByBoard()
+  const byPriority = useByPriority()
+  const open = tasks.filter(isOpen)
+  const completed = tasks.length - open.length
+  const weekEnd = endOfWeek(today)
+  const listed = showCompleted ? tasks : open
+  const groups =
+    grouping === 'board'
+      ? byBoard(listed)
+      : grouping === 'priority'
+        ? byPriority(listed)
+        : byDue(listed, today)
   return (
     <>
-      {overdue.length > 0 && (
-        <Group
-          label={t('agenda.overdue')}
-          tasks={overdue}
-          listed={tasks}
-          tone="error"
-          quick={quick}
+      <StatCards
+        label={t('agenda.stats')}
+        stats={[
+          { label: t('agenda.statOpen'), value: open.length },
+          {
+            label: t('agenda.statLate'),
+            value: open.filter(task => isLate(task, today)).length
+          },
+          {
+            label: t('agenda.statToday'),
+            value: open.filter(task => task.dueDate === today).length
+          },
+          {
+            label: t('agenda.statWeek'),
+            value: open.filter(
+              task =>
+                task.dueDate !== null &&
+                task.dueDate >= today &&
+                task.dueDate <= weekEnd
+            ).length
+          }
+        ]}
+      />
+      <div className="u-flex u-flex-wrap u-flex-items-center u-flex-justify-between u-mb-1">
+        <div className="u-flex u-flex-items-center">
+          <Typography
+            id="mine-grouping"
+            variant="caption"
+            color="textSecondary"
+            className="u-mr-1"
+          >
+            {t('agenda.groupBy')}
+          </Typography>
+          <ViewToggleGroup
+            exclusive
+            size="small"
+            value={grouping}
+            aria-labelledby="mine-grouping"
+            onChange={(_event, next: Grouping | null) => {
+              if (next) setGrouping(next)
+            }}
+          >
+            {GROUPINGS.map(each => (
+              <ToggleButton key={each} value={each}>
+                {t(`agenda.grouping.${each}`)}
+              </ToggleButton>
+            ))}
+          </ViewToggleGroup>
+        </div>
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={showCompleted}
+              onChange={event => {
+                setShowCompleted(event.target.checked)
+              }}
+            />
+          }
+          label={t('agenda.showCompleted', { count: completed })}
         />
-      )}
-      {days.map(day => (
-        <Group
-          key={day}
-          label={day === today ? t('agenda.today') : formatDay(day, lang)}
-          tasks={onTime.filter(task => task.dueDate === day)}
-          listed={tasks}
-          dated
-          quick={quick}
-        />
-      ))}
-      {undated.length > 0 && (
-        <Group
-          label={t('agenda.noDate')}
-          tasks={undated}
-          listed={tasks}
-          quick={quick}
+      </div>
+      {listed.length === 0 ? (
+        <AgendaEmpty view="mine" />
+      ) : (
+        <TaskTableList
+          groups={groups}
+          tasks={listed}
+          quick
+          onAdd={day => {
+            openNewTask({ dueDate: day, assignToMe: true })
+          }}
         />
       )}
     </>

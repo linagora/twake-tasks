@@ -4,17 +4,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
 import { findEmptyState } from '@/testing/emptyState'
 import { renderRoute } from '@/testing/renderWithProviders'
-import { formatDay, localToday, localZone } from '@/ui/boards/dueLabel'
+import { localToday, localZone, shortDay } from '@/ui/boards/dueLabel'
 
-// Each render of a row highlights its title once.
+// Each render of a row draws its due date once.
 const titleRenders = vi.hoisted(() => new Map<string, number>())
-vi.mock(import('@/ds/Highlight'), async importOriginal => {
+vi.mock(import('@/ui/boards/TaskFacts'), async importOriginal => {
   const actual = await importOriginal()
   return {
     ...actual,
-    Highlight: (props: Parameters<typeof actual.Highlight>[0]) => {
-      titleRenders.set(props.text, (titleRenders.get(props.text) ?? 0) + 1)
-      return actual.Highlight(props)
+    DueChip: (props: Parameters<typeof actual.DueChip>[0]) => {
+      const { title } = props.task
+      titleRenders.set(title, (titleRenders.get(title) ?? 0) + 1)
+      return actual.DueChip(props)
     }
   }
 })
@@ -40,9 +41,7 @@ describe('AgendaScreen', () => {
     const { boardsApi } = boards()
     renderRoute('/today', { boardsApi })
 
-    const overdue = within(
-      await screen.findByRole('region', { name: 'Overdue' })
-    )
+    const overdue = within(await screen.findByRole('region', { name: 'Late' }))
     fireEvent.click(overdue.getByRole('button', { name: 'Poster' }))
     // Its full page opens over Today, which its breadcrumb starts from.
     const panel = within(
@@ -58,7 +57,7 @@ describe('AgendaScreen', () => {
     )
     expect(crumbs.getByText('DES-2')).toHaveAttribute('aria-current', 'page')
     fireEvent.click(panel.getByRole('button', { name: 'Close' }))
-    const today = within(screen.getByRole('region', { name: 'Today' }))
+    const today = within(screen.getByRole('region', { name: /^Today · / }))
     expect(today.getByText('Logo')).toBeVisible()
     expect(screen.queryByText('Flyer')).not.toBeInTheDocument()
     expect(boardsApi.agenda).toHaveBeenCalledWith(localZone(), 1)
@@ -74,9 +73,7 @@ describe('AgendaScreen', () => {
     const row = within(
       await screen.findByRole('listitem', { name: 'INBOX-1 Renouveler' })
     )
-    expect(
-      await row.findByText('INBOX-1 · Boîte de réception')
-    ).toBeInTheDocument()
+    expect(await row.findByText('Boîte de réception')).toBeInTheDocument()
   })
 
   it('links the task opened from Today to its board, named with its project', async () => {
@@ -279,9 +276,9 @@ describe('AgendaScreen', () => {
     })
   })
 
-  it('shows the key, board, priority, assignees and labels of each task', async () => {
+  it('shows the key, board, sub-tasks, priority, due date, assignees and labels of each task', async () => {
     const { design, boardsApi } = boards()
-    design.tasks[0] = aTask(null, {
+    const logo = aTask(null, {
       key: 'DES-1',
       title: 'Logo',
       dueDate: day(0),
@@ -291,29 +288,75 @@ describe('AgendaScreen', () => {
       ],
       labels: [{ id: 'l1', name: 'client', color: null }]
     })
+    design.tasks[0] = logo
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Colors',
+        parentId: logo.id,
+        completedAt: new Date().toISOString()
+      }),
+      aTask(null, { key: 'DES-5', title: 'Fonts', parentId: logo.id })
+    )
     renderRoute('/today', { boardsApi })
 
-    const row = within(await screen.findByRole('listitem', { name: /Logo/ }))
+    const row = within(
+      await screen.findByRole('listitem', { name: 'DES-1 Logo' })
+    )
 
-    expect(row.getByText('DES-1 · Design')).toBeVisible()
+    expect(row.getByText('DES-1')).toBeVisible()
+    expect(row.getByText('Design')).toBeVisible()
+    expect(
+      row.getByRole('img', { name: 'Sub-tasks, 1 of 2 done' })
+    ).toBeVisible()
     expect(row.getByRole('img', { name: 'Priority 1' })).toBeVisible()
+    expect(row.getByRole('img', { name: /^Due / })).toBeVisible()
     expect(
       row.getByRole('img', { name: 'Assigned to Ana Lopez' })
     ).toBeVisible()
     expect(row.getByText('client')).toBeVisible()
   })
 
-  it('leaves the day out of rows already grouped by day', async () => {
+  it('names each day with its weekday, folds it, and adds a task due on it', async () => {
     const { boardsApi } = boards()
-    renderRoute('/upcoming', { boardsApi })
+    const { router } = renderRoute('/upcoming', { boardsApi })
 
-    const flyer = within(await screen.findByRole('listitem', { name: /Flyer/ }))
-    expect(flyer.queryByLabelText(/due /i)).toBeNull()
+    const weekday = new Intl.DateTimeFormat('en', {
+      weekday: 'long',
+      timeZone: 'UTC'
+    }).format(new Date(day(3)))
+    const label = `${weekday} · ${shortDay(day(3), 'en')}`
+    const group = within(await screen.findByRole('region', { name: label }))
+    expect(group.getByText('Flyer')).toBeVisible()
     expect(
-      within(screen.getByRole('listitem', { name: /Poster/ })).getByLabelText(
-        /^Overdue, due /
+      within(screen.getByRole('region', { name: 'Late' })).queryByRole(
+        'button',
+        { name: /^Add a task on/ }
       )
+    ).toBeNull()
+
+    fireEvent.click(group.getByRole('button', { expanded: true }))
+    expect(screen.queryByText('Flyer')).not.toBeInTheDocument()
+    fireEvent.click(
+      group.getByRole('button', { name: `Add a task on ${label}` })
+    )
+    expect(
+      await screen.findByRole('dialog', { name: 'Create a task' })
     ).toBeVisible()
+    expect(router.state.location.search).toBe(`?new=task&due=${day(3)}`)
+  })
+
+  it('offers a new task due tomorrow from Upcoming', async () => {
+    const { router } = renderRoute('/upcoming', {
+      boardsApi: boards().boardsApi
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New task' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Create a task' })
+    ).toBeVisible()
+    expect(router.state.location.search).toBe(`?new=task&due=${day(1)}`)
   })
 
   it('shows the next seven days on Upcoming', async () => {
@@ -353,7 +396,9 @@ describe('AgendaScreen', () => {
     fireEvent.click(span.getByRole('button', { name: '14 days' }))
     expect(
       within(
-        await screen.findByRole('region', { name: formatDay(day(9), 'en') })
+        await screen.findByRole('region', {
+          name: new RegExp(` · ${shortDay(day(9), 'en')}$`)
+        })
       ).getByText('Launch')
     ).toBeVisible()
     expect(boardsApi.agenda).toHaveBeenLastCalledWith(localZone(), 14)
@@ -399,6 +444,106 @@ describe('AgendaScreen', () => {
     ).toHaveAttribute('href', '/mine')
   })
 
+  describe('My tasks', () => {
+    const me = { userId: 'me', email: 'me@example.com', name: null }
+
+    function myBoards() {
+      const design = aBoard({ name: 'Design', keyPrefix: 'DES' })
+      const web = aBoard({ name: 'Web', keyPrefix: 'WEB' })
+      // Weeks start on Monday: the day after today is this week unless today is Sunday.
+      const sunday = new Date(`${day(0)}T00:00:00Z`).getUTCDay() === 0
+      design.tasks = [
+        aTask(null, {
+          key: 'DES-1',
+          title: 'Poster',
+          dueDate: day(-2),
+          priority: 2,
+          assignees: [me]
+        }),
+        aTask(null, {
+          key: 'DES-2',
+          title: 'Logo',
+          dueDate: day(0),
+          assignees: [me]
+        }),
+        aTask(null, {
+          key: 'DES-3',
+          title: 'Shipped',
+          dueDate: day(0),
+          assignees: [me],
+          completedAt: new Date().toISOString()
+        })
+      ]
+      web.tasks = [
+        aTask(null, {
+          key: 'WEB-1',
+          title: 'Landing',
+          dueDate: day(sunday ? 8 : 1),
+          priority: 1,
+          assignees: [me]
+        })
+      ]
+      return { boardsApi: fakeBoardsApi([web, design]), sunday }
+    }
+
+    it('counts the open, late, today and this week tasks', async () => {
+      const { boardsApi, sunday } = myBoards()
+      renderRoute('/mine', { boardsApi })
+
+      const stats = within(
+        await screen.findByRole('list', { name: 'Your tasks in numbers' })
+      )
+      const items = stats.getAllByRole('listitem')
+      expect(items.map(item => item.textContent)).toEqual([
+        'open3',
+        'late1',
+        'today1',
+        `this week${sunday ? '1' : '2'}`
+      ])
+    })
+
+    it('groups the tasks by due date, board or priority, and keeps the choice', async () => {
+      const { boardsApi } = myBoards()
+      const { unmount } = renderRoute('/mine', { boardsApi })
+
+      expect(await screen.findByRole('region', { name: 'Late' })).toBeVisible()
+      const grouping = within(screen.getByRole('group', { name: 'Group by' }))
+      fireEvent.click(grouping.getByRole('button', { name: 'Board' }))
+      expect(
+        screen.getAllByRole('region').map(region => region.ariaLabel)
+      ).toEqual(['Design', 'Web'])
+
+      fireEvent.click(grouping.getByRole('button', { name: 'Priority' }))
+      expect(
+        screen.getAllByRole('region').map(region => region.ariaLabel)
+      ).toEqual(['Priority 1', 'Priority 2', 'No priority'])
+      unmount()
+
+      renderRoute('/mine', { boardsApi })
+      expect(
+        await screen.findByRole('region', { name: 'No priority' })
+      ).toBeVisible()
+    })
+
+    it('shows the completed tasks on demand, without quick actions', async () => {
+      const { boardsApi } = myBoards()
+      renderRoute('/mine', { boardsApi })
+
+      await screen.findByText('Logo')
+      expect(screen.queryByText('Shipped')).not.toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole('checkbox', { name: 'Show completed (1)' })
+      )
+
+      const shipped = within(
+        await screen.findByRole('listitem', { name: 'DES-3 Shipped' })
+      )
+      expect(
+        shipped.queryByRole('button', { name: 'Mark as done' })
+      ).not.toBeInTheDocument()
+    })
+  })
+
   it('says which tasks Today, Upcoming and My tasks hold', async () => {
     const { boardsApi } = boards()
     renderRoute('/today', { boardsApi })
@@ -416,24 +561,32 @@ describe('AgendaScreen', () => {
       )
     )
     expect(
-      await screen.findByText('Open tasks assigned to you on any board.')
+      await screen.findByText(
+        'The tasks assigned to you, across all your boards.'
+      )
     ).toBeVisible()
   })
 
   it.each([
-    ['/today', 'Nothing due today', 0],
-    ['/upcoming', 'Nothing due in the coming days', 1]
+    [
+      '/today',
+      'Nothing due today',
+      0,
+      'Tasks assigned to you, and unassigned tasks of your boards outside spaces.'
+    ],
+    [
+      '/upcoming',
+      'Nothing due in the coming days',
+      1,
+      'Your tasks and unassigned tasks from your boards'
+    ]
   ])(
     'offers to create a task when %s says "%s", due on day +%i',
-    async (path, title, offset) => {
+    async (path, title, offset, scope) => {
       const { router } = renderRoute(path, { boardsApi: fakeBoardsApi() })
 
       const empty = within(await findEmptyState(title))
-      expect(
-        screen.getAllByText(
-          'Tasks assigned to you, and unassigned tasks of your boards outside spaces.'
-        )
-      ).toHaveLength(1)
+      expect(screen.getAllByText(scope)).toHaveLength(1)
       expect(screen.queryByText('You are all caught up.')).toBeNull()
       fireEvent.click(empty.getByRole('button', { name: 'Create task' }))
 
@@ -449,7 +602,7 @@ describe('AgendaScreen', () => {
 
     const empty = await findEmptyState('Nothing assigned to you')
     expect(
-      screen.getByText('Open tasks assigned to you on any board.')
+      screen.getByText('The tasks assigned to you, across all your boards.')
     ).toBeVisible()
     fireEvent.click(within(empty).getByRole('button', { name: 'Create task' }))
 
@@ -501,9 +654,9 @@ describe('AgendaScreen', () => {
       const poster = await rowOf('DES-1 Poster')
       fireEvent.click(poster.getByRole('button', { name: 'Move to today' }))
       expect(
-        within(await screen.findByRole('region', { name: 'Today' })).getByText(
-          'Poster'
-        )
+        within(
+          await screen.findByRole('region', { name: /^Today · / })
+        ).getByText('Poster')
       ).toBeVisible()
       // The deadline keeps its gap to the due date.
       expect(boardsApi.editTask).toHaveBeenLastCalledWith(
@@ -625,11 +778,12 @@ describe('AgendaScreen', () => {
       ]
       renderRoute('/mine', { boardsApi: fakeBoardsApi([design, web]) })
 
+      // Hidden until the row is hovered or focused.
       expect(
         await (
           await rowOf('WEB-1 Landing')
         ).findByRole('button', { name: 'Mark as done' })
-      ).toBeVisible()
+      ).toBeInTheDocument()
       const poster = await rowOf('DES-1 Poster')
       expect(poster.queryByRole('button', { name: 'Mark as done' })).toBeNull()
     })
