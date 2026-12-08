@@ -246,6 +246,37 @@ describe('saved filters', () => {
     ).toBe(400)
   })
 
+  it('counts the tasks each filter finds, due dates from today in the zone given', async () => {
+    const owner = aUser()
+    const design = await aBoardOf(owner, 'DES')
+    const other = await aBoardOf(aUser(), 'OTH')
+    await design.add('Urgent', { priority: 1, dueDate: today })
+    await design.add('Low', { priority: 4 })
+    await other.add('Urgent elsewhere', { priority: 1 })
+    for (const [name, criteria] of [
+      ['Today', { due: ['today'] }],
+      ['Urgent', { priority: [1] }],
+      ['All', {}]
+    ] as const) {
+      await api.as(owner).post('/filters', { name, criteria })
+    }
+    const counts = async (query: string) =>
+      (await api.as(owner).get(`/filters${query}`))
+        .json<{ filters: { name: string; count: number }[] }>()
+        .filters.map(({ name, count }) => [name, count])
+
+    expect(await counts(`?zone=${zone}`)).toEqual([
+      ['All', 2],
+      ['Today', 1],
+      ['Urgent', 1]
+    ])
+    expect(await counts('')).toEqual([
+      ['All', 2],
+      ['Today', todayIn(null) === today ? 1 : 0],
+      ['Urgent', 1]
+    ])
+  })
+
   it('keeps filters to the person who saved them, until deleted', async () => {
     const owner = aUser()
     const other = aUser({ organizationId: owner.organizationId })
@@ -259,7 +290,13 @@ describe('saved filters', () => {
       (await api.as(owner).get('/filters')).json<{ filters: unknown[] }>()
     ).toEqual({
       filters: [
-        { id, name: 'Urgent', criteria: { priority: [1] }, favorite: false }
+        {
+          id,
+          name: 'Urgent',
+          criteria: { priority: [1] },
+          favorite: false,
+          count: 0
+        }
       ]
     })
     expect(
@@ -307,7 +344,13 @@ describe('saved filters', () => {
       (await api.as(owner).get('/filters')).json<{ filters: unknown[] }>()
         .filters
     ).toEqual([
-      { id, name: 'Urgent', criteria: { priority: [1] }, favorite: false }
+      {
+        id,
+        name: 'Urgent',
+        criteria: { priority: [1] },
+        favorite: false,
+        count: 0
+      }
     ])
   })
 
@@ -368,7 +411,8 @@ describe('saved filters', () => {
           id,
           name: 'Client fires',
           criteria: { label: ['client'], priority: [1] },
-          favorite: false
+          favorite: false,
+          count: 1
         }
       ]
     })
@@ -385,7 +429,8 @@ describe('saved filters', () => {
           id,
           name: 'Clients',
           criteria: { label: ['client'], priority: [1] },
-          favorite: false
+          favorite: false,
+          count: 1
         }
       ]
     })

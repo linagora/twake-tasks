@@ -11,7 +11,8 @@ import {
   Tooltip,
   Typography,
   useMediaQuery,
-  useTheme
+  useTheme,
+  type Theme
 } from '@linagora/twake-mui'
 import {
   createContext,
@@ -470,6 +471,21 @@ export function Inline({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
+/** A select that reads as a property's text value until hovered. */
+export const propertySelectSx = (theme: Theme) => ({
+  ...theme.typography.body2,
+  ml: -1,
+  '& .MuiSelect-select': { py: 0.75, pl: 1, minHeight: 'auto' },
+  '&, &.Mui-disabled': {
+    bgcolor: 'transparent',
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' }
+  },
+  '&:hover:not(.Mui-disabled)': { bgcolor: 'action.hover' },
+  '&:hover .MuiOutlinedInput-notchedOutline': {
+    borderColor: 'transparent'
+  }
+})
+
 export function PropertySelect({
   labelId,
   value,
@@ -492,23 +508,11 @@ export function PropertySelect({
       inputRef={inputRef}
       value={value}
       displayEmpty
-      SelectDisplayProps={{ 'aria-labelledby': labelId }}
+      labelId={labelId}
       onChange={event => {
         onChange(event.target.value)
       }}
-      sx={theme => ({
-        ...theme.typography.body2,
-        ml: -1,
-        '& .MuiSelect-select': { py: 0.75, pl: 1, minHeight: 'auto' },
-        '&, &.Mui-disabled': {
-          bgcolor: 'transparent',
-          '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' }
-        },
-        '&:hover:not(.Mui-disabled)': { bgcolor: 'action.hover' },
-        '&:hover .MuiOutlinedInput-notchedOutline': {
-          borderColor: 'transparent'
-        }
-      })}
+      sx={propertySelectSx}
     >
       {options.map(option => (
         <MenuItem key={option.value} value={option.value}>

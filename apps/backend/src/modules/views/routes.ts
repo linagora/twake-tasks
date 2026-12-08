@@ -5,6 +5,7 @@ import {
   calendarFeedParams,
   filterChanges,
   filterParams,
+  filtersQuery,
   newFilter,
   searchQuery,
   searchResponse,
@@ -94,8 +95,9 @@ export function registerViews(
       method: 'GET',
       url: '/filters',
       access: self,
-      handler: ({ identity }) =>
-        under('filters', filterStore.listFilters(identity))
+      query: filtersQuery,
+      handler: ({ identity, query }) =>
+        under('filters', filterStore.listFilters(identity, query.zone ?? null))
     }),
     defineRoute({
       method: 'GET',

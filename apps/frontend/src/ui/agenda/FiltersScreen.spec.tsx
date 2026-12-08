@@ -37,6 +37,23 @@ async function pick(criterion: string, ...options: string[]) {
   })
 }
 
+async function closePicker(name: string) {
+  fireEvent.keyDown(screen.getByRole('dialog', { name }), { key: 'Escape' })
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name })).toBeNull()
+  })
+}
+
+/** The chips of a saved filter's card, each read with its criterion's name. */
+async function chipsOf(name: string) {
+  const card = within(await screen.findByRole('listitem', { name }))
+  return [
+    ...card
+      .getByRole('group', { name: 'Criteria' })
+      .querySelectorAll('.MuiChip-label')
+  ].map(chip => chip.textContent)
+}
+
 describe('FiltersScreen', () => {
   it('titles the page with its breadcrumb, with no title repeating it', async () => {
     renderRoute('/filters', { boardsApi: fakeBoardsApi() })
@@ -50,17 +67,60 @@ describe('FiltersScreen', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 
-  it('keeps each select label clear of its value', async () => {
+  it('opens New filter as a dialog, with one row per criterion', async () => {
     renderRoute('/filters', { boardsApi: boards() })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'New filter' }))
-    for (const name of ['Board', 'Assignee', 'Priority', 'Label', 'Due']) {
-      const field = await screen.findByRole('combobox', { name })
-      expect(field).toHaveTextContent('Any')
-      expect(
-        document.getElementById(field.getAttribute('aria-labelledby') ?? '')
-      ).toHaveAttribute('data-shrink', 'true')
-    }
+    expect(
+      await screen.findByText(
+        'Save task views to access them with a single click.'
+      )
+    ).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'New filter' }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'New filter' })
+    )
+    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveAttribute(
+      'placeholder',
+      'Filter name'
+    )
+    expect(
+      dialog
+        .getAllByRole('combobox')
+        .map(field => [
+          document.getElementById(field.getAttribute('aria-labelledby') ?? '')
+            ?.textContent,
+          field.textContent
+        ])
+    ).toEqual([
+      ['Status', 'Open'],
+      ['Assignee', 'Any'],
+      ['Priority', 'Any'],
+      ['Label', 'Any'],
+      ['Due', 'Any'],
+      ['Board', 'Any'],
+      ['Section', 'Any'],
+      ['Created by', 'Any']
+    ])
+    expect(dialog.getByRole('button', { name: 'Create filter' })).toBeDisabled()
+  })
+
+  it('counts the tasks each saved filter finds', async () => {
+    const boardsApi = boards()
+    await boardsApi.createFilter({ name: 'P1', criteria: { priority: [1] } })
+    await boardsApi.createFilter({ name: 'P2', criteria: { priority: [2] } })
+    await boardsApi.createFilter({ name: 'P3', criteria: { priority: [3] } })
+    renderRoute('/filters', { boardsApi })
+
+    expect(
+      await screen.findByRole('listitem', { name: 'P1' })
+    ).toHaveTextContent('2 tasks')
+    expect(screen.getByRole('listitem', { name: 'P2' })).toHaveTextContent(
+      '1 task'
+    )
+    expect(screen.getByRole('listitem', { name: 'P3' })).toHaveTextContent(
+      '0 tasks'
+    )
+    expect(boardsApi.listFilters).toHaveBeenCalledWith(localZone())
   })
 
   it('saves a filter and opens its tasks', async () => {
@@ -77,7 +137,7 @@ describe('FiltersScreen', () => {
     expect(
       screen.getByRole('combobox', { name: 'Priority' })
     ).toHaveTextContent('P1 or P2')
-    fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create filter' }))
     fireEvent.click(await screen.findByRole('link', { name: 'Client fires' }))
 
     expect(
@@ -103,10 +163,25 @@ describe('FiltersScreen', () => {
     const name = await screen.findByLabelText('Name')
     expect(name).toHaveFocus()
     fireEvent.change(name, { target: { value: 'Client fires' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create filter' }))
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Client fires' })).toHaveFocus()
+    })
+  })
+
+  it('moves the focus from the Edit button to the link of the filter saved', async () => {
+    const boardsApi = boards()
+    await boardsApi.createFilter({ name: 'Design work', criteria: {} })
+    renderRoute('/filters', { boardsApi })
+
+    const edit = await screen.findByRole('button', { name: 'Edit Design work' })
+    edit.focus()
+    fireEvent.click(edit)
+    fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Design work' })).toHaveFocus()
     })
   })
 
@@ -115,14 +190,18 @@ describe('FiltersScreen', () => {
     await boardsApi.createFilter({ name: 'Design work', criteria: {} })
     renderRoute('/filters', { boardsApi })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'New filter' }))
+    const create = await screen.findByRole('button', { name: 'New filter' })
+    create.focus()
+    fireEvent.click(create)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByRole('button', { name: 'New filter' })).toHaveFocus()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(create).toHaveFocus()
 
     const edit = await screen.findByRole('button', { name: 'Edit Design work' })
+    edit.focus()
     fireEvent.click(edit)
     expect(screen.getByLabelText('Name')).toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(edit).toHaveFocus()
   })
 
@@ -207,14 +286,12 @@ describe('FiltersScreen', () => {
     await boardsApi.createFilter({ name: 'Everything', criteria: {} })
     renderRoute('/filters', { boardsApi })
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Client fires' })
-    ).toHaveTextContent(
-      'Priority: P1 · Label: client · Due: Overdue, Today, or Next 7 days'
-    )
-    expect(
-      screen.getByRole('listitem', { name: 'Everything' })
-    ).toHaveTextContent('All tasks')
+    expect(await chipsOf('Client fires')).toEqual([
+      'Priority: P1',
+      'Label: client',
+      'Due: Overdue, Today, or Next 7 days'
+    ])
+    expect(await chipsOf('Everything')).toEqual(['All tasks'])
   })
 
   it('saves the words, sections, status and creator a filter looks for', async () => {
@@ -275,17 +352,16 @@ describe('FiltersScreen', () => {
       picker.queryByRole('menuitemcheckbox', { name: 'Nobody' })
     ).toBeNull()
     fireEvent.click(picker.getByRole('menuitemcheckbox', { name: 'Me' }))
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull()
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
+    await closePicker('Created by')
+    fireEvent.click(screen.getByRole('button', { name: 'Create filter' }))
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Shipped' })
-    ).toHaveTextContent(
-      'Contains: “invoice” · Section: In progress · Status: Done · Completed: Last 7 days · Created by: Me'
-    )
+    expect(await chipsOf('Shipped')).toEqual([
+      'Contains: “invoice”',
+      'Section: In progress',
+      'Status: Done',
+      'Completed: Last 7 days',
+      'Created by: Me'
+    ])
     expect(boardsApi.createFilter).toHaveBeenCalledWith({
       name: 'Shipped',
       criteria: {
@@ -376,18 +452,13 @@ describe('FiltersScreen', () => {
     expect(picker.getByRole('menuitemcheckbox')).toHaveAccessibleName('Me')
     fireEvent.change(search, { target: { value: 'bo' } })
     fireEvent.keyDown(search, { key: 'Enter' })
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull()
-    })
+    await closePicker('Assignee')
     expect(
       screen.getByRole('combobox', { name: 'Assignee' })
     ).toHaveTextContent('Me or Bob Durand')
-    fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create filter' }))
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Team' })
-    ).toHaveTextContent('Assignee: Me or Bob Durand')
+    expect(await chipsOf('Team')).toEqual(['Assignee: Me or Bob Durand'])
     expect(boardsApi.createFilter).toHaveBeenCalledWith({
       name: 'Team',
       criteria: { assignee: ['me', 'bob'] }
@@ -410,11 +481,7 @@ describe('FiltersScreen', () => {
     renderRoute('/filters', { boardsApi })
 
     fireEvent.click(await screen.findByRole('button', { name: 'New filter' }))
-    const form = screen.getByLabelText('Name').closest('form')
-    const fields = within(form ?? document.body).getAllByRole('combobox')
-    expect(fields[0]).toHaveAccessibleName('Board')
-    expect(fields[0]).toHaveTextContent('Any')
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Board' }))
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Board' }))
     const options = within(
       await screen.findByRole('listbox', { name: 'Board' })
     ).getAllByRole('option')
@@ -432,11 +499,12 @@ describe('FiltersScreen', () => {
     })
     await pick('Board', 'Website relaunch')
     await pick('Priority', 'P1')
-    fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create filter' }))
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Launch fires' })
-    ).toHaveTextContent('Board: Website relaunch · Priority: P1')
+    expect(await chipsOf('Launch fires')).toEqual([
+      'Board: Website relaunch',
+      'Priority: P1'
+    ])
     expect(boardsApi.createFilter).toHaveBeenCalledWith({
       name: 'Launch fires',
       criteria: { board: [website.id], priority: [1] }
@@ -458,9 +526,7 @@ describe('FiltersScreen', () => {
     await boardsApi.setBoardArchived(support.id, true)
     const { unmount } = renderRoute('/filters', { boardsApi })
 
-    expect(
-      await screen.findByRole('listitem', { name: 'On support' })
-    ).toHaveTextContent('Board: unavailable')
+    expect(await chipsOf('On support')).toEqual(['Board: unavailable'])
     unmount()
 
     renderRoute(`/filters/${id}`, { boardsApi })
@@ -484,9 +550,11 @@ describe('FiltersScreen', () => {
     })
     renderRoute('/filters', { boardsApi })
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Gone' })
-    ).toHaveTextContent('Assignee: Nobody or Someone no longer on your boards')
+    await waitFor(async () => {
+      expect(await chipsOf('Gone')).toEqual([
+        'Assignee: Nobody or Someone no longer on your boards'
+      ])
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Edit Gone' }))
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Assignee' }))
     fireEvent.click(
@@ -494,7 +562,7 @@ describe('FiltersScreen', () => {
         name: 'Someone no longer on your boards'
       })
     )
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await closePicker('Assignee')
     fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
 
     await waitFor(() => {
@@ -573,9 +641,10 @@ describe('FiltersScreen', () => {
     await pick('Label', 'client', 'internal')
     fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Internal fires' })
-    ).toHaveTextContent('Priority: P1 or P3 · Label: internal')
+    expect(await chipsOf('Internal fires')).toEqual([
+      'Priority: P1 or P3',
+      'Label: internal'
+    ])
     expect(screen.queryByRole('heading', { name: 'Edit filter' })).toBeNull()
     expect(boardsApi.updateFilter).toHaveBeenCalledWith(id, {
       name: 'Internal fires',
@@ -598,9 +667,7 @@ describe('FiltersScreen', () => {
     ).toHaveTextContent('Any')
     fireEvent.click(screen.getByRole('button', { name: 'Save filter' }))
 
-    expect(
-      await screen.findByRole('listitem', { name: 'Urgent' })
-    ).toHaveTextContent('All tasks')
+    expect(await chipsOf('Urgent')).toEqual(['All tasks'])
     expect(boardsApi.updateFilter).toHaveBeenCalledWith(id, {
       name: 'Urgent',
       criteria: {}
@@ -655,7 +722,7 @@ describe('FiltersScreen', () => {
     await waitFor(() => {
       expect(boardsApi.deleteFilter).toHaveBeenCalledTimes(1)
     })
-    expect(await boardsApi.listFilters()).toEqual([])
+    expect(await boardsApi.listFilters(localZone())).toEqual([])
   })
 
   it('brings a deleted filter back on undo', async () => {
@@ -677,7 +744,7 @@ describe('FiltersScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(
-      within(screen.getByRole('region', { name: 'Saved filters' }))
+      within(screen.getByRole('list', { name: 'Saved filters' }))
         .getAllByRole('listitem')
         .map(item => item.getAttribute('aria-label'))
     ).toEqual(['Urgent', 'Mine'])

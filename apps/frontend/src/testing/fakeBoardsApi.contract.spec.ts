@@ -147,7 +147,7 @@ describe('the fake boards API', () => {
         agenda: [wire.agendaResponse, await fake.agenda('Europe/Paris', 60)],
         listFilters: [
           wire.filtersResponse,
-          { filters: await fake.listFilters() }
+          { filters: await fake.listFilters('Europe/Paris') }
         ],
         labelNames: [
           wire.labelNamesResponse,

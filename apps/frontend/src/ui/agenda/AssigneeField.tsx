@@ -1,9 +1,10 @@
 import { People } from '@linagora/twake-icons'
-import { Avatar, TextField, Typography } from '@linagora/twake-mui'
-import { useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { Avatar, Typography } from '@linagora/twake-mui'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
 import { Highlight } from '@/ds/Highlight'
 import { Icon } from '@/ds/Icon'
+import { PickerSelect } from '@/ds/MultiSelect'
 import { PickerEmpty, PickerOption, PickerPopover } from '@/ds/Picker'
 import { displayName } from '@/domain/person'
 import { matchingPeople, matchScore, suggestionOrder } from '@/ui/boards/people'
@@ -36,22 +37,22 @@ const noOne = (
 
 // Picking nothing matches anyone.
 export function AssigneeField({
-  label: given,
+  label,
+  labelId,
   value,
   onChange,
   withNobody = true
 }: {
-  label?: string
+  label: string
+  labelId: string
   value: string[]
   onChange: (value: string[]) => void
   withNobody?: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
-  const label = given ?? t('filters.assignee')
   const { user } = useSession()
   const people = usePeople()
   const nameOf = useAssigneeName()
-  const field = useRef<HTMLDivElement>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [search, setSearch] = useState('')
   const [pinned] = useState(() => new Set(value))
@@ -120,37 +121,19 @@ export function AssigneeField({
     )
   }
 
-  // The field looks like the other criteria, but opens the people picker
-  // instead of its own menu.
   return (
     <>
-      <TextField
-        ref={field}
-        select
-        label={label}
+      <PickerSelect
+        labelId={labelId}
         value={value}
-        slotProps={{
-          inputLabel: { shrink: true },
-          select: {
-            multiple: true,
-            displayEmpty: true,
-            open: false,
-            onOpen: () => {
-              setAnchor(field.current)
-            },
-            renderValue: () =>
-              value.length > 0
-                ? anyOf(lang, value.map(nameOf))
-                : t('filters.assignees.any'),
-            SelectDisplayProps: {
-              'aria-haspopup': 'dialog',
-              'aria-expanded': anchor !== null
-            }
-          }
-        }}
-      >
-        {[]}
-      </TextField>
+        shown={
+          value.length > 0
+            ? anyOf(lang, value.map(nameOf))
+            : t('filters.assignees.any')
+        }
+        expanded={anchor !== null}
+        onOpen={setAnchor}
+      />
       <PickerPopover
         label={label}
         anchor={anchor}
