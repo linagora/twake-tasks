@@ -13,6 +13,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 ## Any signed-in person, on their own data
 
 - `GET /api/agenda`
+- `GET /api/bin/boards`
 - `GET /api/boards`
 - `POST /api/boards`
 - `DELETE /api/calendar-feed`
@@ -102,6 +103,9 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 
 ## Admins of the board
 
+- `DELETE /api/bin/boards/:boardId`, on a board in the Bin
+- `POST /api/bin/boards/:boardId/restore`, on a board in the Bin
+- `DELETE /api/boards/:boardId`
 - `PATCH /api/boards/:boardId`
 - `POST /api/boards/:boardId/archive`
 - `PUT /api/boards/:boardId/background`

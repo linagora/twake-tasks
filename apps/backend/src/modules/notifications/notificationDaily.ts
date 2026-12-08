@@ -104,7 +104,10 @@ export function emailDailySummary(deps: {
         })
         .from(notifications)
         .innerJoin(tasks, eq(tasks.id, notifications.taskId))
-        .innerJoin(boards, eq(boards.id, tasks.boardId))
+        .innerJoin(
+          boards,
+          and(eq(boards.id, tasks.boardId), isNull(boards.deletedAt))
+        )
         .innerJoin(
           projects,
           and(eq(projects.id, boards.projectId), isNull(projects.deletedAt))

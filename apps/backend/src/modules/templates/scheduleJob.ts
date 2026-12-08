@@ -101,7 +101,8 @@ async function pausedBy(
       and(
         eq(boards.id, boardId),
         eq(boards.projectId, template.projectId),
-        isNull(boards.archivedAt)
+        isNull(boards.archivedAt),
+        isNull(boards.deletedAt)
       )
     )
   return board ? null : 'board'
@@ -120,6 +121,7 @@ async function closePrevious(tx: Tx, templateId: string) {
       and(
         eq(tasks.templateId, templateId),
         isNull(boards.archivedAt),
+        isNull(boards.deletedAt),
         isNotNull(tasks.scheduledFor),
         isNull(tasks.completedAt),
         isNull(tasks.canceledAt),

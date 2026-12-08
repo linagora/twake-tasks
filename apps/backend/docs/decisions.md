@@ -244,6 +244,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: a board card shows its progress only against an end date, and a "N for you" chip.
 - Scope: `listBoards` and `taskCountsOf` in `boards/store.ts`, `boardsResponse` in the API contract; the frontend decision of the same day.
 
+## 2026-12-08, [Product] A deleted board waits in the Bin until an admin deletes it for good
+
+- Decision: `DELETE /boards/:boardId` (an admin, not the Inbox) sets the board's `deleted_at`. The board then leaves every read: its members' access, the boards list, the task lists, search, notifications and their emails, templates. `GET /bin/boards` lists the deleted boards of the projects the reader administers; `POST /bin/boards/:boardId/restore` brings one back as it was, archived or not, with its tasks; `DELETE /bin/boards/:boardId` deletes it and its tasks for good. Nothing purges a deleted board on its own. The Bin routes declare `binned` access, which checks the role on a deleted board, and no other route reaches one.
+- Decided by: Khaled Ferjani (issue [#999](https://github.com/linagora/twake-tasks/issues/999): board admins delete, no automatic purge); the routes and who sees the Bin by agent, to be confirmed by Khaled Ferjani
+- Why: the archives page of the redesign deletes boards to the Bin, where they can be restored with their tasks.
+- Scope: `boards/access.ts`, `asTenant`'s opening standing, `boards/store.ts`, the notification emails and digest, template runs; `binnedBoardsResponse` in the API contract. A cover picture is not served while its board is in the Bin. The frontend decision of the same day.
+
 ## 2026-12-08, [Product] A new board starts from a preset, and a board has an emoji icon
 
 - Decision: `POST /boards` takes `preset`, one of `empty`, `kanban`, `sprint`, `launch`, whose sections the board starts with, named in the creator's language: none; To do, In progress, Done; Backlog, To do, In progress, Review, Done; Planning, Building, Ready, Launched. Without one it starts from `kanban`, as before; with `copyOf` the sections come from the copied board. A board carries `icon`, one emoji or null, set at creation and by an admin with `PUT /boards/:boardId/icon`, and listed by `GET /boards`.

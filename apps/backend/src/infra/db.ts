@@ -317,7 +317,7 @@ export async function asTenant(
              from boards b
              join projects p on p.id = b.project_id and p.deleted_at is null
              join project_members m on m.project_id = p.id and m.user_id = ${identity.userId}
-             where b.id = ${boardId})`
+             where b.id = ${boardId} and b.deleted_at is null)`
   const revoked =
     identity.sessionId === undefined
       ? sql`false`

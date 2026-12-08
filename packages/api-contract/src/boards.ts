@@ -177,3 +177,16 @@ export const boardsResponse = z.object({
     })
   )
 })
+
+/** The boards in the Bin that the reader administers, last deleted first. */
+export const binnedBoardsResponse = z.object({
+  boards: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      project: projectSummary,
+      deletedAt: instant,
+      ...cover
+    })
+  )
+})
