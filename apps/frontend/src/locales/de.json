@@ -867,8 +867,9 @@
   },
   "notifications": {
     "title": "Benachrichtigungen",
-    "new": "Neu",
+    "today": "Heute",
     "earlier": "Früher",
+    "unreadMark": "Ungelesen",
     "unread": "Benachrichtigungen, %{count} ungelesen",
     "empty": "Keine Benachrichtigungen",
     "emptyHint": "Folgen Sie einer Aufgabe, um hier über ihre Änderungen informiert zu werden.",

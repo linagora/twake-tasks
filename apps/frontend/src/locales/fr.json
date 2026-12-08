@@ -867,8 +867,9 @@
   },
   "notifications": {
     "title": "Notifications",
-    "new": "Nouvelles",
+    "today": "Aujourd’hui",
     "earlier": "Plus anciennes",
+    "unreadMark": "Non lue",
     "unread": "Notifications, %{count} non lues",
     "empty": "Aucune notification",
     "emptyHint": "Suivez une tâche pour être informé ici de ses changements.",

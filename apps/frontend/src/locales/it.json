@@ -867,8 +867,9 @@
   },
   "notifications": {
     "title": "Notifiche",
-    "new": "Nuove",
+    "today": "Oggi",
     "earlier": "Precedenti",
+    "unreadMark": "Non letta",
     "unread": "Notifiche, %{count} non lette",
     "empty": "Nessuna notifica",
     "emptyHint": "Segui un’attività per ricevere qui le sue modifiche.",

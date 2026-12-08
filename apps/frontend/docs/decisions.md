@@ -108,3 +108,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#995](https://github.com/linagora/twake-tasks/issues/995)), applying the designers' Figma frame, to be confirmed by Khaled Ferjani
 - Why: the design shows the destination and every property at once, so a task is set up without unfolding a second step.
 - Scope: `NewTaskDialog`, in the app, the embed and the intents page.
+
+## 2026-12-08, [UI] The notifications page follows the designers' layout
+
+- Decision: the notifications list keeps to 780 px and groups by the day it was received, "Today" and "Earlier", each folded and unfolded from its header. A blue dot marks an unread notification, in place of the bold title and the tinted avatar. A row reads the sentence, then the task's title, the quoted comment of a mention, then the task key and the time. The board name and the reason badge on the avatar leave the row: the key names the board, and the sentence the reason. "Mark all as read" is a tonal button, with the settings gear beside it.
+- Decided by: agent (issue [#997](https://github.com/linagora/twake-tasks/issues/997), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the page matches the design of the redesign epic.
+- Scope: the notifications page only; the navigation's unread badge is unchanged.

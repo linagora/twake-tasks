@@ -9,23 +9,22 @@ import {
   Gear,
   People
 } from '@linagora/twake-icons'
-import {
-  Button,
-  IconButton,
-  Link,
-  Tooltip,
-  Typography
-} from '@linagora/twake-mui'
-import { useEffect, useReducer, type ReactElement } from 'react'
+import { IconButton, Link, Tooltip, Typography } from '@linagora/twake-mui'
+import { useEffect, useReducer, useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router'
 
 import type { Notification } from '@/application/boards'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { Icon } from '@/ds/Icon'
-import { LeadingBadge, TaskGroup, TaskRow } from '@/ds/TaskList'
+import { ListSection } from '@/ds/ListView'
+import {
+  NotificationList,
+  NotificationRow,
+  TonalButton
+} from '@/ds/NotificationList'
 import type { Task } from '@/domain/board'
 import { displayName } from '@/domain/person'
-import { momentFormat, relativeMoment } from '@/ui/boards/dueLabel'
+import { localDay, momentFormat, relativeMoment } from '@/ui/boards/dueLabel'
 import { useBoardName, type BoardName } from '@/ui/boards/BoardsScreen'
 import { describe } from '@/ui/boards/History'
 import { PersonAvatar } from '@/ui/boards/PersonAvatar'
@@ -129,16 +128,22 @@ export function NotificationsScreen(): ReactElement {
   const markRead = useMarkNotificationRead()
   const markAllRead = useMarkNotificationsRead()
   const remove = useRemoveNotification()
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const all = notifications.data ?? []
   const unread = all.filter(each => each.readAt === null)
+  const today = localDay(new Date())
+  const isToday = (each: Notification) =>
+    localDay(new Date(each.createdAt)) === today
   const groups = [
     {
-      label: t('notifications.new'),
-      items: unread
+      key: 'today',
+      label: t('notifications.today'),
+      items: all.filter(isToday)
     },
     {
+      key: 'earlier',
       label: t('notifications.earlier'),
-      items: all.filter(each => each.readAt !== null)
+      items: all.filter(each => !isToday(each))
     }
   ]
 
@@ -154,8 +159,7 @@ export function NotificationsScreen(): ReactElement {
         actions={
           <>
             {unread.length > 0 && (
-              <Button
-                variant="text"
+              <TonalButton
                 startIcon={<Icon icon={Check} />}
                 disabled={markAllRead.isPending}
                 onClick={() => {
@@ -163,7 +167,7 @@ export function NotificationsScreen(): ReactElement {
                 }}
               >
                 {t('notifications.markAllRead')}
-              </Button>
+              </TonalButton>
             )}
             <Tooltip title={t('notificationSettings.open')}>
               <IconButton
@@ -188,94 +192,97 @@ export function NotificationsScreen(): ReactElement {
           text={t('notifications.emptyHint')}
         />
       )}
-      {groups.map(
-        group =>
-          group.items.length > 0 && (
-            <TaskGroup
-              key={group.label}
-              label={group.label}
-              count={group.items.length}
-            >
-              {group.items.map(notification => {
-                const at = new Date(notification.createdAt)
-                const { actor } = notification
-                const icon = REASON_ICONS[notification.reason]
-                return (
-                  <TaskRow
-                    key={notification.id}
-                    label={`${notification.key} ${notification.title}`}
-                    unread={notification.readAt === null}
-                    leading={
-                      actor ? (
-                        <LeadingBadge badge={<Icon icon={icon} size={10} />}>
+      <NotificationList>
+        {groups.map(
+          group =>
+            group.items.length > 0 && (
+              <ListSection
+                key={group.key}
+                label={group.label}
+                count={group.items.length}
+                expanded={!folded.has(group.key)}
+                onToggle={() => {
+                  setFolded(current => {
+                    const next = new Set(current)
+                    if (!next.delete(group.key)) next.add(group.key)
+                    return next
+                  })
+                }}
+              >
+                {group.items.map(notification => {
+                  const at = new Date(notification.createdAt)
+                  const { actor } = notification
+                  const unreadOne = notification.readAt === null
+                  return (
+                    <NotificationRow
+                      key={notification.id}
+                      label={`${notification.key} ${notification.title}`}
+                      leading={
+                        actor ? (
                           <PersonAvatar
                             email={actor.email}
                             name={actor.name}
                             avatar={actor.avatar}
                             size={32}
                           />
-                        </LeadingBadge>
-                      ) : (
-                        <Icon icon={icon} size={16} />
-                      )
-                    }
-                    title={
-                      <>
-                        {`${sentenceOf(notification, t, lang, boardName)} · `}
+                        ) : (
+                          <Icon
+                            icon={REASON_ICONS[notification.reason]}
+                            size={16}
+                          />
+                        )
+                      }
+                      sentence={sentenceOf(notification, t, lang, boardName)}
+                      unread={unreadOne && t('notifications.unreadMark')}
+                      task={
                         <Link
                           component={RouterLink}
                           to={`/boards/${notification.boardId}?task=${notification.key}`}
                           onClick={() => {
-                            if (notification.readAt === null) {
-                              markRead.mutate(notification.id)
-                            }
+                            if (unreadOne) markRead.mutate(notification.id)
                           }}
                         >
                           {notification.title}
                         </Link>
-                      </>
-                    }
-                    excerpt={notification.commentExcerpt}
-                    context={`${notification.key} · ${boardName({
-                      id: notification.boardId,
-                      name: notification.boardName
-                    })}`}
-                    facts={
-                      <Typography
-                        variant="caption"
-                        color="textSecondary"
-                        component="time"
-                        dateTime={notification.createdAt}
-                        title={format.format(at)}
-                      >
-                        {relativeMoment(at, t, lang)}
-                      </Typography>
-                    }
-                    trailing={
-                      <Tooltip title={t('notifications.remove')}>
-                        <IconButton
-                          size="small"
-                          aria-label={t('notifications.removeOf', {
-                            title: notification.title
-                          })}
-                          disabled={
-                            remove.isPending &&
-                            remove.variables === notification.id
-                          }
-                          onClick={() => {
-                            remove.mutate(notification.id)
-                          }}
-                        >
-                          <Icon icon={Cross} />
-                        </IconButton>
-                      </Tooltip>
-                    }
-                  />
-                )
-              })}
-            </TaskGroup>
-          )
-      )}
+                      }
+                      excerpt={notification.commentExcerpt}
+                      meta={
+                        <>
+                          {`${notification.key} · `}
+                          <time
+                            dateTime={notification.createdAt}
+                            title={format.format(at)}
+                          >
+                            {relativeMoment(at, t, lang)}
+                          </time>
+                        </>
+                      }
+                      trailing={
+                        <Tooltip title={t('notifications.remove')}>
+                          <IconButton
+                            size="small"
+                            aria-label={t('notifications.removeOf', {
+                              title: notification.title
+                            })}
+                            disabled={
+                              remove.isPending &&
+                              remove.variables === notification.id
+                            }
+                            onClick={() => {
+                              remove.mutate(notification.id)
+                            }}
+                          >
+                            <Icon icon={Cross} />
+                          </IconButton>
+                        </Tooltip>
+                      }
+                    />
+                  )
+                })}
+              </ListSection>
+            )
+        )}
+      </NotificationList>
     </main>
   )
 }

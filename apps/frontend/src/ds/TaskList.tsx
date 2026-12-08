@@ -1,4 +1,4 @@
-import { Badge, Box, ButtonBase, styled, Typography } from '@linagora/twake-mui'
+import { Box, ButtonBase, styled, Typography } from '@linagora/twake-mui'
 import type { ReactElement, ReactNode } from 'react'
 
 /** A row's title that opens it in place, where a link would leave the page. */
@@ -64,41 +64,6 @@ export function TaskGroup({
   )
 }
 
-export function LeadingBadge({
-  badge,
-  children
-}: {
-  badge: ReactNode
-  children: ReactNode
-}): ReactElement {
-  return (
-    <Badge
-      overlap="circular"
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      badgeContent={
-        <Box
-          sx={{
-            display: 'grid',
-            placeItems: 'center',
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            border: 1,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            color: 'text.secondary'
-          }}
-        >
-          {badge}
-        </Box>
-      }
-      sx={{ '& .MuiBadge-badge': { p: 0, minWidth: 0, height: 'auto' } }}
-    >
-      {children}
-    </Badge>
-  )
-}
-
 export function TaskRow({
   label,
   title,
@@ -107,8 +72,7 @@ export function TaskRow({
   facts,
   check,
   leading,
-  trailing,
-  unread = false
+  trailing
 }: {
   label: string
   title: ReactNode
@@ -118,7 +82,6 @@ export function TaskRow({
   check?: ReactNode
   leading?: ReactNode
   trailing?: ReactNode
-  unread?: boolean
 }): ReactElement {
   return (
     <Box
@@ -150,18 +113,16 @@ export function TaskRow({
       {leading && (
         <Box
           aria-hidden
-          sx={theme => ({
+          sx={{
             display: 'grid',
             placeItems: 'center',
             width: 32,
             height: 32,
             flexShrink: 0,
             borderRadius: '50%',
-            color: unread ? 'primary.main' : 'text.secondary',
-            bgcolor: unread
-              ? theme.alpha(theme.vars.palette.primary.main, 0.12)
-              : 'action.hover'
-          })}
+            color: 'text.secondary',
+            bgcolor: 'action.hover'
+          }}
         >
           {leading}
         </Box>
@@ -178,11 +139,7 @@ export function TaskRow({
         }}
       >
         <Box sx={{ flex: '1 1 14rem', minWidth: 0 }}>
-          <Typography
-            variant="body1"
-            noWrap
-            sx={{ fontWeight: unread ? 600 : undefined }}
-          >
+          <Typography variant="body1" noWrap>
             {title}
           </Typography>
           {excerpt && (
