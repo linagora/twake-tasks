@@ -23,7 +23,6 @@ import {
   DialogActions,
   DialogContent,
   IconButton,
-  InputAdornment,
   Link,
   Stack,
   TextField,
@@ -42,6 +41,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import type { FilterCriteria, SavedFilter } from '@/application/boards'
 import { ClosableTitle } from '@/ds/ClosableTitle'
 import { DialogForm } from '@/ds/DialogForm'
+import { DiscardDialog } from '@/ds/DiscardDialog'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { FilterCard, FilterCards } from '@/ds/FilterCard'
 import { Icon } from '@/ds/Icon'
@@ -94,6 +94,7 @@ export function FiltersScreen(): ReactElement {
   // in its own unmount effect, which runs after any ref callback.
   const [landing, setLanding] = useState<string | null>(null)
   const [landed, setLanded] = useState<{ link: HTMLElement } | null>(null)
+  const newButton = useRef<HTMLButtonElement>(null)
   const focusOn = (id: string) =>
     landing === id
       ? (link: HTMLElement | null) => {
@@ -117,6 +118,7 @@ export function FiltersScreen(): ReactElement {
         heading
         actions={
           <Button
+            ref={newButton}
             variant="secondary"
             startIcon={<Icon icon={Plus} />}
             onClick={() => {
@@ -140,6 +142,11 @@ export function FiltersScreen(): ReactElement {
             // Clears the preset, or a reload would open the form again.
             if (preset) void navigate('.', { replace: true, state: null })
             setLanding(saved ?? null)
+            // A board opened this form: no button of this page gets the
+            // focus back.
+            if (preset && !saved && newButton.current) {
+              setLanded({ link: newButton.current })
+            }
             setForm(null)
           }}
         />
@@ -157,7 +164,7 @@ export function FiltersScreen(): ReactElement {
         />
       )}
       {shown && shown.length > 0 && (
-        <FilterCards label={t('filters.saved')}>
+        <FilterCards label={t('filters.saved')} count={shown.length}>
           {shown.map(filter => (
             <SavedFilterCard
               key={filter.id}
@@ -301,7 +308,7 @@ function SavedFilterCard({
           ? [{ key: 'everything', value: t('filters.everything') }]
           : criteria.map(chip => ({
               key: chip.name,
-              hidden: t('filters.criterion', { name: chip.name, value: '' }),
+              name: t('filters.criterion', { name: chip.name, value: '' }),
               value: chip.value
             }))
       }
@@ -466,8 +473,18 @@ export function FilterForm({
     ...(label.length > 0 && { label }),
     ...(due.length > 0 && { due })
   }
+  // Picks compare as sets: unpicking then picking again is no change.
+  const draft = JSON.stringify(
+    { name: name.trim(), criteria },
+    (_, value: unknown) =>
+      Array.isArray(value) ? value.map(String).sort() : value
+  )
+  const [pristine] = useState(draft)
+  const [asking, setAsking] = useState(false)
   const close = () => {
-    onClose()
+    if (save.isPending) return
+    if (draft === pristine) onClose()
+    else setAsking(true)
   }
   const row = (key: string) => `${rowId}-${key}`
 
@@ -515,28 +532,28 @@ export function FilterForm({
                 'aria-required': true
               }}
             />
-            <TextField
-              placeholder={t('filters.textPlaceholder')}
-              value={text}
-              onChange={event => {
-                setText(event.target.value)
-              }}
-              fullWidth
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Icon icon={Magnifier} size={16} />
-                    </InputAdornment>
-                  )
-                },
-                htmlInput: {
-                  maxLength: 200,
-                  'aria-label': t('filters.text')
-                }
-              }}
-            />
             <Properties ownWidth>
+              <Property
+                id={row('text')}
+                icon={<Icon icon={Magnifier} />}
+                label={t('filters.text')}
+              >
+                <TextField
+                  size="small"
+                  placeholder={t('filters.textPlaceholder')}
+                  value={text}
+                  onChange={event => {
+                    setText(event.target.value)
+                  }}
+                  fullWidth
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 200,
+                      'aria-labelledby': row('text')
+                    }
+                  }}
+                />
+              </Property>
               <Property
                 id={row('status')}
                 icon={<Icon icon={Target} />}
@@ -677,6 +694,19 @@ export function FilterForm({
           </Button>
         </DialogActions>
       </DialogForm>
+      {asking && (
+        <DiscardDialog
+          labels={{
+            title: t('task.discardTitle'),
+            keep: t('task.keepEditing'),
+            discard: t('task.discard')
+          }}
+          onKeep={() => {
+            setAsking(false)
+          }}
+          onDiscard={onClose}
+        />
+      )}
     </Dialog>
   )
 }
