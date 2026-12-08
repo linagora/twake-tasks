@@ -12,7 +12,11 @@ function daysFromToday(days: number): string {
 }
 
 function launchBoard() {
-  const board = aBoard({ name: 'Launch', background: 'dawn' })
+  const board = aBoard({
+    name: 'Launch',
+    background: 'dawn',
+    endDate: daysFromToday(30)
+  })
   const [todo, started, done] = board.sections
   board.tasks = [
     aTask(todo ?? null, { key: 'LAU-1', dueDate: daysFromToday(-2) }),
@@ -63,9 +67,9 @@ describe('the board hero', () => {
     expect(
       numbers.getAllByRole('listitem').map(item => item.textContent)
     ).toEqual([
+      '25% done',
       '3 open',
       '1 late',
-      '25% done',
       expect.stringMatching(/^Next due /)
     ])
     expect(
@@ -83,11 +87,50 @@ describe('the board hero', () => {
     expect(
       numbers.getAllByRole('listitem').map(item => item.textContent)
     ).toEqual([
+      '50% done',
       '2 open',
       '0 late',
-      '50% done',
       expect.stringMatching(/^Next due /)
     ])
+  })
+
+  it('shows the progress bar only on a board with an end date', async () => {
+    const board = launchBoard()
+    board.endDate = null
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    expect(
+      await screen.findByRole('list', { name: 'The board at a glance' })
+    ).toBeVisible()
+    expect(screen.queryByRole('progressbar', { name: 'Progress' })).toBeNull()
+
+    act(() => {
+      boardsApi.changeElsewhere(board.id, changed => {
+        changed.endDate = daysFromToday(10)
+      })
+    })
+
+    expect(
+      await screen.findByRole('progressbar', { name: 'Progress' })
+    ).toBeVisible()
+  })
+
+  it.each([
+    ['light', '#1B1B1F'],
+    ['dark', '#FFF4D6']
+  ])('writes %s text over a %s cover', async (tone, color) => {
+    const board = launchBoard()
+    Object.assign(board, { background: null, backgroundColor: color })
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    await screen.findByRole('list', { name: 'The board at a glance' })
+    await waitFor(() => {
+      expect(screen.getByTestId('board-hero')).toHaveAttribute(
+        'data-tone',
+        tone
+      )
+    })
   })
 
   it.each([
@@ -106,7 +149,7 @@ describe('the board hero', () => {
       await screen.findByRole('list', { name: 'The board at a glance' })
     )
     const open = () =>
-      numbers.getAllByRole('listitem')[0]?.querySelector('strong')?.textContent
+      numbers.getAllByRole('listitem')[1]?.querySelector('strong')?.textContent
 
     act(() => {
       boardsApi.changeElsewhere(board.id, changed => {
@@ -123,7 +166,9 @@ describe('the board hero', () => {
     expect(open()).toBe(first)
 
     act(() => {
-      for (const now of [0, 100, 200]) frames.shift()?.(now)
+      for (const now of [0, 100, 200]) {
+        for (const frame of frames.splice(0)) frame(now)
+      }
     })
     expect(open()).toBe('5')
   })
@@ -161,6 +206,22 @@ describe('the board hero', () => {
     ).toBeVisible()
   })
 
+  it('keeps the focus on the filter as it moves into the collapsed bar', async () => {
+    const board = launchBoard()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+    await screen.findByRole('list', { name: 'The board at a glance' })
+    const hero = screen.getByTestId('board-hero')
+    within(hero).getByRole('button', { name: 'Filter' }).focus()
+
+    act(() => {
+      scrollTo(400)
+    })
+    await act(() => Promise.resolve())
+
+    expect(hero).toHaveAttribute('data-collapsed', 'true')
+    expect(within(hero).getByRole('button', { name: 'Filter' })).toHaveFocus()
+  })
+
   it('keeps its room in the page while it collapses, for the cards not to move', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
       function (this: HTMLElement) {
@@ -188,7 +249,7 @@ describe('the board hero', () => {
     expect(room).toHaveStyle({ height: '150px' })
   })
 
-  it('keeps the same buttons in every layout, Share first', async () => {
+  it('keeps the same buttons in every layout, the filter beside the views', async () => {
     const board = launchBoard()
     const boardsApi = fakeBoardsApi([board])
     renderRoute(`/boards/${board.id}`, { boardsApi })
@@ -200,8 +261,8 @@ describe('the board hero', () => {
         .map(button => button.getAttribute('aria-label') ?? button.textContent)
 
     const kanban = buttons()
-    const share = kanban.indexOf('Share')
-    expect(kanban.slice(share, share + 2)).toEqual(['Share', 'Filter'])
+    const filter = kanban.indexOf('Filter')
+    expect(kanban.slice(filter, filter + 2)).toEqual(['Filter', 'Kanban'])
     for (const layout of ['List', 'Calendar', 'Progress']) {
       fireEvent.click(layouts.getByRole('button', { name: layout }))
       await waitFor(() => {

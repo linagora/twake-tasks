@@ -391,6 +391,7 @@
     "subtasks": "Unteraufgaben",
     "noDescription": "Keine Beschreibung.",
     "changeFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "markCompleted": "Als erledigt markieren",
     "addLabels": "Labels hinzufügen",
     "removeLabel": "Label %{name} entfernen",
     "addAssignees": "Zuständige hinzufügen",
@@ -497,6 +498,11 @@
     "deadline": "Frist",
     "deadlineOn": "Frist %{date}",
     "deadlineTooEarly": "Die Frist darf nicht vor dem Fälligkeitsdatum liegen.",
+    "addTime": "Uhrzeit hinzufügen",
+    "repeat": "Wiederholung",
+    "noRepeat": "Wiederholt sich nicht",
+    "customRepeat": "Benutzerdefiniert…",
+    "moreOptions": "Weitere Optionen",
     "duration": "Dauer",
     "unit": "Einheit",
     "durationUnit": "Einheit der Dauer",
@@ -809,6 +815,7 @@
     "done": "erledigt",
     "nextDue": "Nächste Fälligkeit",
     "progress": "Fortschritt",
+    "donePercent": "%{percent} erledigt",
     "progressText": "%{done} erledigt, %{started} in Arbeit, %{late} überfällig"
   },
   "background": {
@@ -1174,6 +1181,9 @@
     "customHint": "Eigene Felder für die Aufgaben dieses Boards, höchstens %{max}.",
     "aggregate": "Spaltenköpfe zeigen",
     "aggregateHint": "In der Kanban-Ansicht, neben dem Namen jeder Spalte.",
+    "endDate": "Enddatum",
+    "endDateHint": "Mit einem Enddatum zeigt die Kopfzeile den Fortschritt des Boards.",
+    "pickEndDate": "Enddatum: %{day}",
     "failed": "Die Änderung konnte nicht gespeichert werden."
   },
   "fields": {
@@ -1257,6 +1267,9 @@
     "unit": "T",
     "days": "%{amount} Tag |||| %{amount} Tage",
     "none": "keine",
+    "edit": "Zeiterfassung bearbeiten",
+    "spentDays": "%{amount} T aufgewendet",
+    "estimateDays": "%{amount} T geschätzt",
     "refused": {
       "invalid": "Geben Sie eine Anzahl Tage ein.",
       "negative": "Darf nicht negativ sein.",

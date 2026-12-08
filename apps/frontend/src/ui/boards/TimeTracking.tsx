@@ -1,8 +1,14 @@
-import { Hourglass } from '@linagora/twake-icons'
-import { InputAdornment, TextField, Typography } from '@linagora/twake-mui'
+import { Hourglass, Pen } from '@linagora/twake-icons'
+import {
+  IconButton,
+  InputAdornment,
+  Popover,
+  TextField,
+  Typography
+} from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 
-import { MetaChip } from '@/ds/Columns'
+import { MetaChip, Row } from '@/ds/Columns'
 import { Icon } from '@/ds/Icon'
 import { Property } from '@/ds/SidePanel'
 import type { Task } from '@/domain/board'
@@ -10,7 +16,8 @@ import { editableNumber, parseDays } from '@/domain/fields'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useTaskEdit } from '@/ui/queries/boards'
 
-type Amount = 'spent' | 'estimate'
+const AMOUNTS = ['spent', 'estimate'] as const
+type Amount = (typeof AMOUNTS)[number]
 
 const useDays = () => {
   const { lang } = useI18n()
@@ -18,7 +25,10 @@ const useDays = () => {
   return (days: number) => format.format(days)
 }
 
-/** Days spent and estimated, typed by an editor and saved once left. */
+/**
+ * Days spent and estimated, as one line. An editor changes them in a popover,
+ * saved on Enter or once it closes; Escape leaves them as they were.
+ */
 export function TimeTracking({
   task,
   boardId,
@@ -30,96 +40,149 @@ export function TimeTracking({
 }): ReactElement {
   const { t } = useI18n()
   const days = useDays()
+  const edit = useTaskEdit(boardId, task.id)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const parts = [
+    task.spent !== null &&
+      t('timeTracking.spentDays', { amount: days(task.spent) }),
+    task.estimate !== null &&
+      t('timeTracking.estimateDays', { amount: days(task.estimate) })
+  ].filter(Boolean)
   return (
     <Property icon={<Icon icon={Hourglass} />} label={t('timeTracking.label')}>
-      {editable ? (
-        <>
-          <DaysField task={task} boardId={boardId} amount="spent" />
-          <DaysField task={task} boardId={boardId} amount="estimate" />
-        </>
-      ) : (
-        (['spent', 'estimate'] as const).map(amount => {
-          const value = task[amount]
-          return (
-            <Typography key={amount} variant="body2">
-              {t('fields.chip', {
-                name: t(`timeTracking.${amount}`),
-                value:
-                  value === null
-                    ? t('timeTracking.none')
-                    : t('timeTracking.days', {
-                        smart_count: value,
-                        amount: days(value)
-                      })
-              })}
-            </Typography>
-          )
-        })
+      <Row>
+        <Typography
+          variant="body2"
+          color={parts.length === 0 ? 'textSecondary' : undefined}
+        >
+          {parts.length === 0 ? t('dates.none') : parts.join('\u{a0}· ')}
+        </Typography>
+        {editable && (
+          <IconButton
+            size="small"
+            aria-label={t('timeTracking.edit')}
+            aria-haspopup="dialog"
+            onClick={event => {
+              setAnchor(event.currentTarget)
+            }}
+          >
+            <Icon icon={Pen} size={14} />
+          </IconButton>
+        )}
+      </Row>
+      {edit.isError && (
+        <Typography role="alert" variant="caption" color="error">
+          {t('task.changeFailed')}
+        </Typography>
+      )}
+      {anchor && (
+        <TimeEditor
+          task={task}
+          anchor={anchor}
+          onSave={changes => {
+            edit.mutate(changes)
+          }}
+          onClose={() => {
+            setAnchor(null)
+          }}
+        />
       )}
     </Property>
   )
 }
 
-function DaysField({
+function TimeEditor({
   task,
-  boardId,
-  amount
+  anchor,
+  onSave,
+  onClose
 }: {
   task: Task
-  boardId: string
-  amount: Amount
+  anchor: HTMLElement
+  onSave: (changes: Partial<Record<Amount, number | null>>) => void
+  onClose: () => void
 }): ReactElement {
   const { t, lang } = useI18n()
-  const edit = useTaskEdit(boardId, task.id)
-  const saved = task[amount]
-  // What is typed, until it is left; null shows the task's own value.
-  const [draft, setDraft] = useState<string | null>(null)
-  const parsed = draft === null ? null : parseDays(draft, lang)
-  const refused = parsed && 'refused' in parsed ? parsed.refused : null
-  const keep = () => {
-    if (!parsed || 'refused' in parsed) return
-    if (parsed.days !== saved) edit.mutate({ [amount]: parsed.days })
-    setDraft(null)
+  const shown = (amount: Amount) => {
+    const value = task[amount]
+    return value === null ? '' : editableNumber(value, lang)
+  }
+  const [drafts, setDrafts] = useState({
+    spent: shown('spent'),
+    estimate: shown('estimate')
+  })
+  const parsed = {
+    spent: parseDays(drafts.spent, lang),
+    estimate: parseDays(drafts.estimate, lang)
+  }
+  // A refused value keeps the popover open, with its reason under it.
+  const save = () => {
+    const changes: Partial<Record<Amount, number | null>> = {}
+    for (const amount of AMOUNTS) {
+      const each = parsed[amount]
+      if ('refused' in each) return
+      if (each.days !== task[amount]) changes[amount] = each.days
+    }
+    if (Object.keys(changes).length > 0) onSave(changes)
+    onClose()
   }
 
   return (
-    <TextField
-      size="small"
-      // Text, so that a decimal comma reaches parseDays in every locale.
-      label={t(`timeTracking.${amount}`)}
-      value={draft ?? (saved === null ? '' : editableNumber(saved, lang))}
-      error={refused !== null || edit.isError}
-      helperText={
-        refused
-          ? t(`timeTracking.refused.${refused}`)
-          : edit.isError && t('task.changeFailed')
-      }
-      onChange={event => {
-        setDraft(event.target.value)
+    <Popover
+      open
+      anchorEl={anchor}
+      onClose={(_event, reason) => {
+        if (reason === 'escapeKeyDown') onClose()
+        else save()
       }}
-      onBlur={keep}
-      onKeyDown={event => {
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          keep()
-        }
-        if (event.key === 'Escape' && draft !== null) {
-          event.stopPropagation()
-          setDraft(null)
-        }
-      }}
-      className="u-maw-4"
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       slotProps={{
-        htmlInput: { inputMode: 'decimal' },
-        input: {
-          endAdornment: (
-            <InputAdornment position="end">
-              {t('timeTracking.unit')}
-            </InputAdornment>
-          )
+        paper: {
+          role: 'dialog',
+          'aria-label': t('timeTracking.label'),
+          sx: { p: 1.5, display: 'grid', gap: 1.5, width: 240 }
         }
       }}
-    />
+    >
+      {AMOUNTS.map((amount, index) => {
+        const each = parsed[amount]
+        const refused = 'refused' in each ? each.refused : null
+        return (
+          <TextField
+            key={amount}
+            size="small"
+            // Text, so that a decimal comma reaches parseDays in every locale.
+            label={t(`timeTracking.${amount}`)}
+            value={drafts[amount]}
+            autoFocus={index === 0}
+            error={refused !== null}
+            helperText={refused && t(`timeTracking.refused.${refused}`)}
+            onChange={event => {
+              setDrafts(previous => ({
+                ...previous,
+                [amount]: event.target.value
+              }))
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                save()
+              }
+            }}
+            slotProps={{
+              htmlInput: { inputMode: 'decimal' },
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    {t('timeTracking.unit')}
+                  </InputAdornment>
+                )
+              }
+            }}
+          />
+        )
+      })}
+    </Popover>
   )
 }
 

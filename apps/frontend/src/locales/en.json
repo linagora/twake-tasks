@@ -391,6 +391,7 @@
     "subtasks": "Sub-tasks",
     "noDescription": "No description.",
     "changeFailed": "The change could not be saved.",
+    "markCompleted": "Mark as completed",
     "addLabels": "Add labels",
     "removeLabel": "Remove the label %{name}",
     "addAssignees": "Add assignees",
@@ -497,6 +498,11 @@
     "deadline": "Deadline",
     "deadlineOn": "Deadline %{date}",
     "deadlineTooEarly": "The deadline cannot be before the due date.",
+    "addTime": "Add an hour",
+    "repeat": "Repeat",
+    "noRepeat": "Does not repeat",
+    "customRepeat": "Custom…",
+    "moreOptions": "More options",
     "duration": "Duration",
     "unit": "Unit",
     "durationUnit": "Duration unit",
@@ -809,6 +815,7 @@
     "done": "done",
     "nextDue": "Next due",
     "progress": "Progress",
+    "donePercent": "%{percent} done",
     "progressText": "%{done} done, %{started} in progress, %{late} late"
   },
   "background": {
@@ -1174,6 +1181,9 @@
     "customHint": "Fields of your own on the tasks of this board, %{max} at most.",
     "aggregate": "Column headers show",
     "aggregateHint": "On the Kanban layout, beside the name of each column.",
+    "endDate": "End date",
+    "endDateHint": "With one, the header shows the progress of the board.",
+    "pickEndDate": "End date: %{day}",
     "failed": "The change could not be saved."
   },
   "fields": {
@@ -1257,6 +1267,9 @@
     "unit": "d",
     "days": "%{amount} day |||| %{amount} days",
     "none": "none",
+    "edit": "Edit time tracking",
+    "spentDays": "%{amount} d spent",
+    "estimateDays": "%{amount} d estimated",
     "refused": {
       "invalid": "Type a number of days.",
       "negative": "Can't be negative.",

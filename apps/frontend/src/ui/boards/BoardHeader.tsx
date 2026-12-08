@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import type { Shelf } from '@/application/boards'
 import { BoardHero } from '@/ds/BoardHero'
 import {
+  AlertCount,
   CountUp,
   HeroStat,
   HeroStats,
@@ -176,8 +177,19 @@ export function BoardHeader({
           )
         }
         // From the tasks the board has loaded.
-        numbers={numbers.counted > 0 && <HeroNumbers numbers={numbers} />}
-        late={numbers.late > 0 && <LateCount late={numbers.late} />}
+        numbers={
+          numbers.counted > 0 && (
+            <HeroNumbers numbers={numbers} progress={board.endDate !== null} />
+          )
+        }
+        compact={
+          numbers.counted > 0 && (
+            <CompactNumbers
+              numbers={numbers}
+              progress={board.endDate !== null}
+            />
+          )
+        }
         people={people}
         share={share}
         filter={
@@ -259,16 +271,56 @@ export function BoardHeader({
   )
 }
 
-function HeroNumbers({ numbers }: { numbers: BoardNumbers }): ReactElement {
-  const { t, lang } = useI18n()
+function useShares(numbers: BoardNumbers) {
+  const { lang } = useI18n()
   const share = (count: number) => count / numbers.counted
   const percent = new Intl.NumberFormat(lang, {
     style: 'percent',
     maximumFractionDigits: 0
   })
+  return {
+    share,
+    donePercent: Math.round(share(numbers.done) * 100),
+    formatPercent: (value: number) => percent.format(value / 100)
+  }
+}
+
+function Progress({ numbers }: { numbers: BoardNumbers }): ReactElement {
+  const { t } = useI18n()
+  const { share } = useShares(numbers)
+  return (
+    <ProgressSegments
+      label={t('hero.progress')}
+      text={t('hero.progressText', {
+        done: numbers.done,
+        started: numbers.started,
+        late: numbers.late
+      })}
+      done={share(numbers.done)}
+      started={share(numbers.started)}
+      late={share(numbers.late)}
+    />
+  )
+}
+
+/** The progress bar shows only on a board with an end date. */
+function HeroNumbers({
+  numbers,
+  progress
+}: {
+  numbers: BoardNumbers
+  progress: boolean
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const { donePercent, formatPercent } = useShares(numbers)
   return (
     <>
+      {progress && <Progress numbers={numbers} />}
       <HeroStats label={t('hero.numbers')}>
+        <HeroStat
+          value={<CountUp value={donePercent} format={formatPercent} />}
+          label={t('hero.done')}
+        />
         <HeroStat
           value={<CountUp value={numbers.open} />}
           label={t('hero.open', { smart_count: numbers.open })}
@@ -278,15 +330,6 @@ function HeroNumbers({ numbers }: { numbers: BoardNumbers }): ReactElement {
           label={t('hero.late', { smart_count: numbers.late })}
           tone={numbers.late > 0 ? 'error' : undefined}
         />
-        <HeroStat
-          value={
-            <CountUp
-              value={Math.round(share(numbers.done) * 100)}
-              format={value => percent.format(value / 100)}
-            />
-          }
-          label={t('hero.done')}
-        />
         {numbers.nextDue && (
           <HeroStat
             before
@@ -295,27 +338,36 @@ function HeroNumbers({ numbers }: { numbers: BoardNumbers }): ReactElement {
           />
         )}
       </HeroStats>
-      <ProgressSegments
-        label={t('hero.progress')}
-        text={t('hero.progressText', {
-          done: numbers.done,
-          started: numbers.started,
-          late: numbers.late
-        })}
-        done={share(numbers.done)}
-        started={share(numbers.started)}
-        late={share(numbers.late)}
-      />
     </>
   )
 }
 
-function LateCount({ late }: { late: number }): ReactElement {
+function CompactNumbers({
+  numbers,
+  progress
+}: {
+  numbers: BoardNumbers
+  progress: boolean
+}): ReactElement {
   const { t } = useI18n()
+  const { donePercent, formatPercent } = useShares(numbers)
   return (
-    <Typography variant="body2" color="error" noWrap>
-      <strong>{late}</strong> {t('hero.late', { smart_count: late })}
-    </Typography>
+    <>
+      {progress && (
+        <>
+          <Progress numbers={numbers} />
+          <Typography variant="body2" noWrap>
+            {t('hero.donePercent', { percent: formatPercent(donePercent) })}
+          </Typography>
+        </>
+      )}
+      {numbers.late > 0 && (
+        <AlertCount
+          value={numbers.late}
+          label={t('hero.late', { smart_count: numbers.late })}
+        />
+      )}
+    </>
   )
 }
 

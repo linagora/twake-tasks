@@ -391,6 +391,7 @@
     "subtasks": "Sous-tâches",
     "noDescription": "Aucune description.",
     "changeFailed": "La modification n'a pas pu être enregistrée.",
+    "markCompleted": "Marquer comme terminée",
     "addLabels": "Ajouter des étiquettes",
     "removeLabel": "Retirer l’étiquette %{name}",
     "addAssignees": "Ajouter des responsables",
@@ -497,6 +498,11 @@
     "deadline": "Date limite",
     "deadlineOn": "Date limite %{date}",
     "deadlineTooEarly": "La date limite ne peut pas précéder la date d'échéance.",
+    "addTime": "Ajouter une heure",
+    "repeat": "Répétition",
+    "noRepeat": "Ne se répète pas",
+    "customRepeat": "Personnalisé…",
+    "moreOptions": "Plus d'options",
     "duration": "Durée",
     "unit": "Unité",
     "durationUnit": "Unité de durée",
@@ -809,6 +815,7 @@
     "done": "terminé",
     "nextDue": "Prochaine échéance",
     "progress": "Avancement",
+    "donePercent": "%{percent} terminé",
     "progressText": "%{done} terminé, %{started} en cours, %{late} en retard"
   },
   "background": {
@@ -1174,6 +1181,9 @@
     "customHint": "Vos propres champs sur les tâches de ce tableau, %{max} au plus.",
     "aggregate": "Les en-têtes de colonne affichent",
     "aggregateHint": "Dans la vue Kanban, à côté du nom de chaque colonne.",
+    "endDate": "Date de fin",
+    "endDateHint": "Avec une date de fin, l'en-tête montre la progression du tableau.",
+    "pickEndDate": "Date de fin : %{day}",
     "failed": "La modification n'a pas pu être enregistrée."
   },
   "fields": {
@@ -1257,6 +1267,9 @@
     "unit": "j",
     "days": "%{amount} jour |||| %{amount} jours",
     "none": "aucun",
+    "edit": "Modifier le suivi du temps",
+    "spentDays": "%{amount} j passés",
+    "estimateDays": "%{amount} j estimés",
     "refused": {
       "invalid": "Saisissez un nombre de jours.",
       "negative": "Ne peut pas être négatif.",

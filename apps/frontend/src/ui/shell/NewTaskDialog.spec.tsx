@@ -240,15 +240,19 @@ describe('NewTaskDialog', () => {
       await dialog.findByRole('button', { name: 'Due date: No date' })
     )
     const due = within(await screen.findByRole('dialog', { name: 'Due date' }))
-    const time = () =>
-      within(due.getByRole('group', { name: 'Time' })).getByDisplayValue('')
-    expect(time()).toBeDisabled()
-    expect(due.getByRole('spinbutton', { name: 'Repeat every' })).toBeDisabled()
+    expect(due.getByRole('button', { name: 'Add an hour' })).toBeDisabled()
+    expect(due.getByRole('combobox', { name: 'Repeat' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
     fireEvent.click(due.getByRole('button', { name: 'Tomorrow' }))
-    fireEvent.change(time(), { target: { value: '15:00' } })
-    fireEvent.change(due.getByRole('spinbutton', { name: 'Repeat every' }), {
-      target: { value: '1' }
-    })
+    fireEvent.click(due.getByRole('button', { name: 'Add an hour' }))
+    fireEvent.change(
+      within(due.getByRole('group', { name: 'Time' })).getByDisplayValue(''),
+      { target: { value: '15:00' } }
+    )
+    fireEvent.mouseDown(due.getByRole('combobox', { name: 'Repeat' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Every week' }))
     fireEvent.click(due.getByRole('button', { name: 'Done' }))
     expect(
       await dialog.findByRole('button', {
@@ -349,6 +353,8 @@ describe('NewTaskDialog', () => {
         await screen.findByRole('dialog', { name: 'Due date' })
       )
       fireEvent.click(due.getByRole('button', { name: day }))
+      const addTime = due.queryByRole('button', { name: 'Add an hour' })
+      if (addTime) fireEvent.click(addTime)
       fireEvent.change(
         within(due.getByRole('group', { name: 'Time' })).getByDisplayValue(
           /^$|00:00/
@@ -787,9 +793,8 @@ describe('NewTaskDialog with templates', () => {
     )
     const due = within(await screen.findByRole('dialog', { name: 'Due date' }))
     fireEvent.click(due.getByRole('button', { name: 'Today' }))
-    fireEvent.change(due.getByRole('spinbutton', { name: 'Repeat every' }), {
-      target: { value: '1' }
-    })
+    fireEvent.mouseDown(due.getByRole('combobox', { name: 'Repeat' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Every week' }))
     fireEvent.click(due.getByRole('button', { name: 'Done' }))
 
     await pick(/Monthly report/)

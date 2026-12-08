@@ -391,6 +391,7 @@
     "subtasks": "Subtareas",
     "noDescription": "Sin descripción.",
     "changeFailed": "No se pudo guardar el cambio.",
+    "markCompleted": "Marcar como completada",
     "addLabels": "Añadir etiquetas",
     "removeLabel": "Quitar la etiqueta %{name}",
     "addAssignees": "Añadir responsables",
@@ -497,6 +498,11 @@
     "deadline": "Fecha límite",
     "deadlineOn": "Fecha límite %{date}",
     "deadlineTooEarly": "La fecha límite no puede ser anterior a la fecha de vencimiento.",
+    "addTime": "Añadir una hora",
+    "repeat": "Repetición",
+    "noRepeat": "No se repite",
+    "customRepeat": "Personalizado…",
+    "moreOptions": "Más opciones",
     "duration": "Duración",
     "unit": "Unidad",
     "durationUnit": "Unidad de duración",
@@ -809,6 +815,7 @@
     "done": "completado",
     "nextDue": "Próximo vencimiento",
     "progress": "Progreso",
+    "donePercent": "%{percent} completado",
     "progressText": "%{done} completado, %{started} en curso, %{late} atrasadas"
   },
   "background": {
@@ -1174,6 +1181,9 @@
     "customHint": "Campos propios en las tareas de este tablero, %{max} como máximo.",
     "aggregate": "Los encabezados de columna muestran",
     "aggregateHint": "En la vista Kanban, junto al nombre de cada columna.",
+    "endDate": "Fecha de fin",
+    "endDateHint": "Con una fecha de fin, el encabezado muestra el progreso del tablero.",
+    "pickEndDate": "Fecha de fin: %{day}",
     "failed": "No se pudo guardar el cambio."
   },
   "fields": {
@@ -1257,6 +1267,9 @@
     "unit": "d",
     "days": "%{amount} día |||| %{amount} días",
     "none": "ninguno",
+    "edit": "Editar el seguimiento del tiempo",
+    "spentDays": "%{amount} d dedicados",
+    "estimateDays": "%{amount} d estimados",
     "refused": {
       "invalid": "Escribe un número de días.",
       "negative": "No puede ser negativo.",

@@ -3,6 +3,7 @@ import {
   Button,
   Divider,
   IconButton,
+  Link,
   MenuItem,
   TextField,
   Typography
@@ -134,6 +135,10 @@ export function DatesEditor({
 }): ReactElement {
   const { t } = useI18n()
   const [draft, setDraft] = useState(() => draftOf(task))
+  // The deadline and the duration stay behind "More options" until set.
+  const [more, setMore] = useState(
+    task.deadline !== null || task.duration !== null
+  )
   const zone = task.dueZone ?? localZone()
   const save = useBoardChange(boardId, (api, next: Draft) =>
     api.editTask(boardId, task.id, {
@@ -160,50 +165,66 @@ export function DatesEditor({
       }}
     >
       <DueFields draft={draft} set={set} zone={zone} />
-      <Divider />
-      <DayField
-        label={t('dates.deadline')}
-        value={draft.deadline}
-        onChange={deadline => {
-          set({ deadline })
-        }}
-        error={deadlineTooEarly ? t('dates.deadlineTooEarly') : undefined}
-      />
-      <FieldRow>
-        <TextField
-          type="number"
-          label={t('dates.duration')}
-          value={draft.amount}
-          onChange={event => {
-            set({ amount: event.target.value })
-          }}
-          size="small"
-          slotProps={{ htmlInput: { min: 1 } }}
-        />
-        <TextField
-          select
-          label={t('dates.unit')}
-          value={draft.unit}
-          onChange={event => {
-            set({ unit: event.target.value as Duration['unit'] })
-          }}
-          size="small"
-          slotProps={{ select: unitName(t('dates.durationUnit')) }}
-        >
-          <MenuItem value="minutes">{t('dates.unitMinutes')}</MenuItem>
-          <MenuItem value="days">{t('dates.unitDays')}</MenuItem>
-        </TextField>
-      </FieldRow>
       <RepeatFields
         draft={draft}
         set={set}
         fromTemplate={task.template !== null}
       />
+      {more ? (
+        <>
+          <DayField
+            label={t('dates.deadline')}
+            value={draft.deadline}
+            onChange={deadline => {
+              set({ deadline })
+            }}
+            error={deadlineTooEarly ? t('dates.deadlineTooEarly') : undefined}
+          />
+          <FieldRow>
+            <TextField
+              type="number"
+              label={t('dates.duration')}
+              value={draft.amount}
+              onChange={event => {
+                set({ amount: event.target.value })
+              }}
+              size="small"
+              slotProps={{ htmlInput: { min: 1 } }}
+            />
+            <TextField
+              select
+              label={t('dates.unit')}
+              value={draft.unit}
+              onChange={event => {
+                set({ unit: event.target.value as Duration['unit'] })
+              }}
+              size="small"
+              slotProps={{ select: unitName(t('dates.durationUnit')) }}
+            >
+              <MenuItem value="minutes">{t('dates.unitMinutes')}</MenuItem>
+              <MenuItem value="days">{t('dates.unitDays')}</MenuItem>
+            </TextField>
+          </FieldRow>
+        </>
+      ) : (
+        <Link
+          component="button"
+          type="button"
+          variant="body2"
+          underline="hover"
+          onClick={() => {
+            setMore(true)
+          }}
+        >
+          {t('dates.moreOptions')}
+        </Link>
+      )}
       {save.isError && (
         <Typography role="alert" variant="caption" color="error">
           {t('dates.saveFailed')}
         </Typography>
       )}
+      <Divider />
       <EditorActions>
         <Button variant="text" size="small" onClick={onClose}>
           {t('board.cancel')}

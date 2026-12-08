@@ -153,6 +153,15 @@ export function createBoardStore(db: Db) {
       })
     },
 
+    setEndDate(identity: Identity, boardId: string, endDate: string | null) {
+      return writeOrRefuse(db, identity, async tx => {
+        await checkRole(tx, identity, boardId, 'admin')
+        await bumpBoard(tx, boardId)
+        await tx.update(boards).set({ endDate }).where(eq(boards.id, boardId))
+        return null
+      })
+    },
+
     /** Late tasks are the open ones due before today in `zone`. */
     listBoards(identity: Identity, zone: string | null = null) {
       const today = todayIn(zone)
@@ -631,6 +640,7 @@ function describeBoard({
     background: board.background,
     backgroundColor: board.backgroundColor,
     backgroundImage: board.backgroundImage,
+    endDate: board.endDate,
     archived: board.archivedAt !== null,
     boardTemplate: board.boardTemplate,
     version: board.version,

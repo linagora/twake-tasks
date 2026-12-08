@@ -32,17 +32,44 @@ async function openLogo() {
 }
 
 describe('TaskPanel', () => {
-  it('leaves completing the task to its card', async () => {
+  it('marks the task completed from its header, and reopens it', async () => {
+    const { board, logo, boardsApi } = logoBoard()
+    const [todo, , done] = board.sections
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const panel = await openLogo()
+    const complete = panel.getByRole('button', { name: 'Mark as completed' })
+    expect(complete).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(complete)
+
+    await waitFor(() => {
+      expect(complete).toHaveAttribute('aria-pressed', 'true')
+    })
+    expect(boardsApi.completeTask).toHaveBeenCalledWith(
+      board.id,
+      logo.id,
+      'completed'
+    )
+    expect(logo.sectionId).toBe(done?.id)
+
+    fireEvent.click(complete)
+    await waitFor(() => {
+      expect(complete).toHaveAttribute('aria-pressed', 'false')
+    })
+    expect(boardsApi.moveTask).toHaveBeenCalledWith(board.id, logo.id, {
+      sectionId: todo?.id
+    })
+  })
+
+  it('offers no completion to a viewer', async () => {
     const { board, boardsApi } = logoBoard()
+    board.role = 'viewer'
     renderRoute(`/boards/${board.id}`, { boardsApi })
 
     const panel = await openLogo()
 
     expect(
-      panel.queryByRole('button', { name: /complete/i })
-    ).not.toBeInTheDocument()
-    expect(
-      panel.queryByRole('checkbox', { name: /complete/i })
+      panel.queryByRole('button', { name: 'Mark as completed' })
     ).not.toBeInTheDocument()
   })
 

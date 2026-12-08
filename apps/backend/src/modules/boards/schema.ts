@@ -227,6 +227,8 @@ export const boards = pgTable.withRLS(
     // The id of the picture an admin sent, in `board_covers`, with
     // `background` custom. A new one each time, which clients cache it by.
     backgroundImage: uuid('background_image'),
+    // The day the board is meant to be done by.
+    endDate: date('end_date', { mode: 'string' }),
     // The display an admin chose for each built-in field, by field: the
     // fields never chosen take their default.
     fieldDisplays: jsonb('field_displays')

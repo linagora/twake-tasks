@@ -8,22 +8,26 @@ import {
 import {
   Box,
   Chip,
+  IconButton,
   InputAdornment,
   MenuItem,
   TextField,
+  Tooltip,
   type Theme
 } from '@linagora/twake-mui'
 import { useState, type ReactElement, type ReactNode, type Ref } from 'react'
 
 import { Icon } from '@/ds/Icon'
 import { Menu } from '@/ds/Menu'
-import { PhoneIconButton } from '@/ds/PageHeader'
 
 const tinted = (theme: Theme) => ({
   bgcolor: theme.alpha(theme.vars.palette.primary.main, 0.08)
 })
 
-/** Tinted while a filter narrows the page. Its icon alone on a phone. */
+/**
+ * An icon, beside the view switch, tinted while the filter bar is open or a
+ * filter narrows the page; `children` names it.
+ */
 export function FilterButton({
   active,
   expanded,
@@ -39,17 +43,34 @@ export function FilterButton({
   onClick: () => void
   children: string
 }): ReactElement {
-  return (
-    <PhoneIconButton
-      startIcon={<Icon icon={Filter} />}
+  const button = (
+    <IconButton
+      size="small"
+      aria-label={children}
       aria-expanded={expanded}
       aria-keyshortcuts={shortcut}
       disabled={disabled}
       onClick={onClick}
-      sx={active ? tinted : undefined}
+      sx={theme => ({
+        width: 32,
+        height: 32,
+        color:
+          active || expanded
+            ? theme.vars.palette.primary.main
+            : theme.vars.palette.text.secondary,
+        ...((active || expanded) && tinted(theme))
+      })}
     >
-      {children}
-    </PhoneIconButton>
+      <Icon icon={Filter} size={16} />
+    </IconButton>
+  )
+  // A disabled button has no events for its tooltip.
+  return disabled ? (
+    button
+  ) : (
+    <Tooltip disableInteractive title={children}>
+      {button}
+    </Tooltip>
   )
 }
 

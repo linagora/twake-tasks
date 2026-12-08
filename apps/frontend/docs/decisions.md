@@ -94,3 +94,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#953](https://github.com/linagora/twake-tasks/issues/953)), applying "The task panel opens with one details request" of the backend log, to be confirmed by Khaled Ferjani
 - Why: the panel sent five requests on opening, each its own transaction and pooled connection, and under load it failed when any one of them did.
 - Scope: the task panel queries; the backend decision of 2026-11-24 in `apps/backend/docs/decisions.md`.
+
+## 2026-12-08, [UI] The board page and the task panel follow the designers' layout
+
+- Decision: the board's cover sits on the left of its header and fades out to the right; on a phone it spans the header. The text over it turns dark or light, whichever keeps 4.5:1 over the colors right behind it. Boards get an optional end date, set by an admin in Manage, General (in an embed too, without the cover); the progress bar shows in the header and the collapsed header only with one. The filter is an icon beside the view icons. The task panel's header has a "Mark as completed" toggle, which moves a task in a section to the first completed one and back to the first open one. The panel spans the window's height, over the top bar, and expanded it covers the whole window. The date picker shows the quick days, the calendar, "Add an hour", a repeat select (every day, week, month, year, or custom), "From the completion date", then the deadline and the duration behind "More options"; the New task dialog shares it. The Time tracking row reads its days as text, edited in a popover saved on Enter or on close, and shows on a board that hides the field once the task has days.
+- Decided by: agent (issue [#994](https://github.com/linagora/twake-tasks/issues/994), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the header, the panel and the picker match the design of the redesign epic; the end date says when a progress bar means something.
+- Scope: board header, Manage, task panel, date picker, New task dialog. On the backend, `boards.end_date` and `PUT /boards/:boardId/end-date`, admins only.

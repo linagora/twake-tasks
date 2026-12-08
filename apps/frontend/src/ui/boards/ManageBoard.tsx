@@ -1,5 +1,6 @@
-import { Number as NumberIcon } from '@linagora/twake-icons'
+import { CalendarToday, Number as NumberIcon, Pen } from '@linagora/twake-icons'
 import {
+  Button,
   Dialog,
   DialogContent,
   MenuItem,
@@ -11,13 +12,17 @@ import {
 import { useId, useState, type ReactElement } from 'react'
 
 import { DialogHeader } from '@/ds/DialogHeader'
+import { Icon } from '@/ds/Icon'
+import { DayPopover } from '@/ds/Pickers'
 import { SettingsRow } from '@/ds/SettingsTable'
 import type { Board } from '@/domain/board'
 import { COLUMN_AGGREGATES, type ColumnAggregate } from '@/domain/fields'
 import { BackgroundPicker } from '@/ui/boards/Backgrounds'
 import { summedField } from '@/ui/boards/columnAggregate'
+import { formatDay } from '@/ui/boards/dueLabel'
 import { FieldSettings, SaveError } from '@/ui/boards/FieldSettings'
 import { useI18n } from '@/ui/i18n/useI18n'
+import { useBoardChange } from '@/ui/queries/boards'
 import { useFieldSettings } from '@/ui/queries/fields'
 
 type Section = 'general' | 'fields' | 'columns'
@@ -41,10 +46,8 @@ export function ManageBoardDialog({
   const { t } = useI18n()
   const titleId = useId()
   const tabsId = useId()
-  const sections: Section[] = cover
-    ? ['general', 'fields', 'columns']
-    : ['fields', 'columns']
-  const [section, setSection] = useState<Section>(sections[0] ?? 'fields')
+  const sections: Section[] = ['general', 'fields', 'columns']
+  const [section, setSection] = useState<Section>(cover ? 'general' : 'fields')
 
   return (
     <Dialog open onClose={onClose} aria-labelledby={titleId} size="medium">
@@ -79,16 +82,75 @@ export function ManageBoardDialog({
       >
         {section === 'general' && (
           <>
-            <Typography variant="h6" component="h3" className="u-mb-1">
-              {t('manage.cover')}
-            </Typography>
-            <BackgroundPicker board={board} />
+            <EndDateSetting board={board} />
+            {cover && (
+              <>
+                <Typography
+                  variant="h6"
+                  component="h3"
+                  className="u-mt-1 u-mb-1"
+                >
+                  {t('manage.cover')}
+                </Typography>
+                <BackgroundPicker board={board} />
+              </>
+            )}
           </>
         )}
         {section === 'fields' && <FieldSettings board={board} />}
         {section === 'columns' && <ColumnSettings board={board} />}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function EndDateSetting({ board }: { board: Board }): ReactElement {
+  const { t, lang } = useI18n()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const save = useBoardChange(board.id, (api, endDate: string | null) =>
+    api.setEndDate(board.id, endDate)
+  )
+  const shown = board.endDate ? formatDay(board.endDate, lang) : t('dates.none')
+  return (
+    <>
+      <SettingsRow
+        icon={CalendarToday}
+        label={t('manage.endDate')}
+        hint={t('manage.endDateHint')}
+      >
+        <Button
+          variant="text"
+          size="small"
+          aria-haspopup="dialog"
+          aria-label={t('manage.pickEndDate', { day: shown })}
+          endIcon={<Icon icon={Pen} size={14} />}
+          onClick={event => {
+            setAnchor(event.currentTarget)
+          }}
+        >
+          {shown}
+        </Button>
+      </SettingsRow>
+      <DayPopover
+        label={t('manage.endDate')}
+        anchor={anchor}
+        onClose={() => {
+          setAnchor(null)
+        }}
+        value={board.endDate ?? ''}
+        onChange={day => {
+          setAnchor(null)
+          if (day !== (board.endDate ?? '')) save.mutate(day || null)
+        }}
+        picks={[{ label: t('dates.noDate'), day: '' }]}
+      />
+      <SaveError
+        failed={save.isError}
+        onRetry={() => {
+          save.mutate(save.variables ?? null)
+        }}
+      />
+    </>
   )
 }
 

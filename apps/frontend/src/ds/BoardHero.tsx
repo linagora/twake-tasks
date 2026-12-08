@@ -1,13 +1,22 @@
-import { Box, keyframes, Skeleton, Typography } from '@linagora/twake-mui'
+import {
+  Box,
+  keyframes,
+  Skeleton,
+  Typography,
+  type Theme
+} from '@linagora/twake-mui'
 import {
   use,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
+  type HTMLAttributes,
   type ReactElement,
   type ReactNode
 } from 'react'
 
+import { COVER_WIDTH, SOLID_UNTIL, toned, useCoverTone } from '@/ds/coverTone'
 import { CrumbHostContext, CrumbSlot, ScrollHostContext } from '@/ds/CrumbBar'
 import { motion, MOTION_MS } from '@/ds/motion'
 import { HEADER_ACTIONS, TITLE_FLEX } from '@/ds/PageHeader'
@@ -16,6 +25,11 @@ import { backdropOf } from '@/ds/Pictures'
 const COLLAPSE_AFTER = 48
 const EXPAND_BEFORE = 8
 export const COLLAPSED_HEIGHT = 44
+
+// The cover spans a phone's width, under the buttons too.
+const onPhone = (style: ReturnType<typeof toned>) => (theme: Theme) => ({
+  [theme.breakpoints.down('sm')]: style(theme)
+})
 
 const fadeIn = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 
@@ -62,21 +76,58 @@ function useExpandedHeight(
   return height
 }
 
-/** Whether the picture has loaded, for it to fade in rather than pop. */
-function useLoaded(src: string | null): boolean {
-  const [loaded, setLoaded] = useState<string | null>(null)
+/**
+ * The filter and the views move between the rows as the header collapses,
+ * and mount again there: the one focused gets the focus back.
+ */
+function useFocusAcrossRows(
+  hero: HTMLElement | null,
+  collapsed: boolean
+): Pick<HTMLAttributes<HTMLElement>, 'onFocus' | 'onBlur'> {
+  const focused = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const label = focused.current
+    if (!label || !hero || hero.contains(document.activeElement)) return
+    hero
+      .querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)
+      ?.focus()
+  }, [hero, collapsed])
+  return {
+    onFocus: event => {
+      focused.current = event.target.getAttribute('aria-label')
+    },
+    // A button removed from the page blurs too, and stays remembered.
+    onBlur: event => {
+      const { target } = event
+      queueMicrotask(() => {
+        if (target.isConnected) focused.current = null
+      })
+    }
+  }
+}
+
+/**
+ * The cover once it can show, for it to fade in rather than pop: its loaded
+ * picture, or its plain `#` color at once.
+ */
+function useLoaded(src: string | null): HTMLImageElement | string | null {
+  const [loaded, setLoaded] = useState<{
+    src: string
+    image: HTMLImageElement
+  } | null>(null)
   useEffect(() => {
     if (!src || src.startsWith('#')) return
     const image = new Image()
     image.onload = () => {
-      setLoaded(src)
+      setLoaded({ src, image })
     }
     image.src = src
     return () => {
       image.onload = null
     }
   }, [src])
-  return src !== null && (src.startsWith('#') || loaded === src)
+  if (src?.startsWith('#')) return src
+  return loaded?.src === src ? loaded.image : null
 }
 
 // The collapsed bar of a phone has room for the title and the filter alone.
@@ -94,48 +145,16 @@ function PhoneHidden({
   )
 }
 
-function Pill({
-  glass,
-  children
-}: {
-  glass: boolean
-  children: ReactNode
-}): ReactElement {
-  return (
-    <Box
-      sx={theme => ({
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        gap: 1,
-        borderRadius: 100,
-        p: 0.5,
-        m: -0.5,
-        ...(glass && {
-          // A frosted ground over the picture keeps the buttons readable.
-          bgcolor: theme.alpha(theme.vars.palette.background.paper, 0.8),
-          backdropFilter: 'blur(10px)',
-          boxShadow: theme.shadows[1]
-        }),
-        ...motion(theme, ['background-color', 'box-shadow'])
-      })}
-    >
-      {children}
-    </Box>
-  )
-}
-
 /**
- * A board's header: its title and numbers on the page, its cover filling the
- * right part and fading out to the left. It collapses into a bar while the
- * page scrolls, and expands back at the top.
+ * A board's header: its cover on the left, fading out to the right, its title
+ * and numbers over it, and the text dark or light to read over the cover. It
+ * collapses into a bar while the page scrolls, and expands back at the top.
  */
 export function BoardHero({
   picture,
   title,
   numbers,
-  late,
+  compact,
   people,
   share,
   filter,
@@ -144,10 +163,10 @@ export function BoardHero({
 }: {
   picture: string | null
   title: ReactNode
-  /** The numbers and the progress, hidden once collapsed. */
+  /** The numbers and the progress, under the title. */
   numbers?: ReactNode
   /** Beside the title once collapsed. */
-  late?: ReactNode
+  compact?: ReactNode
   people: ReactNode
   share: ReactNode
   filter: ReactNode
@@ -160,8 +179,16 @@ export function BoardHero({
   const collapsed = useCollapsed()
   const expandedHeight = useExpandedHeight(hero, collapsed)
   const loaded = useLoaded(picture)
-  const glass = picture !== null && !collapsed
+  const tone = useCoverTone(loaded, hero)
+  const shownTone = collapsed ? null : tone
   const embedded = use(CrumbHostContext) === null
+  const keepFocus = useFocusAcrossRows(hero, collapsed)
+  const tools = (
+    <Box sx={{ display: 'contents' }} {...keepFocus}>
+      {filter}
+      <PhoneHidden hidden={collapsed}>{views}</PhoneHidden>
+    </Box>
+  )
   return (
     <>
       {!embedded && (
@@ -173,17 +200,18 @@ export function BoardHero({
           data-testid="board-hero"
           data-own-height=""
           data-collapsed={collapsed}
+          data-tone={shownTone ?? undefined}
           sx={{
             position: 'relative',
             flexBasis: '100%',
             minWidth: 0,
             // The frame's page has room at its top, under the strip; an embed none.
             ...(embedded && { mb: 1 }),
-            // To the right edge of the content, where the picture ends.
+            // From the left edge of the content, where the picture starts.
             ...(picture && {
               flexBasis: { xs: 'calc(100% + 16px)', sm: 'calc(100% + 24px)' },
-              mr: { xs: -2, sm: -3 },
-              pr: { xs: 2, sm: 3 }
+              ml: { xs: -2, sm: -3 },
+              pl: { xs: 2, sm: 3 }
             })
           }}
         >
@@ -194,17 +222,14 @@ export function BoardHero({
               sx={theme => ({
                 ...backdropOf(picture),
                 position: 'absolute',
-                inset: '0 0 0 40%',
-                maskImage: 'linear-gradient(to right, transparent, black 75%)',
-                // On a phone the numbers span the width: the picture fades out
-                // above them too.
-                ...(numbers && {
-                  [theme.breakpoints.down('sm')]: {
-                    maskImage:
-                      'linear-gradient(to right, transparent, black 75%), linear-gradient(black calc(100% - 128px), transparent calc(100% - 80px))',
-                    maskComposite: 'intersect'
-                  }
-                }),
+                inset: 0,
+                right: 'auto',
+                // A phone's title, numbers and buttons span its width: the
+                // cover lies whole under them.
+                width: { xs: '100%', sm: `${String(COVER_WIDTH * 100)}%` },
+                maskImage: {
+                  sm: `linear-gradient(to right, black ${String(SOLID_UNTIL * 100)}%, transparent)`
+                },
                 opacity: loaded && !collapsed ? 1 : 0,
                 ...motion(theme, ['opacity'])
               })}
@@ -223,13 +248,16 @@ export function BoardHero({
             }}
           >
             <Box
-              sx={{
-                flex: collapsed ? '1 1 auto' : TITLE_FLEX,
-                minWidth: 0,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.5
-              }}
+              sx={[
+                {
+                  flex: collapsed ? '1 1 auto' : TITLE_FLEX,
+                  minWidth: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5
+                },
+                toned(shownTone)
+              ]}
             >
               {picture && (
                 <Box
@@ -253,60 +281,79 @@ export function BoardHero({
               >
                 {title}
               </Box>
-              {collapsed && late && (
+              {collapsed && compact && (
                 <Box
                   sx={{
                     flex: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
                     animation: `${fadeIn} ${String(MOTION_MS)}ms`,
                     '@media (prefers-reduced-motion: reduce)': {
                       animation: 'none'
                     }
                   }}
                 >
-                  {late}
+                  {compact}
                 </Box>
               )}
             </Box>
             <Box
-              sx={{
-                ...HEADER_ACTIONS,
-                ...(collapsed && { flexWrap: 'nowrap', flexShrink: 0 })
-              }}
+              sx={[
+                {
+                  ...HEADER_ACTIONS,
+                  ...(collapsed && { flexWrap: 'nowrap', flexShrink: 0 })
+                },
+                onPhone(toned(shownTone))
+              ]}
             >
-              <PhoneHidden hidden={collapsed}>
-                <Pill glass={glass}>{people}</Pill>
-              </PhoneHidden>
-              <Pill glass={glass}>
-                <PhoneHidden hidden={collapsed}>{share}</PhoneHidden>
-                {filter}
-                <PhoneHidden hidden={collapsed}>{views}</PhoneHidden>
-                {menu}
-              </Pill>
+              {collapsed && tools}
+              <PhoneHidden hidden={collapsed}>{people}</PhoneHidden>
+              <PhoneHidden hidden={collapsed}>{share}</PhoneHidden>
+              {menu}
             </Box>
           </Box>
-          {numbers && (
+          {!collapsed && (
             <Box
-              aria-hidden={collapsed}
-              sx={theme => ({
+              sx={{
                 position: 'relative',
-                display: 'grid',
-                gridTemplateRows: collapsed ? '0fr' : '1fr',
-                opacity: collapsed ? 0 : 1,
-                ...motion(theme, ['opacity'])
-              })}
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: 2,
+                rowGap: 1,
+                pb: 1.5
+              }}
             >
-              <Box sx={{ minHeight: 0, overflow: 'hidden' }}>
-                <Box
-                  data-testid="board-hero-numbers"
-                  sx={{
+              <Box
+                data-testid="board-hero-numbers"
+                sx={[
+                  {
+                    flex: '1 1 auto',
+                    minWidth: 0,
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1.25,
-                    pb: 2
-                  }}
-                >
-                  {numbers}
-                </Box>
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    columnGap: 2,
+                    rowGap: 1
+                  },
+                  toned(shownTone)
+                ]}
+              >
+                {numbers}
+              </Box>
+              <Box
+                sx={[
+                  {
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    ml: 'auto'
+                  },
+                  onPhone(toned(shownTone))
+                ]}
+              >
+                {tools}
               </Box>
             </Box>
           )}
@@ -346,21 +393,14 @@ export function BoardHeroSkeleton({
       title={title ?? <Skeleton width={240} sx={{ typography: 'h3' }} />}
       numbers={
         numbers && (
-          <>
-            <Typography variant="body2">
-              <Skeleton width={280} sx={{ maxWidth: '100%' }} />
-            </Typography>
-            <Skeleton
-              variant="rounded"
-              height={6}
-              sx={{ maxWidth: 420, borderRadius: 3 }}
-            />
-          </>
+          <Typography variant="body2">
+            <Skeleton width={280} sx={{ maxWidth: '100%' }} />
+          </Typography>
         )
       }
       people={pill(120, 32)}
       share={share && pill({ xs: 40, sm: 118 })}
-      filter={pill({ xs: 264, sm: 320 })}
+      filter={pill(200, 32)}
       views={null}
       menu={null}
     />

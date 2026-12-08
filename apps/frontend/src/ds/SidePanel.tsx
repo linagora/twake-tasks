@@ -1,6 +1,7 @@
-import { Narrow } from '@linagora/twake-icons'
+import { Check, Narrow } from '@linagora/twake-icons'
 import {
   Box,
+  Button,
   Drawer,
   IconButton,
   InputBase,
@@ -55,9 +56,8 @@ function closeOnEscape(
 }
 
 /**
- * Where a task opens: the content area of the frame, under the top bar and
- * beside the sidebar, which stay in reach. Without it, as in an embed, the
- * task opens in a drawer.
+ * Where a task opens: the frame's window, from its top to its bottom. Without
+ * it, as in an embed, the task opens in a drawer.
  */
 export const PanelHostContext = createContext<HTMLElement | null>(null)
 
@@ -180,9 +180,9 @@ const InPanelContext = createContext(false)
  * properties (one third) from the top. In a narrow panel, the properties sit
  * between the title and the rest of the content.
  *
- * In the frame, it opens in a peek over the right of the page, which stays
- * in use, or expanded over the whole content. On a phone, both take the whole
- * content.
+ * In the frame, it opens in a peek over the right of the window, the full
+ * height of it, beside the page, which stays in use, or expanded over the
+ * whole window. On a phone, both take the whole window.
  */
 export function SidePanel(props: Parameters<typeof Panel>[0]): ReactElement {
   const nested = useContext(InPanelContext)
@@ -388,6 +388,46 @@ function Panel({
       <PeekContext value={peek && !phone}>{body}</PeekContext>
     </Box>,
     host
+  )
+}
+
+/** A toggle of the panel's header, tinted green while `done`. */
+export function DoneToggle({
+  done,
+  disabled,
+  onClick,
+  children
+}: {
+  done: boolean
+  disabled: boolean
+  onClick: () => void
+  children: string
+}): ReactElement {
+  return (
+    <Button
+      variant="text"
+      size="small"
+      aria-pressed={done}
+      startIcon={<Icon icon={Check} size={14} />}
+      disabled={disabled}
+      onClick={onClick}
+      sx={theme => ({
+        px: 1.25,
+        color: done
+          ? theme.vars.palette.success.main
+          : theme.vars.palette.text.primary,
+        bgcolor: done
+          ? theme.alpha(theme.vars.palette.success.main, 0.12)
+          : theme.vars.palette.action.hover,
+        '&:hover': {
+          bgcolor: done
+            ? theme.alpha(theme.vars.palette.success.main, 0.2)
+            : theme.vars.palette.action.selected
+        }
+      })}
+    >
+      {children}
+    </Button>
   )
 }
 

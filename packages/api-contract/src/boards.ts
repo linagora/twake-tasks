@@ -48,6 +48,9 @@ export const boardParams = z.object({ boardId: z.uuid() })
 
 export const layoutChoice = z.object({ layout: z.enum(LAYOUTS) })
 
+/** The day a board is meant to be done by, or null for none. */
+export const boardEndDate = z.object({ endDate: z.iso.date().nullable() })
+
 /** The pictures shipped as boards' backgrounds, and one sent by an admin. */
 export const BACKGROUNDS = [
   'orbitalblue',
@@ -100,6 +103,7 @@ export const boardResponse = z.object({
   defaultLayout: z.enum(LAYOUTS),
   boardTemplate: z.boolean(),
   ...cover,
+  endDate: z.iso.date().nullable(),
   members: z.array(person),
   invited: z.array(z.string()),
   labels: z.array(label),
