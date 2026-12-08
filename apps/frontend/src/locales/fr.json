@@ -191,7 +191,14 @@
   "bin": {
     "title": "Corbeille",
     "empty": "La corbeille est vide",
-    "emptyHint": "Les tâches supprimées de tous les tableaux que vous modifiez apparaissent ici."
+    "emptyHint": "Les tâches supprimées de tous les tableaux que vous modifiez, et les tableaux supprimés que vous administrez, apparaissent ici.",
+    "deletedBoards": "Tableaux supprimés",
+    "deletedAgo": "Supprimé %{ago}",
+    "restoreBoard": "Restaurer %{name}",
+    "deleteBoardForGood": "Supprimer définitivement %{name}",
+    "deleteBoardForGoodTitle": "Supprimer définitivement « %{name} » ?",
+    "deleteBoardForGoodText": "Le tableau et toutes ses tâches sont supprimés pour tout le monde. Il ne pourra pas être restauré.",
+    "boardRestored": "« %{name} » est restauré"
   },
   "boards": {
     "title": "Tableaux",
@@ -713,7 +720,6 @@
     "emptyTrash": "La corbeille est vide",
     "failed": "La modification n'a pas pu être enregistrée.",
     "archiveBoard": "Archiver le tableau",
-    "unarchiveBoard": "Désarchiver le tableau",
     "boardArchived": "Ce tableau est archivé et en lecture seule.",
     "archived": "%{key} archivée",
     "trashed": "%{key} placée dans la corbeille",
@@ -745,7 +751,15 @@
     "cancel": "Annuler",
     "boardArchivedToast": "« %{name} » archivé",
     "unarchive": "Désarchiver",
-    "boardUnarchivedToast": "« %{name} » est de retour dans Tableaux"
+    "boardUnarchivedToast": "« %{name} » est de retour dans Tableaux",
+    "restoreAll": "Tout restaurer",
+    "deleteAll": "Tout supprimer",
+    "restoreAllTitle": "Restaurer tous les tableaux ?",
+    "restoreAllText": "Le tableau archivé revient dans Tableaux. |||| Les %{smart_count} tableaux archivés reviennent dans Tableaux.",
+    "deleteAllTitle": "Supprimer tous les tableaux archivés ?",
+    "deleteAllText": "Le tableau archivé part dans la corbeille avec ses tâches. Ses administrateurs peuvent l’y restaurer. |||| Les %{smart_count} tableaux archivés partent dans la corbeille avec leurs tâches. Leurs administrateurs peuvent les y restaurer.",
+    "deleteBoardTitle": "Supprimer « %{name} » ?",
+    "deleteBoardText": "Il part dans la corbeille avec ses tâches, pour tous ses membres. Ses administrateurs peuvent l’y restaurer."
   },
   "sharing": {
     "share": "Partager",

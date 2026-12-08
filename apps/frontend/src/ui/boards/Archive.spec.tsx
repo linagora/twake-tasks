@@ -489,7 +489,7 @@ describe('archive and trash', () => {
       screen.queryByRole('button', { name: 'Add a task to To do' })
     ).toBeNull()
     fireEvent.click(
-      (await boardMenu()).getByRole('menuitem', { name: 'Unarchive board' })
+      (await boardMenu()).getByRole('menuitem', { name: 'Restore' })
     )
     expect(
       await (

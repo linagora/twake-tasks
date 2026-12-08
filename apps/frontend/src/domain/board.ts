@@ -63,6 +63,18 @@ export interface BoardSummary {
   backgroundColor: string | null
 }
 
+/** A board in the Bin, which its project's admins can restore. */
+export type BinnedBoard = Pick<
+  BoardSummary,
+  | 'id'
+  | 'name'
+  | 'project'
+  | 'icon'
+  | 'background'
+  | 'backgroundImage'
+  | 'backgroundColor'
+> & { deletedAt: string }
+
 export interface Section {
   id: string
   name: string

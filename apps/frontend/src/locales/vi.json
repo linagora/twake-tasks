@@ -191,7 +191,14 @@
   "bin": {
     "title": "Thùng rác",
     "empty": "Thùng rác trống",
-    "emptyHint": "Các công việc đã xóa từ mọi bảng bạn chỉnh sửa sẽ hiện ở đây."
+    "emptyHint": "Các công việc đã xóa từ mọi bảng bạn chỉnh sửa, và các bảng đã xóa bạn quản trị, sẽ hiện ở đây.",
+    "deletedBoards": "Bảng đã xóa",
+    "deletedAgo": "Đã xóa %{ago}",
+    "restoreBoard": "Khôi phục %{name}",
+    "deleteBoardForGood": "Xóa vĩnh viễn %{name}",
+    "deleteBoardForGoodTitle": "Xóa vĩnh viễn “%{name}”?",
+    "deleteBoardForGoodText": "Bảng và mọi công việc của nó sẽ bị xóa với mọi người. Không thể khôi phục.",
+    "boardRestored": "Đã khôi phục “%{name}”"
   },
   "boards": {
     "title": "Bảng",
@@ -713,7 +720,6 @@
     "emptyTrash": "Thùng rác trống",
     "failed": "Không thể lưu thay đổi.",
     "archiveBoard": "Lưu trữ bảng",
-    "unarchiveBoard": "Bỏ lưu trữ bảng",
     "boardArchived": "Bảng này đã được lưu trữ và chỉ có thể xem.",
     "archived": "Đã lưu trữ %{key}",
     "trashed": "Đã chuyển %{key} vào thùng rác",
@@ -745,7 +751,15 @@
     "cancel": "Hủy",
     "boardArchivedToast": "Đã lưu trữ “%{name}”",
     "unarchive": "Bỏ lưu trữ",
-    "boardUnarchivedToast": "“%{name}” đã trở lại Bảng"
+    "boardUnarchivedToast": "“%{name}” đã trở lại Bảng",
+    "restoreAll": "Khôi phục tất cả",
+    "deleteAll": "Xóa tất cả",
+    "restoreAllTitle": "Khôi phục tất cả bảng?",
+    "restoreAllText": "%{smart_count} bảng đã lưu trữ sẽ trở lại Bảng.",
+    "deleteAllTitle": "Xóa tất cả bảng đã lưu trữ?",
+    "deleteAllText": "%{smart_count} bảng đã lưu trữ sẽ vào thùng rác cùng các công việc. Quản trị viên của các bảng có thể khôi phục từ đó.",
+    "deleteBoardTitle": "Xóa “%{name}”?",
+    "deleteBoardText": "Bảng sẽ vào thùng rác cùng các công việc, với mọi thành viên. Quản trị viên của bảng có thể khôi phục từ đó."
   },
   "sharing": {
     "share": "Chia sẻ",

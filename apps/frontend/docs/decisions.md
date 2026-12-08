@@ -192,3 +192,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Asking before discarding, as the New task dialog does, and the "Contains" row are the agent's reading, to be confirmed by Khaled Ferjani.
 - Why: the redesign hid the criterion names, the count of saved filters and the label of the text field, and a click outside the dialog lost the criteria picked.
 - Scope: `FiltersScreen`, `ds/FilterCard`, and the Edit filter dialog of a filter's page.
+
+## 2026-12-08, [UI] Archives restores or deletes its boards in bulk, and the Bin lists deleted boards
+
+- Decision: Archives shows its breadcrumb from Boards, and "Restore all" and "Delete all" beside it, each asking first in a dialog with an icon over its title; both act on the archived boards the person administers and hide when there are none. The menu of an archived card offers Restore and Delete; Delete asks, then moves the board to the Bin. The menu of an archived board's page says Restore too, in place of "Unarchive board". The Bin lists "Deleted boards" above the trashed tasks, the boards of the projects the person administers, each with its emoji or cover, Restore and Delete for good, the latter asking first.
+- Decided by: agent (issue [#999](https://github.com/linagora/twake-tasks/issues/999), the designers' Figma frames), to be confirmed by Khaled Ferjani
+- Why: the archives page and its dialogs match the design of the redesign epic. The design's "delete permanently" wording is replaced by a move to the Bin, as the issue decides.
+- Scope: `BoardsScreen` on `/archives`, `BoardCardMenu`, the `/bin` page, `ConfirmDialog` (an optional icon and primary tone). The routes are in the backend log of the same day.

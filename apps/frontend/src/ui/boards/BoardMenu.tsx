@@ -201,9 +201,7 @@ export function BoardMenu({
         {archivable &&
           item(
             board.archived ? Restore : Archive,
-            t(
-              board.archived ? 'archive.unarchiveBoard' : 'archive.archiveBoard'
-            ),
+            t(board.archived ? 'archive.restore' : 'archive.archiveBoard'),
             () => {
               if (board.archived) {
                 setArchivedNotice(false)

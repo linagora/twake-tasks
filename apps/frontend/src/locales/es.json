@@ -191,7 +191,14 @@
   "bin": {
     "title": "Papelera",
     "empty": "La papelera está vacía",
-    "emptyHint": "Las tareas eliminadas de todos los tableros que editas aparecen aquí."
+    "emptyHint": "Las tareas eliminadas de todos los tableros que editas, y los tableros eliminados que administras, aparecen aquí.",
+    "deletedBoards": "Tableros eliminados",
+    "deletedAgo": "Eliminado %{ago}",
+    "restoreBoard": "Restaurar %{name}",
+    "deleteBoardForGood": "Eliminar %{name} definitivamente",
+    "deleteBoardForGoodTitle": "¿Eliminar «%{name}» definitivamente?",
+    "deleteBoardForGoodText": "El tablero y todas sus tareas se eliminan para todos. No se podrá restaurar.",
+    "boardRestored": "«%{name}» restaurado"
   },
   "boards": {
     "title": "Tableros",
@@ -713,7 +720,6 @@
     "emptyTrash": "La papelera está vacía",
     "failed": "No se pudo guardar el cambio.",
     "archiveBoard": "Archivar tablero",
-    "unarchiveBoard": "Desarchivar tablero",
     "boardArchived": "Este tablero está archivado y es de solo lectura.",
     "archived": "%{key} archivada",
     "trashed": "%{key} movida a la papelera",
@@ -745,7 +751,15 @@
     "cancel": "Cancelar",
     "boardArchivedToast": "«%{name}» archivado",
     "unarchive": "Desarchivar",
-    "boardUnarchivedToast": "«%{name}» vuelve a estar en Tableros"
+    "boardUnarchivedToast": "«%{name}» vuelve a estar en Tableros",
+    "restoreAll": "Restaurar todo",
+    "deleteAll": "Eliminar todo",
+    "restoreAllTitle": "¿Restaurar todos los tableros?",
+    "restoreAllText": "El tablero archivado vuelve a Tableros. |||| Los %{smart_count} tableros archivados vuelven a Tableros.",
+    "deleteAllTitle": "¿Eliminar todos los tableros archivados?",
+    "deleteAllText": "El tablero archivado pasa a la papelera con sus tareas. Sus administradores pueden restaurarlo desde allí. |||| Los %{smart_count} tableros archivados pasan a la papelera con sus tareas. Sus administradores pueden restaurarlos desde allí.",
+    "deleteBoardTitle": "¿Eliminar «%{name}»?",
+    "deleteBoardText": "Pasa a la papelera con sus tareas, para todos sus miembros. Sus administradores pueden restaurarlo desde allí."
   },
   "sharing": {
     "share": "Compartir",
