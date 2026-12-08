@@ -215,3 +215,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Benoit Tellier to check the performance empirically; to be confirmed by Khaled Ferjani
 - Why: on a 2,500-task board, the first version read the board 15% slower with no custom field at all (115 KB of empty values, planning of the field subqueries), 2x slower with 10 values per task. Measured after: 92.8 ms against 88.3 ms on main, 25.7 against 25.3 req/s at concurrency 10, within the noise. Without statistics, on a fresh database, the blockers extra planned a scan of the board per task (6.4 s, a 503); fenced, 35 ms.
 - Scope: `describe.ts`, `store.ts`, `fields.ts`, `infra/route.ts`. A board with many values still costs about twice as much to read (3 MB for 2,500 tasks with 4 values each); reading values per field rather than per task, or lazily, is left open.
+
+## 2026-12-08, [Infra] A 503 is counted by its cause, and a request's wait for a connection is measured
+
+- Decision: `/metrics` adds `http_unavailable_total{cause}`, where `cause` is `pool_wait`, `connection`, `resources`, `conflict` or `statement_timeout`, and for request transactions `db_transaction_wait_seconds`, `db_transactions_refused_total{reason}` and the gauge `db_transactions_waiting`. A request that gave up waiting is a `pool_wait` when every pooled connection ran a transaction at that moment, and a `connection` otherwise, since then it waited on connecting. A transaction given up on stays in the waiting gauge until postgres.js runs or drops it, since it still holds its place in the pool's queue.
+- Decided by: agent (issue [#946](https://github.com/linagora/twake-tasks/issues/946)), to be confirmed by Khaled Ferjani
+- Why: a load run answered 5883 requests 503 and only the shape of the latencies told a pool wait from a statement timeout.
+- Scope: `inTenant` and the HTTP error handler; jobs and events, which do not go through `inTenant`, are not measured.

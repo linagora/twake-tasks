@@ -125,6 +125,40 @@ describe('the server', () => {
     ).toEqual(['Failed query: select title from tasks'])
   })
 
+  it('counts the answers 503 by the failure behind them', async () => {
+    const metrics = createMetrics()
+    const app = createServer({
+      logger: pino({ level: 'silent' }),
+      isReady: () => Promise.resolve(true),
+      metrics
+    })
+    const failingWith = (code: string, name = 'Error') =>
+      new Error('Failed query', {
+        cause: Object.assign(new Error('failed'), { name, code })
+      })
+    app.get('/slow', () => {
+      throw failingWith('57014', 'PostgresError')
+    })
+    app.get('/gone', () => {
+      throw failingWith('ECONNRESET')
+    })
+    app.get('/bug', () => {
+      throw new Error('bug')
+    })
+
+    await app.inject('/slow')
+    await app.inject('/slow')
+    await app.inject('/gone')
+    await app.inject('/bug')
+    const scraped = (await app.inject('/metrics')).body
+
+    expect(scraped).toContain(
+      'http_unavailable_total{cause="statement_timeout"} 2'
+    )
+    expect(scraped).toContain('http_unavailable_total{cause="connection"} 1')
+    expect(scraped.match(/^http_unavailable_total\{/gm)).toHaveLength(2)
+  })
+
   it('still says what is wrong with a request it cannot read', async () => {
     const app = serverLoggingTo([])
     app.post('/echo', () => ({ ok: true }))

@@ -8,7 +8,7 @@ import Fastify, {
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { z } from 'zod'
-import { isTransient, SessionRevoked } from './db.ts'
+import { SessionRevoked, transientCause } from './db.ts'
 import type { Metrics } from './metrics.ts'
 import { runInRequest } from './requestId.ts'
 
@@ -83,7 +83,9 @@ export function createServer(deps: {
         : 500
     if (status < 500) return reply.send(error)
     // Such as a query cut off by a timeout while the database is busy.
-    const unavailable = isTransient(error)
+    const cause = transientCause(error)
+    const unavailable = cause !== undefined
+    if (unavailable) deps.metrics?.httpUnavailable.inc({ cause })
     reply.code(unavailable ? 503 : status)
     reply.log.error({ req: request, res: reply, err: error }, error.message)
     return reply.send({ error: unavailable ? 'unavailable' : 'server_error' })

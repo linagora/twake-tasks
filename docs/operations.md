@@ -10,6 +10,13 @@ HTTP:
 
 - `http_requests_total{method,route,status}`
 - `http_request_duration_seconds{method,route}`
+- `http_unavailable_total{cause}`: requests answered 503, where `cause` is `pool_wait` (no transaction began within `DATABASE_CONNECT_TIMEOUT_MS` while every pooled connection ran one), `statement_timeout`, `connection` (the database could not be reached, was slow to connect or dropped the connection), `resources` (the server is out of connections, memory or disk) or `conflict` (a serialization failure, a deadlock or a lock timeout).
+
+Database pool, for the transactions of requests:
+
+- `db_transaction_wait_seconds`: how long a request waited for its transaction to begin: a pooled connection, then BEGIN.
+- `db_transactions_refused_total{reason}`: requests that gave up waiting, where `reason` is `pool_wait` or `connection`, as above.
+- `db_transactions_waiting`: transactions waiting for a connection on the replica. A steady value above zero means the pool is too small, or held too long, for the load: add replicas or raise `DATABASE_POOL_MAX`.
 
 Jobs (reminders, emails, purges, space repair):
 
@@ -36,6 +43,7 @@ Every replica reads the same database, so `jobs_due`, `jobs_oldest_due_seconds`,
 ## Dashboards
 
 - Requests: request rate and 5xx rate by `route`, and the 95th percentile of `http_request_duration_seconds`.
+- Database pool: `sum by (cause) (rate(http_unavailable_total[5m]))`, the 95th percentile of `db_transaction_wait_seconds`, and `max(db_transactions_waiting)`.
 - Jobs: `max by (kind) (jobs_oldest_due_seconds)`, `max by (kind) (jobs_due)`, and `sum by (kind, outcome) (rate(jobs_run_total[5m]))`.
 - Events: `max(outbox_oldest_pending_seconds)`, `rate(outbox_publish_failures_total[5m])`, `sum by (routing_key, outcome) (rate(events_consumed_total[5m]))` and `max(events_parked)`.
 - Live: `sum(live_streams_open)`.

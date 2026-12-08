@@ -26,6 +26,29 @@ export function createMetrics() {
       labelNames: ['method', 'route'],
       registers
     }),
+    httpUnavailable: new Counter({
+      name: 'http_unavailable_total',
+      help: 'Requests answered 503, by the transient failure behind it',
+      labelNames: ['cause'],
+      registers
+    }),
+    dbTransactionWait: new Histogram({
+      name: 'db_transaction_wait_seconds',
+      help: 'Time from a request asking for a transaction to its BEGIN answering, the wait for a pooled connection included',
+      buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+      registers
+    }),
+    dbTransactionsRefused: new Counter({
+      name: 'db_transactions_refused_total',
+      help: 'Request transactions given up on before they began',
+      labelNames: ['reason'],
+      registers
+    }),
+    dbTransactionsWaiting: new Gauge({
+      name: 'db_transactions_waiting',
+      help: 'Request transactions waiting for a pooled connection',
+      registers
+    }),
     jobsRun: new Counter({
       name: 'jobs_run_total',
       help: 'Jobs run, by outcome',
