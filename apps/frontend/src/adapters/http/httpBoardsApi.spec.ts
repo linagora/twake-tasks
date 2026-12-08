@@ -62,6 +62,7 @@ const BOARD = {
   background: null,
   backgroundImage: null,
   backgroundColor: null,
+  endDate: null,
   members: [ANA],
   invited: ['bob@example.com'],
   labels: [{ id: 'l1', name: 'Brand', color: null }],

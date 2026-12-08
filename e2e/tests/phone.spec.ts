@@ -43,6 +43,8 @@ test("keeps a project board's actions at the right edge on a phone", async ({
 
   const right = (box: { x: number; width: number }) => box.x + box.width
   const middle = (box: { y: number; height: number }) => box.y + box.height / 2
+  const within = (point: number, box: { y: number; height: number }) =>
+    point > box.y && point < box.y + box.height
   await expect(async () => {
     const title = await page.getByRole('heading', { name }).boundingBox()
     const menu = await page
@@ -52,8 +54,9 @@ test("keeps a project board's actions at the right edge on a phone", async ({
       .getByRole('group', { name: 'Layout' })
       .boundingBox()
     if (!title || !menu || !layouts) throw new Error('header not shown')
-    expect(Math.abs(right(menu) - right(title))).toBeLessThan(2)
-    expect(Math.abs(middle(menu) - middle(layouts))).toBeLessThan(2)
+    expect(right(menu)).toBeGreaterThan(right(title))
+    expect(within(middle(menu), title)).toBe(true)
+    expect(Math.abs(right(menu) - right(layouts))).toBeLessThan(2)
   }).toPass()
 })
 
