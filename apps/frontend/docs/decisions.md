@@ -150,3 +150,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#992](https://github.com/linagora/twake-tasks/issues/992), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the boards page and the sidebar match the design of the redesign epic.
 - Scope: `BoardsScreen`, `AppShell`, the `/bin` page. Recent is kept in the browser, like the boards marked new. Deleted boards join the Bin with #999. The counts and end date come with the boards list, see the backend log. Archives keeps one grid until #999.
+
+## 2026-12-08, [UX] The embedded view tells Twake Space when its page has scrolled
+
+- Decision: framed in Twake Space, the embedded view reports whether its page has left its top, from the window, and reports its top again when it goes away. Space folds its header on a phone while it has.
+- Decided by: agent (issue [#1003](https://github.com/linagora/twake-tasks/issues/1003)), to be confirmed by Khaled Ferjani
+- Why: the embedded view grows the frame's page rather than scrolling in an element of its own, so the window's scroll is the one the person sees.
+- Scope: the embed layout, its project and board pages. A task panel or a dialog scrolls in its own drawer over the page and is not reported.

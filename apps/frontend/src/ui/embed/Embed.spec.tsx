@@ -626,4 +626,39 @@ describe('the history of the embedded view', () => {
 
     expect(router.state.location.pathname).toBe(`/embed/projects/${roadmap.id}`)
   })
+
+  it('reports whether the page left its top, and its top once gone', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      `/embed/projects/${roadmap.id}/boards/${board.id}`
+    )
+    connectTwakeSpace(space)
+    const { unmount } = renderBrowserRoute({
+      boardsApi: projectBoardsApi([board])
+    })
+    greet()
+    await screen.findByRole('heading', { name: 'Roadmap' })
+    const scrollTo = (y: number) => {
+      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(y)
+      fireEvent.scroll(window)
+    }
+
+    scrollTo(120)
+    expect(post).toHaveBeenLastCalledWith(
+      { type: 'twake-embed:scroll', scrolled: true },
+      SPACE
+    )
+    scrollTo(0)
+    expect(post).toHaveBeenLastCalledWith(
+      { type: 'twake-embed:scroll', scrolled: false },
+      SPACE
+    )
+    scrollTo(40)
+    unmount()
+    expect(post).toHaveBeenLastCalledWith(
+      { type: 'twake-embed:scroll', scrolled: false },
+      SPACE
+    )
+  })
 })
