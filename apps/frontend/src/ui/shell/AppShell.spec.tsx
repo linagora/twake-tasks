@@ -357,8 +357,12 @@ describe('AppShell', () => {
       await boardsApi.setFavorite('board-2', true)
       renderRoute(path, { boardsApi })
 
+      // The sidebar's, not the Favorites of the boards page.
       const favourite = await within(
-        await screen.findByRole('list', { name: 'Favorites' })
+        await within(await screen.findByRole('complementary')).findByRole(
+          'list',
+          { name: 'Favorites' }
+        )
       ).findByRole('link', { name: 'Launch' })
       fireEvent.click(favourite)
 
@@ -383,7 +387,9 @@ describe('AppShell', () => {
 
     const nav = within(await screen.findByRole('list', { name: 'Main menu' }))
     const favourite = await within(
-      await screen.findByRole('list', { name: 'Favorites' })
+      await within(screen.getByRole('complementary')).findByRole('list', {
+        name: 'Favorites'
+      })
     ).findByRole('link', { name: 'Launch' })
     fireEvent.click(favourite, { ctrlKey: true })
     fireEvent.click(nav.getByRole('button', { name: 'Unfold boards' }))

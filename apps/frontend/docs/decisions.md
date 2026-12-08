@@ -136,3 +136,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#1000](https://github.com/linagora/twake-tasks/issues/1000), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the settings and the template schedule match the design of the redesign epic.
 - Scope: the settings page and the schedule of the template dialog; the template cards are unchanged.
+
+## 2026-12-08, [UI] The boards list has Favorites and All boards, and a phone's board header fits one line
+
+- Decision: the boards page lists the starred boards under "Favorites", then the others under "All boards", led by the create card; Favorites shows only once a board is starred. Archives leaves the phone's page header and stays in the drawer. On a phone, the board header reads back (to where the board was opened from), the board's icon, its name over its project, then star, search, Share and the board menu; search opens the filter bar on its text field. The view icons sit under it at the left, the filter at the right. The members and the role chip leave the phone header, Share listing the members. An embed keeps its header.
+- Decided by: agent (issue [#1001](https://github.com/linagora/twake-tasks/issues/1001), the designers' Figma frames), to be confirmed by Khaled Ferjani
+- Why: the boards list and the phone board header match the design of the redesign epic.
+- Scope: `BoardsScreen`, `BoardHeader` and `ds/BoardHero` below the `sm` breakpoint; the board menu, which the design leaves out, stays after Share.

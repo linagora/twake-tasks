@@ -3,6 +3,7 @@ import {
   keyframes,
   Skeleton,
   Typography,
+  useMediaQuery,
   type Theme
 } from '@linagora/twake-mui'
 import {
@@ -159,10 +160,13 @@ export function BoardHero({
   share,
   filter,
   views,
-  menu
+  menu,
+  thumbnail = true
 }: {
   picture: string | null
   title: ReactNode
+  /** The cover's thumbnail once collapsed; off when the title has its icon. */
+  thumbnail?: boolean
   /** The numbers and the progress, under the title. */
   numbers?: ReactNode
   /** Beside the title once collapsed. */
@@ -183,10 +187,17 @@ export function BoardHero({
   const shownTone = collapsed ? null : tone
   const embedded = use(CrumbHostContext) === null
   const keepFocus = useFocusAcrossRows(hero, collapsed)
+  // A phone's own row: the views at the left, the filter at the right. An
+  // embed keeps its header.
+  const viewsFirst =
+    useMediaQuery((theme: Theme) => theme.breakpoints.down('sm')) &&
+    !collapsed &&
+    !embedded
   const tools = (
     <Box sx={{ display: 'contents' }} {...keepFocus}>
-      {filter}
+      {!viewsFirst && filter}
       <PhoneHidden hidden={collapsed}>{views}</PhoneHidden>
+      {viewsFirst && filter}
     </Box>
   )
   return (
@@ -259,7 +270,7 @@ export function BoardHero({
                 toned(shownTone)
               ]}
             >
-              {picture && (
+              {picture && thumbnail && (
                 <Box
                   data-testid="board-hero-thumbnail"
                   aria-hidden
@@ -348,7 +359,11 @@ export function BoardHero({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 1.5,
-                    ml: 'auto'
+                    ml: 'auto',
+                    ...(viewsFirst && {
+                      flexBasis: '100%',
+                      justifyContent: 'space-between'
+                    })
                   },
                   onPhone(toned(shownTone))
                 ]}

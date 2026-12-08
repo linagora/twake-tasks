@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import { aBoard, aProject, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import { phoneScreen } from '@/testing/phoneScreen'
 import { renderRoute } from '@/testing/renderWithProviders'
 import { localToday } from '@/ui/boards/dueLabel'
 
@@ -274,6 +275,54 @@ describe('the board hero', () => {
       expect(buttons()).toEqual(kanban)
     }
     expect(within(hero).getByRole('button', { name: 'Filter' })).toBeDisabled()
+  })
+
+  it('shows back, the board, its star, search and share on one line on a phone', async () => {
+    phoneScreen()
+    const board = launchBoard()
+    board.project = aProject({ name: 'Marketing' })
+    const boardsApi = fakeBoardsApi([board])
+    const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Launch' })
+    ).toBeVisible()
+    const hero = within(screen.getByTestId('board-hero'))
+    expect(hero.getByText('Marketing')).toBeVisible()
+    expect(hero.queryByRole('navigation', { name: 'Where the page is' })).toBe(
+      null
+    )
+    const labels = hero
+      .getAllByRole('button')
+      .map(button => button.getAttribute('aria-label') ?? button.textContent)
+    expect(labels.slice(labels.indexOf('Add Launch to favorites'))).toEqual([
+      'Add Launch to favorites',
+      'Search the board',
+      'Share',
+      'Board options',
+      'Kanban',
+      'List',
+      'Calendar',
+      'Progress',
+      'Filter'
+    ])
+
+    fireEvent.click(
+      hero.getByRole('button', { name: 'Add Launch to favorites' })
+    )
+    expect(
+      await hero.findByRole('button', { name: 'Remove Launch from favorites' })
+    ).toBeInTheDocument()
+
+    fireEvent.click(hero.getByRole('button', { name: 'Search the board' }))
+    await waitFor(() => {
+      expect(
+        screen.getByRole('textbox', { name: 'Filter by title or key' })
+      ).toHaveFocus()
+    })
+
+    fireEvent.click(hero.getByRole('link', { name: 'Boards' }))
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('holds the place of the header and its numbers while the board loads', async () => {
