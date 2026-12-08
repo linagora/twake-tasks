@@ -158,7 +158,8 @@
     "name": "Twake Project",
     "loading": "Cargando",
     "mainMenu": "Menú principal",
-    "skipToContent": "Ir al contenido"
+    "skipToContent": "Ir al contenido",
+    "morePages": "Más páginas"
   },
   "account": {
     "highContrast": "Alto contraste"
@@ -187,8 +188,17 @@
     "backToSignIn": "Volver al inicio de sesión",
     "signOut": "Cerrar sesión"
   },
+  "bin": {
+    "title": "Papelera",
+    "empty": "La papelera está vacía",
+    "emptyHint": "Las tareas eliminadas de todos los tableros que editas aparecen aquí."
+  },
   "boards": {
     "title": "Tableros",
+    "subtitle": "Abre un tablero para gestionar tus tareas. Fija los que más usas.",
+    "create": "Crear",
+    "recent": "Recientes",
+    "forYou": "%{smart_count} para ti",
     "fold": "Contraer los tableros",
     "unfold": "Desplegar los tableros",
     "favorites": "Favoritos",
@@ -196,9 +206,9 @@
     "createCard": "Crear un tablero",
     "createHint": "Planifica el trabajo con tu equipo",
     "archives": "Archivados",
-    "shelves": "Tableros archivados",
     "empty": "Aún no hay tableros",
-    "emptyHint": "Crea un tablero para planificar el trabajo con tu equipo.",
+    "emptyTitle": "Crea tu primer tablero",
+    "emptyHint": "Organiza tareas y colabora con tu equipo en un solo lugar.",
     "createFirst": "Crear un tablero",
     "emptyArchived": "No hay tableros archivados",
     "emptyArchivedHint": "Los tableros que archives se quedan aquí, en solo lectura.",

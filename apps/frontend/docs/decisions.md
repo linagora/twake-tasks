@@ -143,3 +143,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#1001](https://github.com/linagora/twake-tasks/issues/1001), the designers' Figma frames), to be confirmed by Khaled Ferjani
 - Why: the boards list and the phone board header match the design of the redesign epic.
 - Scope: `BoardsScreen`, `BoardHeader` and `ds/BoardHero` below the `sm` breakpoint; the board menu, which the design leaves out, stays after Share.
+
+## 2026-12-08, [UI] The boards home has sections, and the sidebar a Recent list and a Bin
+
+- Decision: the boards page has a subtitle, a "Create" button beside the title, and two sections, "Favorites" then "All boards", the create card leading the second. A card draws its progress bar only when the board has an end date, and a "N for you" chip after its open count. With no board, the empty state reads "Create your first board". The sidebar lists Filters above Notifications, then "Recent", the last 5 boards opened on this device, then the favorites with the board icon, then Archives, Settings and Bin in one group. Bin lists the trash of every active board the person can edit, grouped by board, each task with Restore; deleting a task for good stays in the board's own trash.
+- Decided by: agent (issue [#992](https://github.com/linagora/twake-tasks/issues/992), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the boards page and the sidebar match the design of the redesign epic.
+- Scope: `BoardsScreen`, `AppShell`, the `/bin` page. Recent is kept in the browser, like the boards marked new. Deleted boards join the Bin with #999. The counts and end date come with the boards list, see the backend log. Archives keeps one grid until #999.

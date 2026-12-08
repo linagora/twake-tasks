@@ -13,7 +13,7 @@ import {
   Plus,
   Profile,
   Right,
-  Star
+  Trash
 } from '@linagora/twake-icons'
 import {
   Divider,
@@ -68,6 +68,7 @@ import { SearchField } from '@/ui/agenda/SearchScreen'
 import { useBoardName } from '@/ui/boards/BoardsScreen'
 import { NewBoardDialog } from '@/ui/boards/NewBoardDialog'
 import { PersonAvatar } from '@/ui/boards/PersonAvatar'
+import { useRecentBoards } from '@/ui/boards/recentBoards'
 import { useBoards } from '@/ui/queries/boards'
 import { useFilters } from '@/ui/queries/filters'
 import { useUnreadNotifications } from '@/ui/queries/notifications'
@@ -140,6 +141,7 @@ export function AppShell(): ReactElement {
             {t('newTask.create')}
           </SidebarButton>
           <AppNav boardsLit={lit.boards} boardLit={lit.board} />
+          <Recent />
           <Favorites lit={lit.favorite} onOpen={lit.openFavorite} />
           <ShelfLinks archivesLit={lit.archives} />
         </>
@@ -369,6 +371,7 @@ function AppNav({
       <AppNavLink to="/today" icon={CalendarToday} label={t('agenda.today')} />
       <AppNavLink to="/upcoming" icon={Calendar} label={t('agenda.upcoming')} />
       <AppNavLink to="/mine" icon={Profile} label={t('agenda.mine')} />
+      <FiltersNav />
       <AppNavLink
         to="/notifications"
         icon={Bell}
@@ -376,7 +379,6 @@ function AppNav({
         count={unread}
         countLabel={t('notifications.unread', { count: unread })}
       />
-      <FiltersNav />
     </Nav>
   )
 }
@@ -415,24 +417,26 @@ function AppNavLink({
 function ShelfLinks({ archivesLit }: { archivesLit: boolean }): ReactElement {
   const { t } = useI18n()
   return (
-    <>
-      <SidebarShelves label={t('boards.shelves')}>
-        <NavItem>
-          <SidebarLink to="/archives" active={archivesLit}>
-            <NavIcon icon={Archive} />
-            <NavText>{t('boards.archives')}</NavText>
-          </SidebarLink>
-        </NavItem>
-      </SidebarShelves>
-      <SidebarShelves label={t('settings.title')}>
-        <NavItem>
-          <SidebarLink to="/settings">
-            <NavIcon icon={Gear} />
-            <NavText>{t('settings.title')}</NavText>
-          </SidebarLink>
-        </NavItem>
-      </SidebarShelves>
-    </>
+    <SidebarShelves label={t('app.morePages')}>
+      <NavItem>
+        <SidebarLink to="/archives" active={archivesLit}>
+          <NavIcon icon={Archive} />
+          <NavText>{t('boards.archives')}</NavText>
+        </SidebarLink>
+      </NavItem>
+      <NavItem>
+        <SidebarLink to="/settings">
+          <NavIcon icon={Gear} />
+          <NavText>{t('settings.title')}</NavText>
+        </SidebarLink>
+      </NavItem>
+      <NavItem>
+        <SidebarLink to="/bin">
+          <NavIcon icon={Trash} />
+          <NavText>{t('bin.title')}</NavText>
+        </SidebarLink>
+      </NavItem>
+    </SidebarShelves>
   )
 }
 
@@ -601,6 +605,30 @@ function FiltersNav(): ReactElement {
   )
 }
 
+function Recent(): ReactElement | null {
+  const { t } = useI18n()
+  const boardName = useBoardName()
+  const boards = useBoards().data ?? []
+  const recent = useRecentBoards().flatMap(id => {
+    const board = boards.find(each => each.id === id && !each.archived)
+    return board ? [board] : []
+  })
+  if (recent.length === 0) return null
+
+  return (
+    <SidebarSection label={t('boards.recent')}>
+      {recent.map(board => (
+        <NavItem key={board.id}>
+          <SidebarLink to={`/boards/${board.id}`} active={false}>
+            <NavIcon icon={Mosaic} />
+            <NavText>{boardName(board)}</NavText>
+          </SidebarLink>
+        </NavItem>
+      ))}
+    </SidebarSection>
+  )
+}
+
 function Favorites({
   lit,
   onOpen
@@ -633,7 +661,7 @@ function Favorites({
                 onOpen(board.id)
             }}
           >
-            <NavIcon icon={Star} />
+            <NavIcon icon={Mosaic} />
             <NavText>{boardName(board)}</NavText>
           </SidebarLink>
         </NavItem>

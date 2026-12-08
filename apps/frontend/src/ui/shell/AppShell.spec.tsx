@@ -269,9 +269,14 @@ describe('AppShell', () => {
       '/today',
       '/upcoming',
       '/mine',
-      '/notifications',
-      '/filters'
+      '/filters',
+      '/notifications'
     ])
+    expect(
+      within(screen.getByRole('list', { name: 'More pages' }))
+        .getAllByRole('link')
+        .map(link => link.getAttribute('href'))
+    ).toEqual(['/archives', '/settings', '/bin'])
     expect(nav.getByRole('link', { name: 'Upcoming' })).toHaveAttribute(
       'aria-current',
       'page'
@@ -286,7 +291,7 @@ describe('AppShell', () => {
     renderRoute(`/boards/${old.id}`, { boardsApi: fakeBoardsApi([old]) })
 
     const archives = within(
-      await screen.findByRole('list', { name: 'Archived boards' })
+      await screen.findByRole('list', { name: 'More pages' })
     ).getByRole('link', { name: 'Archives' })
     await waitFor(() => {
       expect(archives).toHaveAttribute('aria-current', 'page')
@@ -314,6 +319,33 @@ describe('AppShell', () => {
       await favourites.findByRole('link', { name: 'Launch' })
     ).toHaveAttribute('href', '/boards/board-2')
     expect(favourites.queryByRole('link', { name: 'Design' })).toBeNull()
+  })
+
+  it('lists the last five boards opened in the sidebar, the latest first', async () => {
+    const boards = ['A', 'B', 'C', 'D', 'E', 'F'].map(name => ({
+      ...aBoard({ name, keyPrefix: name.repeat(3) }),
+      id: `board-${name}`
+    }))
+    const { router } = renderRoute('/today', {
+      boardsApi: fakeBoardsApi(boards)
+    })
+    expect(screen.queryByRole('list', { name: 'Recent' })).toBeNull()
+
+    for (const name of ['A', 'B', 'C', 'D', 'E', 'F', 'B']) {
+      await act(() => router.navigate(`/boards/board-${name}`))
+      await screen.findByRole('heading', { level: 1, name })
+    }
+
+    const recent = within(await screen.findByRole('list', { name: 'Recent' }))
+    expect(
+      recent.getAllByRole('link').map(link => link.getAttribute('href'))
+    ).toEqual([
+      '/boards/board-B',
+      '/boards/board-F',
+      '/boards/board-E',
+      '/boards/board-D',
+      '/boards/board-C'
+    ])
   })
 
   it('lights a board under Boards, or Boards while folded, but for one opened from its favourite', async () => {
@@ -422,8 +454,8 @@ describe('AppShell', () => {
       '/today',
       '/upcoming',
       '/mine',
-      '/notifications',
-      '/filters'
+      '/filters',
+      '/notifications'
     ])
     expect(nav.getByRole('link', { name: 'Launch' })).toHaveAttribute(
       'aria-current',

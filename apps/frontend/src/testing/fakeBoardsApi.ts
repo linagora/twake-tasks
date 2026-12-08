@@ -170,6 +170,10 @@ function summaryOf(
     lateTasks: open.filter(
       task => task.dueDate !== null && task.dueDate < today
     ).length,
+    myOpenTasks: open.filter(task =>
+      task.assignees.some(person => person.userId === 'me')
+    ).length,
+    endDate: board.endDate,
     members: board.members.slice(0, 3),
     memberCount: board.members.length,
     background: board.background,
@@ -409,14 +413,22 @@ export function fakeBoardsApi(boards: Board[] = []) {
   const projects: Project[] = []
   const directory: Suggestion[] = []
 
-  const hidden = new Map<string, { shelf: Shelf; task: Task; at: string }>()
+  const hidden = new Map<
+    string,
+    { boardId: string; shelf: Shelf; task: Task; at: string }
+  >()
   const hide = (shelf: Shelf) => (boardId: string, taskId: string) =>
     Promise.resolve().then(() => {
       const board = find(boardId)
       if (board.archived) throw new ApiError(409, 'archived')
       const task = findTask(boardId, taskId)
       board.tasks = board.tasks.filter(candidate => candidate !== task)
-      hidden.set(taskId, { shelf, task, at: new Date().toISOString() })
+      hidden.set(taskId, {
+        boardId,
+        shelf,
+        task,
+        at: new Date().toISOString()
+      })
     })
 
   const api = {
@@ -528,7 +540,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         find(boardId)
         return [...hidden.values()]
-          .filter(entry => entry.shelf === shelf)
+          .filter(entry => entry.boardId === boardId && entry.shelf === shelf)
           .map(({ task, at }) => ({ ...task, at }))
       })
     ),

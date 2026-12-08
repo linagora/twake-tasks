@@ -158,7 +158,8 @@
     "name": "Twake Project",
     "loading": "Loading",
     "mainMenu": "Main menu",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "morePages": "More pages"
   },
   "account": {
     "highContrast": "High contrast"
@@ -187,8 +188,17 @@
     "backToSignIn": "Back to sign-in",
     "signOut": "Sign out"
   },
+  "bin": {
+    "title": "Bin",
+    "empty": "The bin is empty",
+    "emptyHint": "Deleted tasks from every board you edit show here."
+  },
   "boards": {
     "title": "Boards",
+    "subtitle": "Open a board to manage your tasks. Pin the ones you use most often.",
+    "create": "Create",
+    "recent": "Recent",
+    "forYou": "%{smart_count} for you",
     "fold": "Fold boards",
     "unfold": "Unfold boards",
     "favorites": "Favorites",
@@ -196,9 +206,9 @@
     "createCard": "Create a board",
     "createHint": "Plan work with your team",
     "archives": "Archives",
-    "shelves": "Archived boards",
     "empty": "No boards yet",
-    "emptyHint": "Create a board to plan work with your team.",
+    "emptyTitle": "Create your first board",
+    "emptyHint": "Organize tasks and collaborate with your team in one place.",
     "createFirst": "Create a board",
     "emptyArchived": "No archived boards",
     "emptyArchivedHint": "Boards you archive stay here, read only.",

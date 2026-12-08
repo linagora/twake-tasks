@@ -158,7 +158,8 @@
     "name": "Twake Project",
     "loading": "Caricamento",
     "mainMenu": "Menu principale",
-    "skipToContent": "Vai al contenuto"
+    "skipToContent": "Vai al contenuto",
+    "morePages": "Altre pagine"
   },
   "account": {
     "highContrast": "Contrasto elevato"
@@ -187,8 +188,17 @@
     "backToSignIn": "Torna all’accesso",
     "signOut": "Esci"
   },
+  "bin": {
+    "title": "Cestino",
+    "empty": "Il cestino è vuoto",
+    "emptyHint": "Le attività eliminate da tutte le bacheche che modifichi compaiono qui."
+  },
   "boards": {
     "title": "Bacheche",
+    "subtitle": "Apri una bacheca per gestire le tue attività. Fissa quelle che usi più spesso.",
+    "create": "Crea",
+    "recent": "Recenti",
+    "forYou": "%{smart_count} per te",
     "fold": "Comprimi le bacheche",
     "unfold": "Espandi le bacheche",
     "favorites": "Preferiti",
@@ -196,9 +206,9 @@
     "createCard": "Crea una bacheca",
     "createHint": "Pianifica il lavoro con il tuo team",
     "archives": "Archivio",
-    "shelves": "Bacheche archiviate",
     "empty": "Ancora nessuna bacheca",
-    "emptyHint": "Crea una bacheca per pianificare il lavoro con il tuo team.",
+    "emptyTitle": "Crea la tua prima bacheca",
+    "emptyHint": "Organizza le attività e collabora con il tuo team in un unico posto.",
     "createFirst": "Crea una bacheca",
     "emptyArchived": "Nessuna bacheca archiviata",
     "emptyArchivedHint": "Le bacheche che archivi restano qui, in sola lettura.",

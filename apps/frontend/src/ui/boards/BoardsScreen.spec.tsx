@@ -21,6 +21,21 @@ describe('BoardsScreen', () => {
       crumbs.getByRole('heading', { level: 1, name: 'Boards' })
     ).toHaveAttribute('aria-current', 'page')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(
+      screen.getByText(
+        'Open a board to manage your tasks. Pin the ones you use most often.'
+      )
+    ).toBeVisible()
+  })
+
+  it('creates a board from the button beside the title', async () => {
+    renderRoute('/', { boardsApi: fakeBoardsApi([aBoard({ name: 'Design' })]) })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'New board' })
+    ).toBeInTheDocument()
   })
 
   it('lists the active boards, and the archived ones in Archives', async () => {
@@ -41,11 +56,9 @@ describe('BoardsScreen', () => {
     expect(screen.queryByRole('tab')).toBeNull()
 
     fireEvent.click(
-      within(screen.getByRole('list', { name: 'Archived boards' })).getByRole(
+      within(screen.getByRole('list', { name: 'More pages' })).getByRole(
         'link',
-        {
-          name: 'Archives'
-        }
+        { name: 'Archives' }
       )
     )
 
@@ -199,9 +212,9 @@ describe('BoardsScreen', () => {
   it('offers to create the first board', async () => {
     renderRoute('/', { boardsApi: fakeBoardsApi() })
 
-    const empty = await findEmptyState('No boards yet')
+    const empty = await findEmptyState('Create your first board')
     expect(empty).toHaveTextContent(
-      'Create a board to plan work with your team.'
+      'Organize tasks and collaborate with your team in one place.'
     )
     fireEvent.click(
       within(empty).getByRole('button', { name: 'Create a board' })
@@ -221,9 +234,19 @@ describe('BoardsScreen', () => {
   })
 
   it('shows the open tasks, the progress and the late tasks of each board', async () => {
-    const design = aBoard({ name: 'Design', keyPrefix: 'DES' })
+    const me = { userId: 'me', email: 'me@example.com', name: 'Me' }
+    const design = aBoard({
+      name: 'Design',
+      keyPrefix: 'DES',
+      endDate: '2999-12-31'
+    })
     design.tasks = [
-      aTask(null, { key: 'DES-1', title: 'Logo', dueDate: '2020-01-01' }),
+      aTask(null, {
+        key: 'DES-1',
+        title: 'Logo',
+        dueDate: '2020-01-01',
+        assignees: [me]
+      }),
       aTask(null, { key: 'DES-2', title: 'Poster', dueDate: '2999-01-01' }),
       aTask(null, {
         key: 'DES-3',
@@ -237,24 +260,30 @@ describe('BoardsScreen', () => {
       keyPrefix: 'OPS',
       project: aProject({ managed: true })
     })
-    renderRoute('/', { boardsApi: fakeBoardsApi([design, ops]) })
+    const launch = aBoard({ name: 'Launch', keyPrefix: 'LAU' })
+    launch.tasks = [aTask(null, { key: 'LAU-1', title: 'Teaser' })]
+    renderRoute('/', { boardsApi: fakeBoardsApi([design, ops, launch]) })
 
     const designCard = within(
       await screen.findByRole('listitem', { name: 'Design' })
     )
     const opsCard = within(screen.getByRole('listitem', { name: 'Ops' }))
+    const launchCard = within(screen.getByRole('listitem', { name: 'Launch' }))
 
     // The key prefix shows on the tasks, not on the card.
     expect(designCard.queryByText(/DES/)).toBeNull()
     expect(designCard.getByText('2 open')).toBeVisible()
+    expect(designCard.getByText('1 for you')).toBeVisible()
     expect(designCard.getByText('1 late')).toBeVisible()
     expect(
       designCard.getByRole('progressbar', { name: '1 of 3 tasks done' })
     ).toHaveAttribute('aria-valuenow', '33')
     expect(opsCard.getByText('No open tasks')).toBeVisible()
-    expect(opsCard.queryByText(/late/)).toBeNull()
-    // No tasks at all: no progress to show.
-    expect(opsCard.queryByRole('progressbar')).toBeNull()
+    expect(opsCard.queryByText(/late|for you/)).toBeNull()
+    // Progress is measured against an end date: none, no bar.
+    expect(launchCard.getByText('1 open')).toBeVisible()
+    expect(launchCard.queryByText(/for you/)).toBeNull()
+    expect(launchCard.queryByRole('progressbar')).toBeNull()
   })
 
   it('moves a starred board to Favorites, above All boards, until it is unstarred', async () => {

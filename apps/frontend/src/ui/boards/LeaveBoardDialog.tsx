@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   Dialog,
   DialogActions,
@@ -6,11 +7,12 @@ import {
   DialogTitle,
   Typography
 } from '@linagora/twake-mui'
-import { useId, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useId, useState, type ReactElement } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import { ApiError } from '@/application/boards'
 import { ConfirmDialog } from '@/ds/ConfirmDialog'
+import { Toast } from '@/ds/Toast'
 import { isAdmin, isLastAdmin, type Board, type Person } from '@/domain/board'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useI18n } from '@/ui/i18n/useI18n'
@@ -110,5 +112,32 @@ function LastAdminDialog({
         </Button>
       </DialogActions>
     </Dialog>
+  )
+}
+
+/** On the Boards screen, once someone has left a board. */
+export function LeftNotice(): ReactElement | null {
+  const { t } = useI18n()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const arrived = (location.state as LeftBoard | null)?.left
+  const [left, setLeft] = useState(arrived)
+  // Once: back, forward or a reload to this entry must not say it again
+  useEffect(() => {
+    if (arrived) void navigate(location, { replace: true, state: null })
+  }, [arrived, location, navigate])
+  if (!left) return null
+  return (
+    <Toast
+      open
+      autoHideDuration={6000}
+      onClose={(_, reason) => {
+        if (reason !== 'clickaway') setLeft(undefined)
+      }}
+    >
+      <Alert severity="info" role="status">
+        {t('leave.done', { name: left })}
+      </Alert>
+    </Toast>
   )
 }

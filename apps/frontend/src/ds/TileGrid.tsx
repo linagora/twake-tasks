@@ -64,6 +64,7 @@ export function BoardCard({
   done,
   doneLabel,
   meta,
+  forYou,
   late,
   members,
   menu,
@@ -83,10 +84,12 @@ export function BoardCard({
   flag?: string | undefined
   /** After `meta`, such as a template's. */
   chip?: ReactNode
-  /** The share of its tasks done, from 0 to 1; null without tasks. */
+  /** The share of its tasks done, from 0 to 1; null hides the bar. */
   done: number | null
   doneLabel: string
   meta: string
+  /** Beside `meta`, in the primary tint, such as "2 for you". */
+  forYou?: string | undefined
   /** How many tasks are late, in the error tint. */
   late?: string | undefined
   members?: ReactNode
@@ -195,9 +198,7 @@ export function BoardCard({
           </Typography>
         </Box>
       </Box>
-      {done === null ? (
-        <Box sx={{ height: 4 }} />
-      ) : (
+      {done !== null && (
         <Box
           role="progressbar"
           aria-label={doneLabel}
@@ -230,29 +231,22 @@ export function BoardCard({
           mt: 'auto'
         }}
       >
-        <Typography
-          variant="caption"
-          color="textSecondary"
-          noWrap
-          sx={{ minWidth: 0, mr: 'auto' }}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            minWidth: 0,
+            mr: 'auto'
+          }}
         >
-          {meta}
-        </Typography>
+          <Typography variant="caption" color="textSecondary" noWrap>
+            {meta}
+          </Typography>
+          {forYou && <TintChip label={forYou} tint="primary" />}
+        </Box>
         {chip}
-        {late && (
-          <Chip
-            size="small"
-            label={late}
-            sx={{
-              flexShrink: 0,
-              height: 20,
-              fontSize: 11,
-              color: 'error.main',
-              bgcolor: (theme: Theme) =>
-                theme.alpha(theme.vars.palette.error.main, 0.12)
-            }}
-          />
-        )}
+        {late && <TintChip label={late} tint="error" />}
         {footerAction && <Box data-above="">{footerAction}</Box>}
         {members && (
           <Box data-above="" sx={{ flexShrink: 0 }}>
@@ -261,6 +255,29 @@ export function BoardCard({
         )}
       </Box>
     </Box>
+  )
+}
+
+function TintChip({
+  label,
+  tint
+}: {
+  label: string
+  tint: 'primary' | 'error'
+}): ReactElement {
+  return (
+    <Chip
+      size="small"
+      label={label}
+      sx={{
+        flexShrink: 0,
+        height: 20,
+        fontSize: 11,
+        color: `${tint}.main`,
+        bgcolor: (theme: Theme) =>
+          theme.alpha(theme.vars.palette[tint].main, 0.12)
+      }}
+    />
   )
 }
 

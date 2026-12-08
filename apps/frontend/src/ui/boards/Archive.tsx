@@ -145,7 +145,7 @@ const UNITS = [
   ['minute', 60 * 1000]
 ] as const
 
-function ago(at: string, lang: string): string {
+export function ago(at: string, lang: string): string {
   const elapsed = Date.parse(at) - Date.now()
   const format = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
   for (const [unit, size] of UNITS) {
@@ -156,7 +156,7 @@ function ago(at: string, lang: string): string {
   return format.format(0, 'minute')
 }
 
-const daysLeft = (at: string) =>
+export const daysLeft = (at: string): number =>
   Math.max(
     1,
     Math.ceil((Date.parse(at) + RETENTION_DAYS * DAY - Date.now()) / DAY)

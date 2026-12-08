@@ -35,6 +35,8 @@ function board(
     doneTasks: 0,
     totalTasks: 0,
     lateTasks: 0,
+    myOpenTasks: 0,
+    endDate: null,
     joinedAt: '2026-01-01T00:00:00Z',
     sharedBy: null,
     members: [],

@@ -158,7 +158,8 @@
     "name": "Twake Project",
     "loading": "Chargement",
     "mainMenu": "Menu principal",
-    "skipToContent": "Aller au contenu"
+    "skipToContent": "Aller au contenu",
+    "morePages": "Autres pages"
   },
   "account": {
     "highContrast": "Contraste élevé"
@@ -187,8 +188,17 @@
     "backToSignIn": "Retour à la connexion",
     "signOut": "Se déconnecter"
   },
+  "bin": {
+    "title": "Corbeille",
+    "empty": "La corbeille est vide",
+    "emptyHint": "Les tâches supprimées de tous les tableaux que vous modifiez apparaissent ici."
+  },
   "boards": {
     "title": "Tableaux",
+    "subtitle": "Ouvrez un tableau pour gérer vos tâches. Épinglez ceux que vous utilisez le plus souvent.",
+    "create": "Créer",
+    "recent": "Récents",
+    "forYou": "%{smart_count} pour vous",
     "fold": "Replier les tableaux",
     "unfold": "Déplier les tableaux",
     "favorites": "Favoris",
@@ -196,9 +206,9 @@
     "createCard": "Créer un tableau",
     "createHint": "Organisez le travail avec votre équipe",
     "archives": "Archives",
-    "shelves": "Tableaux archivés",
     "empty": "Aucun tableau pour l'instant",
-    "emptyHint": "Créez un tableau pour organiser le travail avec votre équipe.",
+    "emptyTitle": "Créez votre premier tableau",
+    "emptyHint": "Organisez vos tâches et collaborez avec votre équipe au même endroit.",
     "createFirst": "Créer un tableau",
     "emptyArchived": "Aucun tableau archivé",
     "emptyArchivedHint": "Les tableaux archivés restent ici, en lecture seule.",
