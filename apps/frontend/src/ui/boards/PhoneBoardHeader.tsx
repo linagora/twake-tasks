@@ -14,7 +14,6 @@ import { FavoriteButton } from '@/ui/boards/FavoriteButton'
 import { useBoards } from '@/ui/queries/boards'
 import { useI18n } from '@/ui/i18n/useI18n'
 
-/** Back to where the board was opened from, its icon, its name and project. */
 export function PhoneBoardTitle({
   board,
   origin,

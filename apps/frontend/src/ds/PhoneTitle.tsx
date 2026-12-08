@@ -11,7 +11,6 @@ export function PhoneTitle({
   subtitle,
   heading
 }: {
-  /** The link back, an icon button. */
   back: ReactNode
   icon: ReactNode
   title: ReactNode

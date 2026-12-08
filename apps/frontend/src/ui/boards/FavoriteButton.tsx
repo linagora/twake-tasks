@@ -21,8 +21,8 @@ interface StarFocus {
 }
 
 /**
- * On a page whose lists move a starred board: its star takes the focus back
- * once mounted in the other list.
+ * A list moves a starred board, and moving a node drops its focus: the star
+ * takes it back once mounted in the other list.
  */
 export const StarFocusContext = createContext<StarFocus | null>(null)
 
