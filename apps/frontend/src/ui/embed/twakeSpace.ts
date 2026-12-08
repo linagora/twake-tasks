@@ -7,9 +7,9 @@ export const EMBED_PREFIX = '/embed/projects/'
 
 let connection: TwakeSpaceConnection | null = null
 
-/** The TwakeSpace of this deployment, the one the embedded view talks to */
+/** The TwakeSpaces of this deployment, the ones the embedded view talks to */
 const hostOrigins = (): string[] =>
-  window.TWAKE_SPACE_ORIGIN ? [window.TWAKE_SPACE_ORIGIN] : []
+  (window.TWAKE_SPACE_ORIGIN ?? '').split(/\s+/).filter(Boolean)
 
 /**
  * Connects to TwakeSpace when the app is framed by it, at boot. Null without

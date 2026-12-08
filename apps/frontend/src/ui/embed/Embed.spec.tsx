@@ -500,6 +500,19 @@ describe('the history of the embedded view', () => {
     expect(connectTwakeSpace(space)).toBeNull()
   })
 
+  it('answers any TwakeSpace TWAKE_SPACE_ORIGIN lists, space separated', async () => {
+    window.TWAKE_SPACE_ORIGIN = ` https://space.other.example.com  ${SPACE} `
+    renderEmbed(`/embed/projects/${roadmap.id}/boards/${board.id}`, {
+      greeted: false
+    })
+    await screen.findByRole('heading', { name: 'Roadmap' })
+
+    greet('https://other.example.com')
+    expect(getTwakeSpace()?.hostOrigin()).toBeNull()
+    greet()
+    expect(getTwakeSpace()?.hostOrigin()).toBe(SPACE)
+  })
+
   it('reports the first path as a replace, to the origin that greeted', async () => {
     renderEmbed(`/embed/projects/${roadmap.id}/boards/${board.id}?task=DES-1`)
 

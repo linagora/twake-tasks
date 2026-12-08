@@ -47,7 +47,7 @@ The app reports its badges and metadata to TwakeSpace, and keeps its navigation 
 
 To allow it:
 
-- Set `TWAKE_SPACE_ORIGIN` on the frontend to the TwakeSpace origin, the page the embedded view talks to, and `CSP_FRAME_ANCESTORS` to let it frame them. It opens only the embedded pages and the sign-in callback to those hosts; the [intents pages](#cozy-stack-intents) have a setting of their own.
+- Set `TWAKE_SPACE_ORIGIN` on the frontend to the TwakeSpace origins the embedded view talks to, space separated, and `CSP_FRAME_ANCESTORS` to let it frame them. It opens only the embedded pages and the sign-in callback to those hosts; the [intents pages](#cozy-stack-intents) have a setting of their own.
 - The SSO must let the frontend frame it: the embed signs in silently in a hidden frame. When the SSO needs to show its portal, the embed opens it in a popup.
 
 ## Platform top bar
