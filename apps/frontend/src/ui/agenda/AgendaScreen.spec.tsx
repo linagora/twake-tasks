@@ -276,6 +276,28 @@ describe('AgendaScreen', () => {
     })
   })
 
+  it('keeps the open task’s panel when its group folds', async () => {
+    const { boardsApi } = boards()
+    renderRoute('/today', { boardsApi })
+
+    const late = within(await screen.findByRole('region', { name: 'Late' }))
+    fireEvent.click(late.getByRole('button', { name: 'Poster' }))
+    await screen.findByRole('dialog', { name: /^DES-2 Poster/ })
+    const fold = late.getByRole('button', { name: 'Late', expanded: true })
+    expect(fold).toHaveAccessibleDescription('1')
+    const list = document.getElementById(
+      fold.getAttribute('aria-controls') ?? ''
+    )
+    expect(list).toContainElement(late.getByText('Poster'))
+    expect(late.queryByRole('list', { name: 'Late' })).toBeNull()
+
+    fireEvent.click(fold)
+    expect(late.queryByText('Poster')).not.toBeVisible()
+    expect(
+      screen.getByRole('dialog', { name: /^DES-2 Poster/ })
+    ).toBeInTheDocument()
+  })
+
   it('shows the key, board, sub-tasks, priority, due date, assignees and labels of each task', async () => {
     const { design, boardsApi } = boards()
     const logo = aTask(null, {
@@ -336,7 +358,7 @@ describe('AgendaScreen', () => {
     ).toBeNull()
 
     fireEvent.click(group.getByRole('button', { expanded: true }))
-    expect(screen.queryByText('Flyer')).not.toBeInTheDocument()
+    expect(screen.queryByText('Flyer')).not.toBeVisible()
     fireEvent.click(
       group.getByRole('button', { name: `Add a task on ${label}` })
     )
@@ -495,7 +517,7 @@ describe('AgendaScreen', () => {
       )
       const items = stats.getAllByRole('listitem')
       expect(items.map(item => item.textContent)).toEqual([
-        'open3',
+        'open2',
         'late1',
         'today1',
         `this week${sunday ? '1' : '2'}`
@@ -578,7 +600,7 @@ describe('AgendaScreen', () => {
       '/upcoming',
       'Nothing due in the coming days',
       1,
-      'Your tasks and unassigned tasks from your boards'
+      'Tasks assigned to you, and unassigned tasks of your boards outside spaces.'
     ]
   ])(
     'offers to create a task when %s says "%s", due on day +%i',

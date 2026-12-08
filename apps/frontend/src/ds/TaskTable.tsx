@@ -6,7 +6,7 @@ import {
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { useId, useState, type ReactElement, type ReactNode } from 'react'
 
 import { Icon } from '@/ds/Icon'
 
@@ -35,6 +35,7 @@ export function TaskTableGroup({
   children: ReactNode
 }): ReactElement {
   const [expanded, setExpanded] = useState(true)
+  const id = useId()
   return (
     <Box component="section" aria-label={label} sx={{ mb: 2 }}>
       <Box
@@ -49,6 +50,9 @@ export function TaskTableGroup({
         <Typography variant="subtitle1" component="h2" sx={{ flex: 1 }}>
           <ButtonBase
             aria-expanded={expanded}
+            aria-controls={`${id}-rows`}
+            aria-labelledby={`${id}-label`}
+            aria-describedby={`${id}-count`}
             onClick={() => {
               setExpanded(shown => !shown)
             }}
@@ -65,9 +69,10 @@ export function TaskTableGroup({
           >
             <Icon icon={expanded ? Bottom : Right} size={10} />
             {icon}
-            {label}
+            <span id={`${id}-label`}>{label}</span>
             <Box
               component="span"
+              id={`${id}-count`}
               sx={{
                 display: 'inline-grid',
                 placeItems: 'center',
@@ -98,11 +103,15 @@ export function TaskTableGroup({
           </Tooltip>
         )}
       </Box>
-      {expanded && (
-        <Box component="ul" aria-label={label} sx={{ m: 0, p: 0 }}>
-          {children}
-        </Box>
-      )}
+      {/* Folded rows stay mounted: the open task's panel is drawn from its row. */}
+      <Box
+        component="ul"
+        id={`${id}-rows`}
+        hidden={!expanded}
+        sx={{ m: 0, p: 0 }}
+      >
+        {children}
+      </Box>
     </Box>
   )
 }

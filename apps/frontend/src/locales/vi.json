@@ -1115,7 +1115,6 @@
     "overdue": "Quá hạn",
     "scope": "Công việc được giao cho bạn và công việc chưa giao trên các bảng của bạn ngoài không gian.",
     "mineScope": "Các công việc được giao cho bạn, trên tất cả các bảng của bạn.",
-    "upcomingScope": "Công việc của bạn và các công việc chưa giao trong các bảng của bạn",
     "todayEmpty": "Hôm nay không có việc đến hạn",
     "upcomingEmpty": "Không có việc đến hạn trong những ngày tới",
     "span": "Số ngày hiển thị",

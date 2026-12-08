@@ -1115,7 +1115,6 @@
     "overdue": "In ritardo",
     "scope": "Le attività assegnate a te e quelle non assegnate delle tue bacheche fuori dagli spazi.",
     "mineScope": "Le attività assegnate a te, in tutte le tue bacheche.",
-    "upcomingScope": "Le tue attività e le attività non assegnate delle tue bacheche",
     "todayEmpty": "Niente in scadenza oggi",
     "upcomingEmpty": "Niente in scadenza nei prossimi giorni",
     "span": "Giorni mostrati",
