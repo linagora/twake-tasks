@@ -171,3 +171,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani for every property at once and for keeping every feature of the dialog; agent for where each one now shows, to be confirmed by Khaled Ferjani
 - Why: the redesign improves the dialog without dropping what it said before: the relative due day, that the task is assigned to you, and what the section and priority values are.
 - Scope: `NewTaskDialog`, in the app, the embed and the intents page.
+
+## 2026-12-08, [UX] The notifications redesign keeps what the page offered
+
+- Decision: replaces, in "The notifications page follows the designers' layout" (2026-12-08), the sentence "The board name and the reason badge on the avatar leave the row: the key names the board, and the sentence the reason", an agent choice issue [#997](https://github.com/linagora/twake-tasks/issues/997) did not ask for. The key is the board's short code, not its name, and the sentence of a followed task's change does not say it is followed. A row's last line reads the task key, the board name and the time. The actor's avatar carries the reason badge again, named for screen readers. Within Today and Earlier, unread notifications come first, and the page header says how many are unread beside "Mark all as read". Each group is a region named by its heading, as are the sections of a board's list view.
+- Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Listing unread first within a day and the "N unread" text in the header, in place of the former "New" group, are the agent's reading, to be confirmed by Khaled Ferjani.
+- Why: the redesign dropped the board name, the reason badge, the unread group with its count and the named regions of the groups.
+- Scope: the notifications page and `ListSection`.

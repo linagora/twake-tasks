@@ -897,6 +897,7 @@
     "earlier": "Precedenti",
     "unreadMark": "Non letta",
     "unread": "Notifiche, %{count} non lette",
+    "unreadCount": "%{smart_count} non letta |||| %{smart_count} non lette",
     "empty": "Nessuna notifica",
     "emptyHint": "Segui un’attività per ricevere qui le sue modifiche.",
     "loadFailed": "Impossibile caricare le notifiche.",

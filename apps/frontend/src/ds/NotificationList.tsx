@@ -33,6 +33,7 @@ export function TonalButton(
 export function NotificationRow({
   label,
   leading,
+  badge,
   sentence,
   unread,
   task,
@@ -42,6 +43,8 @@ export function NotificationRow({
 }: {
   label: string
   leading: ReactNode
+  /** A small icon on the leading avatar's corner, named by its label. */
+  badge?: { icon: ReactNode; label: string } | undefined
   sentence: string
   /** The name of the unread mark, or false once read. */
   unread: string | false
@@ -72,20 +75,44 @@ export function NotificationRow({
         '& button, & time': { position: 'relative', zIndex: 1 }
       }}
     >
-      <Box
-        aria-hidden
-        sx={{
-          display: 'grid',
-          placeItems: 'center',
-          width: 32,
-          height: 32,
-          flexShrink: 0,
-          borderRadius: '50%',
-          bgcolor: 'action.hover',
-          color: 'text.secondary'
-        }}
-      >
-        {leading}
+      <Box sx={{ position: 'relative', flexShrink: 0 }}>
+        <Box
+          aria-hidden
+          sx={{
+            display: 'grid',
+            placeItems: 'center',
+            width: 32,
+            height: 32,
+            borderRadius: '50%',
+            bgcolor: 'action.hover',
+            color: 'text.secondary'
+          }}
+        >
+          {leading}
+        </Box>
+        {badge && (
+          <Box
+            component="span"
+            role="img"
+            aria-label={badge.label}
+            sx={{
+              position: 'absolute',
+              right: -4,
+              bottom: -4,
+              display: 'grid',
+              placeItems: 'center',
+              width: 16,
+              height: 16,
+              borderRadius: '50%',
+              border: 1,
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              color: 'text.secondary'
+            }}
+          >
+            {badge.icon}
+          </Box>
+        )}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

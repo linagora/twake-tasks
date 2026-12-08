@@ -157,8 +157,7 @@ describe('notifications', () => {
 
     const row = await rowOf()
     expect(row).toHaveTextContent('Alice Martin assigned you')
-    expect(row).toHaveTextContent('DES-1 · ')
-    expect(row).not.toHaveTextContent('Product launch')
+    expect(row).toHaveTextContent('DES-1 · Product launch · ')
     expect(within(row).getByText('AM')).toBeInTheDocument()
     expect(within(row).getByRole('link', { name: 'Logo' })).toHaveAttribute(
       'href',
@@ -324,6 +323,57 @@ describe('notifications', () => {
     const row = await rowOf()
     expect(row).toHaveTextContent('Reminder')
     expect(within(row).queryByText('AM')).toBeNull()
+    expect(within(row).queryByRole('img', { name: 'Reminder' })).toBeNull()
+  })
+
+  it.each([
+    { reason: 'assigned', badge: 'You were assigned' },
+    { reason: 'mentioned', badge: 'You were mentioned' },
+    { reason: 'following', badge: 'Changed while you follow it' }
+  ] as const)(
+    'badges the avatar with why the reader hears of it ($reason)',
+    async ({ reason, badge }) => {
+      const { boardsApi } = anInbox({
+        reason,
+        actor: alice,
+        change: {
+          actor: alice,
+          field: 'priority',
+          from: null,
+          to: 1,
+          name: null,
+          at: '2026-10-05T10:00:00Z'
+        }
+      })
+      renderRoute('/notifications', { boardsApi })
+
+      expect(
+        within(await rowOf()).getByRole('img', { name: badge })
+      ).toBeInTheDocument()
+    }
+  )
+
+  it('says how many are unread and lists them first in their day', async () => {
+    const { boardsApi } = anInbox(
+      {
+        id: 'n3',
+        reason: 'assigned',
+        createdAt: '2026-10-05T12:00:00Z',
+        readAt: '2026-10-05T13:00:00Z'
+      },
+      { id: 'n2', reason: 'mentioned', createdAt: '2026-10-05T11:00:00Z' },
+      { id: 'n1', reason: 'unassigned', createdAt: '2026-10-05T10:00:00Z' }
+    )
+    renderRoute('/notifications', { boardsApi })
+
+    const earlier = await screen.findByRole('region', { name: 'Earlier' })
+    expect(screen.getByText('2 unread')).toBeVisible()
+    const rows = within(earlier).getAllByRole('listitem')
+    expect(rows.map(row => row.textContent)).toEqual([
+      expect.stringContaining('You were mentioned'),
+      expect.stringContaining('You were unassigned'),
+      expect.stringContaining('You were assigned')
+    ])
   })
 
   it('tells the time relative to now, with the exact moment on hover', async () => {
@@ -367,12 +417,12 @@ describe('notifications', () => {
       const { boardsApi } = inboxOfTwoDays()
       renderRoute('/notifications', { boardsApi })
 
-      const today = await screen.findByRole('list', { name: 'Today' })
+      const today = await screen.findByRole('region', { name: 'Today' })
       expect(within(today).getByRole('listitem')).toHaveTextContent(
         'You were mentioned'
       )
       expect(within(today).queryByRole('img', { name: 'Unread' })).toBeNull()
-      const earlier = screen.getByRole('list', { name: 'Earlier' })
+      const earlier = screen.getByRole('region', { name: 'Earlier' })
       expect(within(earlier).getByRole('listitem')).toHaveTextContent(
         'You were assigned'
       )

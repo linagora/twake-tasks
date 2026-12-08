@@ -125,6 +125,7 @@ export function ListSection({
   return (
     <Box
       component="section"
+      aria-label={label}
       ref={ref}
       sx={theme => ({
         mb: 2,

@@ -897,6 +897,7 @@
     "earlier": "Früher",
     "unreadMark": "Ungelesen",
     "unread": "Benachrichtigungen, %{count} ungelesen",
+    "unreadCount": "%{smart_count} ungelesen",
     "empty": "Keine Benachrichtigungen",
     "emptyHint": "Folgen Sie einer Aufgabe, um hier über ihre Änderungen informiert zu werden.",
     "loadFailed": "Die Benachrichtigungen konnten nicht geladen werden.",
