@@ -1,33 +1,29 @@
 import {
   Bell,
-  Bottom,
   CalendarToday,
   Copy,
+  Cross,
   Flag,
-  Folder,
   Label,
   Mosaic,
   People,
   Pen,
-  Right
+  Plus
 } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  Checkbox,
   Dialog,
-  DialogActions,
-  DialogContent,
   Divider,
-  DropdownButton,
   FormControlLabel,
   IconButton,
+  MenuItem,
   Stack,
-  TextField,
+  Switch,
+  Tooltip,
   Typography
 } from '@linagora/twake-mui'
 import { useCallback, useId, useRef, useState, type ReactElement } from 'react'
-import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router'
 
 import type { NewReminder } from '@/application/boards'
@@ -38,14 +34,22 @@ import {
   type StartedTask
 } from '@/application/newTask'
 import type { SavedTask } from '@/application/taskIntent'
-import { ClosableTitle } from '@/ds/ClosableTitle'
 import { LabelChip, PersonChip } from '@/ds/Columns'
-import { DialogForm, DialogNotice } from '@/ds/DialogForm'
+import {
+  BodyDivider,
+  DialogBody,
+  DialogForm,
+  DialogNotice,
+  DialogToolbar,
+  SplitActions,
+  ToolbarSelect
+} from '@/ds/DialogForm'
 import { DiscardDialog } from '@/ds/DiscardDialog'
 import { Icon } from '@/ds/Icon'
+import { Menu } from '@/ds/Menu'
 import { EditorActions, EditorPopover } from '@/ds/Pickers'
 import { RichTextEditor } from '@/ds/RichText'
-import { Inline, Properties, Property, PropertySelect } from '@/ds/SidePanel'
+import { Inline, Properties, Property, TitleInput } from '@/ds/SidePanel'
 import { Toast } from '@/ds/Toast'
 import { isShareable, type Priority, type Template } from '@/domain/board'
 import { displayName } from '@/domain/person'
@@ -58,7 +62,6 @@ import {
   type DueDraft
 } from '@/ui/boards/DueFields'
 import {
-  inDays,
   localZone,
   recurrenceLabel,
   shortDay,
@@ -82,7 +85,7 @@ import { useNewTaskParam, type NewTaskPreset } from '@/ui/shell/useNewTaskParam'
 
 const PRIORITIES: Priority[] = [1, 2, 3, 4]
 
-type MenuName = 'members' | 'labels' | 'due'
+type MenuName = 'members' | 'labels' | 'due' | 'priority'
 
 const EMPTY: Pick<NewTaskDraft, 'assigneeIds' | 'labelIds' | 'priority'> = {
   assigneeIds: [],
@@ -242,16 +245,13 @@ export function NewTaskDialog({
   const { user } = useSession()
   const navigate = useNavigate()
   const titleId = useId()
-  const boardLabelId = useId()
-  const sectionLabelId = useId()
-  const priorityLabelId = useId()
+  const untitledId = useId()
   const richTextLabels = useRichTextLabels()
   const [title, setTitle] = useState(request?.title ?? '')
   const [untitled, setUntitled] = useState(false)
   const [description, setDescription] = useState(request?.description ?? '')
   // Remounts the description editor, which only reads its initial text.
   const [cleared, setCleared] = useState(0)
-  const [details, setDetails] = useState(Boolean(request?.description))
   const [facts, setFacts] = useState(EMPTY)
   const [dates, setDates] = useState<DueDraft>({
     ...NO_DUE,
@@ -266,7 +266,6 @@ export function NewTaskDialog({
   const another = !request && remembered
   const [last, setLast] = useState<CreatedTask | null>(null)
   const [asking, setAsking] = useState(false)
-  const boardSelect = useRef<{ focus: () => void }>(null)
   const [picked, setPicked] = useState<string | undefined>(undefined)
   const [pickedSection, setPickedSection] = useState<string | undefined>(
     undefined
@@ -376,14 +375,6 @@ export function NewTaskDialog({
     })
     setUntitled(false)
     setPicking(next)
-    if (
-      next.description.trim() !== '' ||
-      next.priority !== null ||
-      next.labelIds.length > 0 ||
-      next.assigneeIds.length > 0
-    ) {
-      setDetails(true)
-    }
   }
 
   const due = dueChanges(
@@ -401,13 +392,6 @@ export function NewTaskDialog({
     if (create.isPending) return
     if (title.trim() || description.trim()) setAsking(true)
     else onClose()
-  }
-
-  const showBoard = () => {
-    flushSync(() => {
-      setDetails(true)
-    })
-    boardSelect.current?.focus()
   }
 
   const handleSubmit = () => {
@@ -495,20 +479,7 @@ export function NewTaskDialog({
           : shortDay(due.dueDate, lang),
         ...(due.recurrence ? [recurrenceLabel(t, due.recurrence)] : [])
       ].join(' · ')
-    : t('dates.noDate')
-  const destination =
-    chosen &&
-    [
-      section
-        ? t('newTask.destination', {
-            board: boardName(chosen),
-            section: section.name
-          })
-        : t('newTask.destinationBoard', { board: boardName(chosen) }),
-      ...(dates.dueDate === inDays(0) ? [t('newTask.dueToday')] : []),
-      ...(dates.dueDate === inDays(1) ? [t('newTask.dueTomorrow')] : []),
-      ...(assignedToMe ? [t('newTask.assignedToYou')] : [])
-    ].join(' · ')
+    : null
   const lastSaid =
     last && t('newTask.createdIn', { title: last.title, board: last.board })
   const failure = create.isError && (
@@ -522,7 +493,7 @@ export function NewTaskDialog({
       open
       onClose={close}
       aria-labelledby={titleId}
-      size="medium"
+      size="large"
       fullScreen={request !== undefined}
     >
       <DialogForm
@@ -532,35 +503,108 @@ export function NewTaskDialog({
           handleSubmit()
         }}
       >
-        <ClosableTitle
-          id={titleId}
-          title={t('newTask.title')}
-          closeLabel={t('newTask.close')}
-          onClose={close}
+        <h2 id={titleId} className="u-visuallyhidden">
+          {t('newTask.title')}
+        </h2>
+        <DialogToolbar
+          start={
+            <>
+              {targets && chosen && (
+                <ToolbarSelect
+                  label={t('newTask.board')}
+                  icon={<Icon icon={Mosaic} size={16} />}
+                  value={chosen.id}
+                  options={targets.map(each => ({
+                    value: each.id,
+                    label: boardName(each)
+                  }))}
+                  onChange={pickBoard}
+                  disabled={started !== undefined}
+                />
+              )}
+              {/* A choice only when there is one to make. */}
+              {section && sections.length > 1 ? (
+                <ToolbarSelect
+                  label={t('newTask.section')}
+                  value={section.id}
+                  options={sections.map(each => ({
+                    value: each.id,
+                    label: each.name
+                  }))}
+                  onChange={sectionId => {
+                    if (!create.isIdle && !create.isPending) create.reset()
+                    setPickedSection(sectionId)
+                  }}
+                  disabled={started !== undefined}
+                />
+              ) : (
+                board && (
+                  <>
+                    <span className="u-visuallyhidden">
+                      {t('newTask.section')}
+                    </span>
+                    <Typography
+                      variant="body2"
+                      className="u-ph-half"
+                      {...(!section && { color: 'textSecondary' })}
+                    >
+                      {section?.name ?? t('board.noSection')}
+                    </Typography>
+                  </>
+                )
+              )}
+            </>
+          }
+          end={
+            <>
+              {board && started === undefined && (
+                <TemplatePicker
+                  templates={usable}
+                  projectName={projectName(board.project)}
+                  manageable={!request && inProjectId === undefined}
+                  onPick={applyTemplate}
+                />
+              )}
+              <Tooltip disableInteractive title={t('newTask.close')}>
+                <IconButton aria-label={t('newTask.close')} onClick={close}>
+                  <Icon icon={Cross} />
+                </IconButton>
+              </Tooltip>
+            </>
+          }
         />
-        <DialogContent>
-          <Stack spacing={2}>
-            <TextField
-              placeholder={t('newTask.taskTitle')}
-              value={title}
-              onChange={event => {
-                if (!create.isIdle && !create.isPending) create.reset()
-                setTitle(event.target.value)
-                setUntitled(false)
-              }}
-              error={untitled}
-              helperText={untitled ? t('newTask.titleRequired') : undefined}
-              fullWidth
-              inputRef={titleInputRef}
-              slotProps={{
-                htmlInput: {
+        <DialogBody>
+          <Stack spacing={2} useFlexGap>
+            <div>
+              <TitleInput
+                placeholder={t('board.taskTitle')}
+                value={title}
+                onChange={event => {
+                  if (!create.isIdle && !create.isPending) create.reset()
+                  setTitle(event.target.value)
+                  setUntitled(false)
+                }}
+                error={untitled}
+                inputRef={titleInputRef}
+                inputProps={{
                   maxLength: MAX_TITLE,
                   'aria-label': t('newTask.taskTitle'),
                   title: t('newTask.taskTitle'),
-                  'aria-required': true
-                }
-              }}
-            />
+                  'aria-required': true,
+                  ...(untitled && { 'aria-describedby': untitledId })
+                }}
+              />
+              {untitled && (
+                <Typography
+                  id={untitledId}
+                  variant="caption"
+                  color="error"
+                  component="p"
+                >
+                  {t('newTask.titleRequired')}
+                </Typography>
+              )}
+            </div>
             {template && (
               <div className="u-flex-self-start u-maw-100">
                 <PersonChip
@@ -597,255 +641,155 @@ export function NewTaskDialog({
                 </Button>
               </Stack>
             )}
-            <Stack
-              direction="row"
-              spacing={1}
-              useFlexGap
-              className="u-flex-items-center u-flex-justify-between u-flex-wrap"
-            >
-              {destination ? (
-                <Button
-                  variant="text"
-                  size="small"
-                  startIcon={<Icon icon={Mosaic} size={14} />}
-                  onClick={showBoard}
-                >
-                  {destination}
-                </Button>
-              ) : (
-                <span />
-              )}
-              <Stack direction="row" spacing={1}>
-                {board && started === undefined && (
-                  <TemplatePicker
-                    templates={usable}
-                    projectName={projectName(board.project)}
-                    manageable={!request && inProjectId === undefined}
-                    onPick={applyTemplate}
-                  />
+            <RichTextEditor
+              key={cleared}
+              label={t('newTask.description')}
+              initial={description}
+              placeholder={t('newTask.descriptionPlaceholder')}
+              labels={richTextLabels}
+              minHeight={120}
+              onChange={setDescription}
+              onSubmit={handleSubmit}
+            />
+            <BodyDivider />
+            <Properties ownWidth>
+              <Property
+                icon={<Icon icon={People} />}
+                label={t('task.assignees')}
+              >
+                {assignees.map(person => (
+                  <Inline key={person.userId}>
+                    <PersonAvatar
+                      email={person.email}
+                      name={person.name}
+                      avatar={person.avatar}
+                    />
+                    <Typography variant="body2">
+                      {displayName(person)}
+                    </Typography>
+                  </Inline>
+                ))}
+                {assignees.length === 0 && (
+                  <Typography variant="body2" color="textSecondary">
+                    {t('task.nobody')}
+                  </Typography>
                 )}
-                <Button
-                  variant="text"
-                  size="small"
-                  startIcon={<Icon icon={details ? Bottom : Right} size={14} />}
-                  aria-expanded={details}
-                  onClick={() => {
-                    setDetails(!details)
-                  }}
+                {board && (
+                  <IconButton
+                    size="small"
+                    aria-label={t('task.addAssignees')}
+                    aria-haspopup="dialog"
+                    onClick={open('members')}
+                  >
+                    <Icon icon={Plus} size={14} />
+                  </IconButton>
+                )}
+              </Property>
+              <Property icon={<Icon icon={Label} />} label={t('task.labels')}>
+                {checkedLabels.map(each => (
+                  <LabelChip
+                    key={each.id}
+                    name={each.name}
+                    color={each.color}
+                  />
+                ))}
+                {checkedLabels.length === 0 && (
+                  <Typography variant="body2" color="textSecondary">
+                    {t('task.noLabels')}
+                  </Typography>
+                )}
+                {board && (
+                  <IconButton
+                    size="small"
+                    aria-label={t('task.addLabels')}
+                    aria-haspopup="dialog"
+                    onClick={open('labels')}
+                  >
+                    <Icon icon={Plus} size={14} />
+                  </IconButton>
+                )}
+              </Property>
+              <Property
+                icon={<Icon icon={CalendarToday} />}
+                label={t('task.dates')}
+              >
+                <Typography
+                  variant="body2"
+                  {...(!dueSaid && { color: 'textSecondary' })}
                 >
-                  {t(details ? 'newTask.hideDetails' : 'newTask.addDetails')}
-                </Button>
-              </Stack>
-            </Stack>
-            {details && (
-              <>
-                <RichTextEditor
-                  key={cleared}
-                  label={t('newTask.description')}
-                  initial={description}
-                  placeholder={t('newTask.descriptionPlaceholder')}
-                  labels={richTextLabels}
-                  minHeight={120}
-                  onChange={setDescription}
-                  onSubmit={handleSubmit}
-                />
-                <Properties ownWidth>
-                  <Property
-                    id={boardLabelId}
-                    icon={<Icon icon={Mosaic} />}
-                    label={t('newTask.board')}
-                  >
-                    {targets && chosen && (
-                      <PropertySelect
-                        labelId={boardLabelId}
-                        value={chosen.id}
-                        options={targets.map(each => ({
-                          value: each.id,
-                          label: boardName(each)
-                        }))}
-                        onChange={pickBoard}
-                        disabled={started !== undefined}
-                        inputRef={boardSelect}
-                      />
-                    )}
-                  </Property>
-                  {/* Always there, so that picking another board moves
-                      nothing; a choice only when there is one to make. */}
-                  <Property
-                    id={sectionLabelId}
-                    icon={<Icon icon={Folder} />}
-                    label={t('newTask.section')}
-                  >
-                    {section && sections.length > 1 ? (
-                      <PropertySelect
-                        labelId={sectionLabelId}
-                        value={section.id}
-                        options={sections.map(each => ({
-                          value: each.id,
-                          label: each.name
-                        }))}
-                        onChange={setPickedSection}
-                        disabled={started !== undefined}
-                      />
-                    ) : (
-                      board && (
-                        <Typography
-                          variant="body2"
-                          {...(!section && { color: 'textSecondary' })}
-                        >
-                          {section?.name ?? t('board.noSection')}
-                        </Typography>
-                      )
-                    )}
-                  </Property>
-                  <Property
-                    icon={<Icon icon={People} />}
-                    label={t('task.assignees')}
-                  >
-                    {assignees.map(person => (
-                      <Inline key={person.userId}>
-                        <PersonAvatar
-                          email={person.email}
-                          name={person.name}
-                          avatar={person.avatar}
-                        />
-                        <Typography variant="body2">
-                          {displayName(person)}
-                        </Typography>
-                      </Inline>
-                    ))}
-                    {assignees.length === 0 && (
-                      <Typography variant="body2" color="textSecondary">
-                        {t('task.nobody')}
-                      </Typography>
-                    )}
-                    {board && (
-                      <IconButton
-                        size="small"
-                        aria-label={t('task.addAssignees')}
-                        aria-haspopup="dialog"
-                        onClick={open('members')}
-                      >
-                        <Icon icon={Pen} size={14} />
-                      </IconButton>
-                    )}
-                  </Property>
-                  <Property
-                    icon={<Icon icon={Label} />}
-                    label={t('task.labels')}
-                  >
-                    {checkedLabels.map(each => (
-                      <LabelChip
-                        key={each.id}
-                        name={each.name}
-                        color={each.color}
-                      />
-                    ))}
-                    {checkedLabels.length === 0 && (
-                      <Typography variant="body2" color="textSecondary">
-                        {t('task.noLabels')}
-                      </Typography>
-                    )}
-                    {board && (
-                      <IconButton
-                        size="small"
-                        aria-label={t('task.addLabels')}
-                        aria-haspopup="dialog"
-                        onClick={open('labels')}
-                      >
-                        <Icon icon={Pen} size={14} />
-                      </IconButton>
-                    )}
-                  </Property>
-                  <Property
-                    icon={<Icon icon={CalendarToday} />}
-                    label={t('newTask.dueDate')}
-                  >
-                    <DropdownButton
-                      textVariant="body2"
-                      aria-label={t('newTask.dueDateOf', { date: dueSaid })}
-                      aria-haspopup="dialog"
-                      onClick={open('due')}
-                    >
-                      {dueSaid}
-                    </DropdownButton>
-                  </Property>
-                  <Property
-                    icon={<Icon icon={Bell} />}
-                    label={t('task.reminders')}
-                  >
-                    <ReminderControls
-                      reminders={reminders.map((each, index) => ({
-                        id: String(index),
-                        at: 'at' in each ? each.at : null,
-                        beforeMinutes:
-                          'beforeMinutes' in each ? each.beforeMinutes : null
-                      }))}
-                      due={dates.dueDate !== ''}
-                      addable
-                      onDelete={({ id }) => {
-                        setReminders(
-                          reminders.filter((_, index) => String(index) !== id)
-                        )
-                        setPastReminder(false)
-                      }}
-                      onAdd={(reminder, added) => {
-                        if (isPast(reminder)) {
-                          setReminderError(t('reminders.past'))
-                          return
-                        }
-                        const known = reminders.some(each =>
-                          'at' in reminder
-                            ? 'at' in each && each.at === reminder.at
-                            : 'beforeMinutes' in each &&
-                              each.beforeMinutes === reminder.beforeMinutes
-                        )
-                        if (!known) {
-                          if (!create.isIdle && !create.isPending) {
-                            create.reset()
-                          }
-                          setReminders([...reminders, reminder])
-                        }
-                        added()
-                      }}
-                      adding={false}
-                      error={reminderError}
-                      onEdit={() => {
-                        setReminderError(null)
-                      }}
-                    />
-                  </Property>
-                  <Property
-                    id={priorityLabelId}
-                    icon={<Icon icon={Flag} />}
-                    label={t('task.priority')}
-                  >
-                    <PropertySelect
-                      labelId={priorityLabelId}
-                      value={
-                        facts.priority === null ? '' : String(facts.priority)
+                  {dueSaid ?? t('dates.none')}
+                </Typography>
+                <IconButton
+                  size="small"
+                  aria-label={t('newTask.dueDateOf', {
+                    date: dueSaid ?? t('dates.noDate')
+                  })}
+                  aria-haspopup="dialog"
+                  onClick={open('due')}
+                >
+                  <Icon icon={Pen} size={14} />
+                </IconButton>
+              </Property>
+              <Property icon={<Icon icon={Bell} />} label={t('task.reminders')}>
+                <ReminderControls
+                  reminders={reminders.map((each, index) => ({
+                    id: String(index),
+                    at: 'at' in each ? each.at : null,
+                    beforeMinutes:
+                      'beforeMinutes' in each ? each.beforeMinutes : null
+                  }))}
+                  due={dates.dueDate !== ''}
+                  addable
+                  onDelete={({ id }) => {
+                    setReminders(
+                      reminders.filter((_, index) => String(index) !== id)
+                    )
+                    setPastReminder(false)
+                  }}
+                  onAdd={(reminder, added) => {
+                    if (isPast(reminder)) {
+                      setReminderError(t('reminders.past'))
+                      return
+                    }
+                    const known = reminders.some(each =>
+                      'at' in reminder
+                        ? 'at' in each && each.at === reminder.at
+                        : 'beforeMinutes' in each &&
+                          each.beforeMinutes === reminder.beforeMinutes
+                    )
+                    if (!known) {
+                      if (!create.isIdle && !create.isPending) {
+                        create.reset()
                       }
-                      options={[null, ...PRIORITIES].map(level => ({
-                        value: level === null ? '' : String(level),
-                        label:
-                          level === null ? (
-                            t('task.noPriority')
-                          ) : (
-                            <PriorityChip priority={level} />
-                          )
-                      }))}
-                      onChange={value => {
-                        change({
-                          priority:
-                            PRIORITIES.find(level => String(level) === value) ??
-                            null
-                        })
-                      }}
-                    />
-                  </Property>
-                </Properties>
-              </>
-            )}
+                      setReminders([...reminders, reminder])
+                    }
+                    added()
+                  }}
+                  adding={false}
+                  error={reminderError}
+                  onEdit={() => {
+                    setReminderError(null)
+                  }}
+                />
+              </Property>
+              <Property icon={<Icon icon={Flag} />} label={t('task.priority')}>
+                {facts.priority === null ? (
+                  <Typography variant="body2" color="textSecondary">
+                    {t('task.noPriority')}
+                  </Typography>
+                ) : (
+                  <PriorityChip priority={facts.priority} />
+                )}
+                <IconButton
+                  size="small"
+                  aria-label={t('newTask.setPriority')}
+                  aria-haspopup="menu"
+                  onClick={open('priority')}
+                >
+                  <Icon icon={Pen} size={14} />
+                </IconButton>
+              </Property>
+            </Properties>
             {targets?.length === 0 && (
               <Typography role="status" variant="body2" color="textSecondary">
                 {t('newTask.nowhere')}
@@ -858,23 +802,32 @@ export function NewTaskDialog({
             )}
             {!request && failure}
           </Stack>
-        </DialogContent>
+        </DialogBody>
         {request && failure && <DialogNotice>{failure}</DialogNotice>}
-        <DialogActions>
-          {!request && (
-            <FormControlLabel
-              label={t('newTask.createAnother')}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={another}
-                  onChange={event => {
-                    setAnother(event.target.checked)
-                  }}
-                />
-              }
-            />
-          )}
+        <SplitActions
+          start={
+            !request && (
+              <FormControlLabel
+                label={
+                  <Typography variant="body2" color="textSecondary">
+                    {t('newTask.createAnother')}
+                  </Typography>
+                }
+                control={
+                  <Switch
+                    checked={another}
+                    onChange={event => {
+                      setAnother(event.target.checked)
+                    }}
+                  />
+                }
+              />
+            )
+          }
+        >
+          <Button variant="secondary" onClick={close}>
+            {t('newTask.cancel')}
+          </Button>
           <Button
             type="submit"
             disabled={
@@ -887,7 +840,7 @@ export function NewTaskDialog({
           >
             {t(started ? 'newTask.save' : 'newTask.create')}
           </Button>
-        </DialogActions>
+        </SplitActions>
       </DialogForm>
       {asking && (
         <DiscardDialog
@@ -958,6 +911,28 @@ export function NewTaskDialog({
           </EditorActions>
         </EditorPopover>
       )}
+      <Menu
+        anchorEl={menu?.name === 'priority' ? menu.anchor : null}
+        open={menu?.name === 'priority'}
+        onClose={closeMenu}
+      >
+        {[null, ...PRIORITIES].map(level => (
+          <MenuItem
+            key={level ?? 'none'}
+            selected={facts.priority === level}
+            onClick={() => {
+              change({ priority: level })
+              closeMenu()
+            }}
+          >
+            {level === null ? (
+              t('task.noPriority')
+            ) : (
+              <PriorityChip priority={level} />
+            )}
+          </MenuItem>
+        ))}
+      </Menu>
     </Dialog>
   )
 }

@@ -260,11 +260,6 @@ describe('board layouts', () => {
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
     expect(router.state.location.search).toBe(`?new=task&due=${localToday()}`)
-    expect(dialog.getByRole('button', { name: 'Add details' })).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    )
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     expect(
       dialog.getByRole('button', { name: /^Due date: / })
     ).not.toHaveAccessibleName('Due date: No date')
@@ -290,11 +285,6 @@ describe('board layouts', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
-    expect(dialog.getByRole('button', { name: 'Add details' })).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    )
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     expect(
       dialog.getByRole('button', { name: /^Due date: / })
     ).not.toHaveAccessibleName('Due date: No date')
@@ -325,10 +315,9 @@ describe('board layouts', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
-    expect(dialog.getByRole('button', { name: 'Add details' })).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    )
+    expect(
+      dialog.getByRole('button', { name: 'Due date: No date' })
+    ).toBeVisible()
   })
 
   it('offers no way to add a task to a read only board', async () => {

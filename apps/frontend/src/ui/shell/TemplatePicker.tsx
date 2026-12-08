@@ -36,8 +36,7 @@ export function TemplatePicker({
   return (
     <>
       <Button
-        variant="text"
-        size="small"
+        variant="secondary"
         startIcon={<Icon icon={Copy} size={14} />}
         endIcon={<Icon icon={Bottom} size={12} />}
         aria-haspopup="menu"
