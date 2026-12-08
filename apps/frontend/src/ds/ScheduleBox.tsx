@@ -4,9 +4,9 @@ import {
   Button,
   ButtonBase,
   Collapse,
-  Tab,
-  Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography
 } from '@linagora/twake-mui'
 import { useId, type ReactElement, type ReactNode } from 'react'
@@ -25,11 +25,11 @@ export function ScheduleBox({
   icon: IconProps['icon']
   title: string
   hint: string
-  /** The switch, given the ids that name and describe it. */
-  control: (titleId: string, hintId: string) => ReactNode
+  /** The switch, given the id its input takes and the id that describes it. */
+  control: (inputId: string, hintId: string) => ReactNode
   children: ReactNode
 }): ReactElement {
-  const titleId = useId()
+  const inputId = useId()
   const hintId = useId()
   return (
     <Box
@@ -64,7 +64,12 @@ export function ScheduleBox({
           <Icon icon={icon} size={16} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography id={titleId} variant="body1">
+          <Typography
+            component="label"
+            htmlFor={inputId}
+            variant="body1"
+            sx={{ display: 'block', width: 'fit-content', cursor: 'pointer' }}
+          >
             {title}
           </Typography>
           <Typography
@@ -76,7 +81,7 @@ export function ScheduleBox({
             {hint}
           </Typography>
         </Box>
-        {control(titleId, hintId)}
+        {control(inputId, hintId)}
       </Box>
       {children}
     </Box>
@@ -114,7 +119,10 @@ export function LabelledField({
   )
 }
 
-/** One choice among a few, as a row of pills. */
+/**
+ * One choice among a few, as a row of pills. Toggle buttons rather than
+ * segmented tabs: a form value, with no panel to switch to.
+ */
 export function Segmented<T extends string>({
   labelId,
   value,
@@ -127,28 +135,52 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
 }): ReactElement {
   return (
-    <Tabs
-      segmented
-      narrowed
+    <ToggleButtonGroup
+      exclusive
       value={value}
-      variant="scrollable"
-      scrollButtons={false}
       aria-labelledby={labelId}
-      onChange={(_event, next: T) => {
-        onChange(next)
+      onChange={(_event, next: T | null) => {
+        if (next) onChange(next)
       }}
-      sx={{
+      sx={theme => ({
         justifySelf: 'start',
         maxWidth: '100%',
-        minHeight: 36,
-        '& .MuiTab-root': { minHeight: 36, px: 2 },
-        '&& .MuiTab-root.Mui-selected': { color: 'primary.main' }
-      }}
+        overflowX: 'auto',
+        scrollbarWidth: 'none',
+        p: '1px',
+        borderRadius: 99,
+        bgcolor: 'background.contrast',
+        '&& .MuiToggleButton-root': {
+          ...theme.typography.body2,
+          flexShrink: 0,
+          height: 34,
+          px: 2,
+          m: 0,
+          border: 0,
+          borderRadius: 99,
+          textTransform: 'none',
+          whiteSpace: 'nowrap',
+          color: 'text.secondary',
+          bgcolor: 'transparent',
+          '&:hover': { bgcolor: 'action.hover' },
+          '&:focus-visible': {
+            outline: `2px solid ${theme.vars.palette.primary.main}`,
+            outlineOffset: -2
+          }
+        },
+        '&& .MuiToggleButton-root.Mui-selected': {
+          color: 'primary.main',
+          bgcolor: 'background.paper',
+          boxShadow: theme.vars.shadows[1]
+        }
+      })}
     >
       {options.map(option => (
-        <Tab key={option.value} value={option.value} label={option.label} />
+        <ToggleButton key={option.value} value={option.value}>
+          {option.label}
+        </ToggleButton>
       ))}
-    </Tabs>
+    </ToggleButtonGroup>
   )
 }
 

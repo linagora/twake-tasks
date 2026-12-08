@@ -38,6 +38,16 @@ describe('UnsubscribeScreen', () => {
     ).toHaveAttribute('href', '/settings#notifications')
   })
 
+  it('names whose assignment an assignment email is about', async () => {
+    show(`?token=${TOKEN}&kind=assigned`)
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Stop emails about “Assigned to me or unassigned”?'
+      })
+    ).toBeVisible()
+  })
+
   it('stops every email from a digest link', async () => {
     show(`?token=${TOKEN}&kind=all`)
 

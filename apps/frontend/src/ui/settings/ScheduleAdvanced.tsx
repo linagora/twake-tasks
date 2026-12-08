@@ -1,10 +1,4 @@
-import {
-  Checkbox,
-  FormControlLabel,
-  MenuItem,
-  TextField,
-  Typography
-} from '@linagora/twake-mui'
+import { MenuItem, TextField, Typography } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import { FieldRow, TimeField } from '@/ds/Pickers'
@@ -26,12 +20,9 @@ const PREVIOUS: ScheduleDraft['previous'][] = ['keep', 'overwrite']
 export const DAYS = Array.from({ length: 31 }, (_, index) => index + 1)
 
 export const advancedSet = (draft: ScheduleDraft): boolean =>
-  draft.dueKind !== 'none' ||
-  draft.previous !== 'keep' ||
-  draft.workingDays ||
-  draft.paused
+  draft.dueKind !== 'none' || draft.previous !== 'keep'
 
-/** The due date of each task, what becomes of the previous one, pausing. */
+/** The due date of each task, and what becomes of the previous one. */
 export function ScheduleAdvanced({
   draft,
   set
@@ -142,30 +133,6 @@ export function ScheduleAdvanced({
           </MenuItem>
         ))}
       </TextField>
-      <FormControlLabel
-        label={t('templates.schedule.workingDays')}
-        control={
-          <Checkbox
-            size="small"
-            checked={draft.workingDays}
-            onChange={event => {
-              set({ workingDays: event.target.checked })
-            }}
-          />
-        }
-      />
-      <FormControlLabel
-        label={t('templates.schedule.paused')}
-        control={
-          <Checkbox
-            size="small"
-            checked={draft.paused}
-            onChange={event => {
-              set({ paused: event.target.checked })
-            }}
-          />
-        }
-      />
     </>
   )
 }
