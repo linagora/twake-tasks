@@ -101,3 +101,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#994](https://github.com/linagora/twake-tasks/issues/994), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the header, the panel and the picker match the design of the redesign epic; the end date says when a progress bar means something.
 - Scope: board header, Manage, task panel, date picker, New task dialog. On the backend, `boards.end_date` and `PUT /boards/:boardId/end-date`, admins only.
+
+## 2026-12-08, [UI] The New task dialog shows every property at once
+
+- Decision: the New task dialog follows the designers' frame: Board and Section pickers in its header with Template and the close button at the other end, then the title, the description editor and the Assignees, Labels, Dates, Reminders and Priority rows, all visible with no "Add details" step. Each row shows its value as text with an add or edit button that opens its picker; Priority, which the design leaves out, takes the same shape. The footer holds a "Create another" switch, Cancel and Create. The section reads as text when the board offers no choice, and the "In board · section" summary is gone, the header saying it.
+- Decided by: agent (issue [#995](https://github.com/linagora/twake-tasks/issues/995)), applying the designers' Figma frame, to be confirmed by Khaled Ferjani
+- Why: the design shows the destination and every property at once, so a task is set up without unfolding a second step.
+- Scope: `NewTaskDialog`, in the app, the embed and the intents page.

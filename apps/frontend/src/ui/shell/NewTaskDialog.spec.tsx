@@ -38,10 +38,8 @@ async function openNewTask(
 
 describe('NewTaskDialog', () => {
   it('creates the task in the board it is opened from, then closes', async () => {
-    const { dialog, title, create, design } = await openNewTask()
+    const { title, create, design } = await openNewTask()
     expect(title()).toHaveFocus()
-    expect(dialog.queryByRole('textbox', { name: 'Description' })).toBe(null)
-    expect(dialog.queryByRole('combobox', { name: 'Board' })).toBe(null)
 
     fireEvent.change(title(), { target: { value: 'Logo' } })
     fireEvent.click(create())
@@ -53,6 +51,40 @@ describe('NewTaskDialog', () => {
     expect(
       await screen.findByRole('button', { name: 'Logo' })
     ).toBeInTheDocument()
+  })
+
+  it('shows the board, the section, the description and every property at once', async () => {
+    const { dialog } = await openNewTask()
+
+    expect(
+      await dialog.findByRole('combobox', { name: 'Board' })
+    ).toHaveTextContent('Product Design')
+    expect(
+      await dialog.findByRole('combobox', { name: 'Section' })
+    ).toHaveTextContent('To do')
+    expect(dialog.getByRole('button', { name: 'Template' })).toBeVisible()
+    expect(
+      dialog.getByRole('textbox', { name: 'Description' })
+    ).toBeInTheDocument()
+    for (const name of [
+      'Add assignees',
+      'Add labels',
+      'Due date: No date',
+      'Add reminder',
+      'Set the priority'
+    ]) {
+      expect(dialog.getByRole('button', { name })).toBeVisible()
+    }
+    expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    expect(dialog.queryByRole('button', { name: 'Add details' })).toBe(null)
+  })
+
+  it('closes from Cancel', async () => {
+    const { dialog } = await openNewTask()
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).toBe(null)
   })
 
   it('reads the board shown from the cache instead of again', async () => {
@@ -73,7 +105,6 @@ describe('NewTaskDialog', () => {
 
   it('says the task was created, with a link to it in its board', async () => {
     const { dialog, title, create } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.mouseDown(dialog.getByRole('combobox', { name: 'Board' }))
     fireEvent.click(await screen.findByRole('option', { name: 'Inbox' }))
     fireEvent.change(title(), { target: { value: 'Milk' } })
@@ -159,7 +190,6 @@ describe('NewTaskDialog', () => {
 
   it('leaves the focus in the description while it is typed', async () => {
     const { dialog, title } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     const description = dialog.getByRole('textbox', { name: 'Description' })
     description.focus()
 
@@ -173,10 +203,6 @@ describe('NewTaskDialog', () => {
     const { dialog, title, create, design, boardsApi } = await openNewTask()
 
     fireEvent.change(title(), { target: { value: 'Logo' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
-    expect(
-      dialog.getByRole('button', { name: 'Hide details' })
-    ).toHaveAttribute('aria-expanded', 'true')
     await typeRichText(
       dialog.getByRole('textbox', { name: 'Description' }),
       'Three variants'
@@ -206,10 +232,8 @@ describe('NewTaskDialog', () => {
     const due = within(await screen.findByRole('dialog', { name: 'Due date' }))
     fireEvent.click(due.getByRole('button', { name: 'Today' }))
     fireEvent.click(due.getByRole('button', { name: 'Done' }))
-    fireEvent.mouseDown(
-      await dialog.findByRole('combobox', { name: 'Priority' })
-    )
-    fireEvent.click(await screen.findByRole('option', { name: 'Priority 1' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Set the priority' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Priority 1' }))
     fireEvent.click(create())
 
     await waitFor(() => {
@@ -234,7 +258,6 @@ describe('NewTaskDialog', () => {
   it('creates the task with a due time, a repeat and a reminder', async () => {
     const { dialog, title, create, design, boardsApi } = await openNewTask()
     fireEvent.change(title(), { target: { value: 'Standup' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
 
     fireEvent.click(
       await dialog.findByRole('button', { name: 'Due date: No date' })
@@ -292,7 +315,6 @@ describe('NewTaskDialog', () => {
 
   it('drops the reminders before the due date when the date is cleared', async () => {
     const { dialog } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.click(
       await dialog.findByRole('button', { name: 'Due date: No date' })
     )
@@ -326,7 +348,6 @@ describe('NewTaskDialog', () => {
 
   it('refuses a reminder at a time already past', async () => {
     const { dialog } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.click(await dialog.findByRole('button', { name: 'Add reminder' }))
     const reminder = within(
       await screen.findByRole('dialog', { name: 'Add reminder' })
@@ -344,7 +365,6 @@ describe('NewTaskDialog', () => {
   it('refuses a reminder before a due time already past', async () => {
     const { dialog, title, create, boardsApi } = await openNewTask()
     fireEvent.change(title(), { target: { value: 'Standup' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     const dueOn = async (day: string) => {
       fireEvent.click(
         await dialog.findByRole('button', { name: /^Due date: / })
@@ -394,24 +414,18 @@ describe('NewTaskDialog', () => {
 
   it('shows the priority as on a card, with its flag and colour', async () => {
     const { dialog } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
-
-    fireEvent.mouseDown(dialog.getByRole('combobox', { name: 'Priority' }))
-    const option = await screen.findByRole('option', { name: 'Priority 2' })
+    fireEvent.click(dialog.getByRole('button', { name: 'Set the priority' }))
+    const option = await screen.findByRole('menuitem', { name: 'Priority 2' })
     expect(option).toHaveTextContent('P2')
     fireEvent.click(option)
 
-    expect(
-      within(dialog.getByRole('combobox', { name: 'Priority' })).getByRole(
-        'img',
-        { name: 'Priority 2' }
-      )
-    ).toHaveTextContent('P2')
+    expect(dialog.getByRole('img', { name: 'Priority 2' })).toHaveTextContent(
+      'P2'
+    )
   })
 
   it('creates the task in the board picked, without the assignees picked before', async () => {
     const { dialog, title, create, inbox, design } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.click(
       await dialog.findByRole('button', { name: 'Add assignees' })
     )
@@ -443,7 +457,6 @@ describe('NewTaskDialog', () => {
 
   it('creates the task in the section picked, offered by the board picked', async () => {
     const { dialog, title, create, design } = await openNewTask()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     const section = () => dialog.queryByRole('combobox', { name: 'Section' })
     expect(section()).toHaveTextContent('To do')
 
@@ -452,7 +465,6 @@ describe('NewTaskDialog', () => {
     // The Inbox is loaded once its assignees can be edited.
     await dialog.findByRole('button', { name: 'Add assignees' })
     expect(section()).toBe(null)
-    // The row stays, so that nothing moves.
     expect(dialog.getByText('No section')).toBeVisible()
     fireEvent.mouseDown(dialog.getByRole('combobox', { name: 'Board' }))
     fireEvent.click(
@@ -486,8 +498,6 @@ describe('NewTaskDialog', () => {
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
 
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
-
     expect(await dialog.findByText(board.sections[0]?.name ?? '')).toBeVisible()
     expect(dialog.queryByRole('combobox', { name: 'Section' })).toBe(null)
   })
@@ -505,7 +515,6 @@ describe('NewTaskDialog', () => {
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
 
-    fireEvent.click(await dialog.findByRole('button', { name: 'Add details' }))
     fireEvent.mouseDown(await dialog.findByRole('combobox', { name: 'Board' }))
     const options = within(await screen.findByRole('listbox'))
     expect(
@@ -530,7 +539,6 @@ describe('NewTaskDialog', () => {
     const { dialog, title, create, design, boardsApi } = await openNewTask()
     boardsApi.setLabels.mockRejectedValueOnce(new Error('offline'))
     fireEvent.change(title(), { target: { value: 'Logo' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     await typeRichText(
       dialog.getByRole('textbox', { name: 'Description' }),
       'Three variants'
@@ -619,22 +627,9 @@ describe('NewTaskDialog', () => {
     expect(router.state.location.pathname).toBe(`/boards/${board.id}`)
   })
 
-  it('shows where the task goes, and opens the board picker from there', async () => {
-    const { dialog } = await openNewTask()
-
-    fireEvent.click(
-      await dialog.findByRole('button', { name: 'In Product Design · To do' })
-    )
-
-    expect(dialog.getByRole('combobox', { name: 'Board' })).toHaveFocus()
-    expect(
-      dialog.getByRole('button', { name: 'In Product Design · To do' })
-    ).toBeVisible()
-  })
-
   it('creates another task, keeping the dialog and what was picked', async () => {
     const { dialog, title, create, design } = await openNewTask()
-    fireEvent.click(dialog.getByRole('checkbox', { name: 'Create another' }))
+    fireEvent.click(dialog.getByRole('switch', { name: 'Create another' }))
     fireEvent.change(title(), { target: { value: 'Logo' } })
     fireEvent.click(create())
 
@@ -671,9 +666,7 @@ describe('NewTaskDialog', () => {
     localStorage.setItem('twake-tasks.createAnother', 'true')
     const { dialog } = await openNewTask()
 
-    expect(
-      dialog.getByRole('checkbox', { name: 'Create another' })
-    ).toBeChecked()
+    expect(dialog.getByRole('switch', { name: 'Create another' })).toBeChecked()
   })
 
   it('asks before dropping what was typed', async () => {
@@ -714,8 +707,6 @@ describe('NewTaskDialog', () => {
       const dialog = within(
         await screen.findByRole('dialog', { name: 'Create a task' })
       )
-
-      fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
 
       expect(
         dialog.getByRole('button', { name: 'Due date: No date' })
@@ -787,7 +778,6 @@ describe('NewTaskDialog with templates', () => {
 
   it('does not repeat a task made from a template', async () => {
     const { dialog, create, design, pick } = await openWithTemplates()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.click(
       await dialog.findByRole('button', { name: 'Due date: No date' })
     )
@@ -829,7 +819,6 @@ describe('NewTaskDialog with templates', () => {
   it('keeps the labels and assignees already picked, adding its own', async () => {
     const { dialog, title, create, design, pick } = await openWithTemplates()
     fireEvent.change(title(), { target: { value: 'Invoices' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.click(
       await dialog.findByRole('button', { name: 'Add assignees' })
     )
@@ -950,9 +939,11 @@ describe('NewTaskDialog opened from an agenda', () => {
   it('makes the task due today from Today, where it then shows', async () => {
     const { dialog, title, create, inbox } = await openFrom('/today')
     expect(
-      await dialog.findByRole('button', { name: 'In Inbox · Due today' })
-    ).toBeVisible()
-    expect(dialog.queryByRole('combobox', { name: 'Board' })).toBe(null)
+      await dialog.findByRole('combobox', { name: 'Board' })
+    ).toHaveTextContent('Inbox')
+    expect(
+      dialog.getByRole('button', { name: /^Due date: / })
+    ).not.toHaveAccessibleName('Due date: No date')
     fireEvent.change(title(), { target: { value: 'Renew the domain' } })
     fireEvent.click(create())
 
@@ -972,8 +963,8 @@ describe('NewTaskDialog opened from an agenda', () => {
   it('makes the task due tomorrow from Upcoming', async () => {
     const { dialog, title, create, inbox } = await openFrom('/upcoming')
     expect(
-      await dialog.findByRole('button', { name: 'In Inbox · Due tomorrow' })
-    ).toBeVisible()
+      await dialog.findByRole('button', { name: /^Due date: / })
+    ).not.toHaveAccessibleName('Due date: No date')
     fireEvent.change(title(), { target: { value: 'Call' } })
     fireEvent.click(create())
 
@@ -984,19 +975,15 @@ describe('NewTaskDialog opened from an agenda', () => {
 
   it('assigns the task to me from My tasks, in whichever board is picked', async () => {
     const { dialog, title, create, design } = await openFrom('/mine')
-    expect(
-      await dialog.findByRole('button', { name: 'In Inbox · Assigned to you' })
-    ).toBeVisible()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
+    expect(await dialog.findByText('Alice Martin')).toBeVisible()
     fireEvent.mouseDown(dialog.getByRole('combobox', { name: 'Board' }))
     fireEvent.click(
       await screen.findByRole('option', { name: 'Product Design' })
     )
     expect(
-      await dialog.findByRole('button', {
-        name: 'In Product Design · To do · Assigned to you'
-      })
-    ).toBeVisible()
+      await dialog.findByRole('combobox', { name: 'Section' })
+    ).toHaveTextContent('To do')
+    expect(dialog.getByText('Alice Martin')).toBeVisible()
     fireEvent.change(title(), { target: { value: 'Invoice' } })
     fireEvent.click(create())
 
@@ -1011,7 +998,6 @@ describe('NewTaskDialog opened from an agenda', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       const { dialog, title, create } = await openFrom('/today')
-      fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
       fireEvent.click(
         await dialog.findByRole('button', { name: /^Due date: / })
       )

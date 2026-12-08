@@ -289,7 +289,6 @@ describe('the embedded view', () => {
       `/embed/projects/${roadmap.id}/boards/${first.id}`
     )
     expect(router.state.historyAction).toBe('REPLACE')
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     expect(dialog.getByRole('combobox', { name: 'Board' })).toHaveTextContent(
       'Roadmap'
     )
@@ -330,7 +329,6 @@ describe('the embedded view', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Create a task' })
     )
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     fireEvent.mouseDown(dialog.getByRole('combobox', { name: 'Board' }))
 
     const options = await screen.findAllByRole('option')
@@ -354,7 +352,6 @@ describe('the embedded view', () => {
     )
     expect(await dialog.findByText("You can't add tasks here.")).toBeVisible()
     expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     expect(dialog.queryByRole('combobox', { name: 'Board' })).toBe(null)
     fireEvent.change(dialog.getByRole('textbox', { name: 'Title' }), {
       target: { value: 'Ship it' }

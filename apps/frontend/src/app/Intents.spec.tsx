@@ -14,20 +14,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@/app/App'
 import { ApiError } from '@/application/boards'
-import type * as ClosableTitleModule from '@/ds/ClosableTitle'
+import type * as DialogFormModule from '@/ds/DialogForm'
 import { aBoard, fakeBoardsApi } from '@/testing/fakeBoardsApi'
 import { fakeSession, fakeUser } from '@/testing/fakeSession'
 import { typeRichText } from '@/testing/richText'
 
-// A fault in the render of the form, raised by its title bar when asked
+// A fault in the render of the form, raised by the form itself when asked
 const fault = vi.hoisted(() => ({ render: false }))
 
-vi.mock('@/ds/ClosableTitle', async importOriginal => {
-  const real = await importOriginal<typeof ClosableTitleModule>()
+vi.mock('@/ds/DialogForm', async importOriginal => {
+  const real = await importOriginal<typeof DialogFormModule>()
   return {
-    ClosableTitle: (props: Parameters<typeof real.ClosableTitle>[0]) => {
+    ...real,
+    DialogForm: (props: Parameters<typeof real.DialogForm>[0]) => {
       if (fault.render) throw new Error('The form crashed')
-      return real.ClosableTitle(props)
+      return real.DialogForm(props)
     }
   }
 })
@@ -288,7 +289,6 @@ describe('the intent CREATE com.twake.tasks', () => {
       { data: { title: TITLE } }
     )
     fireEvent.change(title(), { target: { value: '  Fix the sign-in  ' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
     await typeRichText(
       dialog.getByRole('textbox', { name: 'Description' }),
       'Since Monday'
