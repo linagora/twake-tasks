@@ -70,6 +70,7 @@ describe('the board hero', () => {
     ).toEqual([
       '25% done',
       '3 open',
+      '1 in progress',
       '1 late',
       expect.stringMatching(/^Next due /)
     ])
@@ -90,6 +91,7 @@ describe('the board hero', () => {
     ).toEqual([
       '50% done',
       '2 open',
+      '1 in progress',
       '0 late',
       expect.stringMatching(/^Next due /)
     ])
@@ -101,10 +103,13 @@ describe('the board hero', () => {
     const boardsApi = fakeBoardsApi([board])
     renderRoute(`/boards/${board.id}`, { boardsApi })
 
-    expect(
+    const numbers = within(
       await screen.findByRole('list', { name: 'The board at a glance' })
-    ).toBeVisible()
+    )
     expect(screen.queryByRole('progressbar', { name: 'Progress' })).toBeNull()
+    expect(
+      numbers.getAllByRole('listitem').map(item => item.textContent)
+    ).toContain('1 in progress')
 
     act(() => {
       boardsApi.changeElsewhere(board.id, changed => {

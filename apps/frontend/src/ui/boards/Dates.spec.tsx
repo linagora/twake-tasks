@@ -196,7 +196,7 @@ describe('Dates', () => {
 
     expect(
       editor.getByRole('checkbox', { name: 'From the completion date' })
-    ).toBeDisabled()
+    ).toBeEnabled()
     await chooseRepeat(editor, 'Every month')
     expect(
       editor.queryByRole('spinbutton', { name: 'Repeat every' })

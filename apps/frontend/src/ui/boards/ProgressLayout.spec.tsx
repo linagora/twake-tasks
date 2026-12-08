@@ -61,7 +61,10 @@ describe('the progress layout', () => {
     expect(
       screen.getByRole('button', { name: /^No assignee: 3\./ })
     ).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Filter' })).toBeDisabled()
+    const filter = screen.getByRole('button', { name: 'Filter' })
+    expect(filter).toBeDisabled()
+    fireEvent.mouseOver(filter.parentElement ?? filter)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Filter')
 
     fireEvent.click(await tile(/^Overdue: 3\./))
 

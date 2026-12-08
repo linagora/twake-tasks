@@ -173,7 +173,7 @@ export function BoardFilterButton({
   const { t } = useI18n()
   return (
     <FilterButton
-      active={count > 0}
+      count={count}
       expanded={open}
       shortcut={shortcut ? 'f' : undefined}
       disabled={disabled}

@@ -29,6 +29,9 @@ import { FAB_ROOM } from '@/ds/Toast'
 
 export const TOP_BAR_HEIGHT = 64
 
+// twake-mui's Sidebar, from lg up.
+const SIDEBAR_WIDTH = 236
+
 // Layout forwards `sx` to its div, so it is styled from outside.
 const FrameLayout = styled(Layout)(({ theme }) => ({
   flex: '1 1 auto',
@@ -95,6 +98,7 @@ export function AppFrame({
     <CrumbHostContext value={crumbHost}>
       <PanelHostContext value={panelHost}>
         <Box
+          data-app-frame=""
           sx={{
             height: '100dvh',
             display: 'flex',
@@ -115,66 +119,80 @@ export function AppFrame({
             {skipLabel}
           </Button>
           <MenuContext value={menu}>{topBar}</MenuContext>
-          <FrameLayout withTopBar={false}>
-            {narrow ? (
-              <MenuDrawer menu={menu}>{sidebar}</MenuDrawer>
-            ) : (
-              <Sidebar>{sidebar}</Sidebar>
-            )}
-            <FrameContent role={undefined} id="content" tabIndex={-1}>
-              <Box
-                ref={setCrumbHost}
-                sx={[
-                  CRUMB_HOST,
-                  {
-                    // A board's header lies over the top of the page, which
-                    // keeps room for it: collapsing it moves no card.
-                    '&:has(> [data-own-height])': {
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: scrollbarWidth,
-                      zIndex: 1,
-                      bgcolor: 'background.paper'
-                    },
-                    '&:has(> [data-own-height]) + *': {
-                      scrollPaddingTop: COLLAPSED_HEIGHT
-                    }
-                  }
-                ]}
-              />
-              {/* Its own stacking context: the raised checkboxes and
-                  buttons of the rows stay under an open task. */}
-              <Box
-                ref={setScrollHost}
-                sx={{
-                  flex: '1 1 auto',
-                  minHeight: 0,
-                  overflow: 'auto',
-                  isolation: 'isolate',
-                  pb: `var(${FAB_ROOM}, 0px)`
-                }}
-              >
-                <ScrollHostContext value={scrollHost}>
-                  {children}
-                </ScrollHostContext>
-              </Box>
-              {narrow && fab}
-            </FrameContent>
-          </FrameLayout>
-          {/* An open task spans the window's height, over the top bar, under
-              the menus and dialogs it opens. */}
           <Box
-            ref={setPanelHost}
-            sx={theme => ({
-              position: 'fixed',
-              inset: 0,
-              zIndex: theme.zIndex.appBar,
-              pointerEvents: 'none',
-              overflow: 'hidden',
-              '& > *': { pointerEvents: 'auto' }
-            })}
-          />
+            sx={{
+              position: 'relative',
+              flex: '1 1 auto',
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column'
+            }}
+          >
+            <FrameLayout withTopBar={false}>
+              {narrow ? (
+                <MenuDrawer menu={menu}>{sidebar}</MenuDrawer>
+              ) : (
+                <Sidebar>{sidebar}</Sidebar>
+              )}
+              <FrameContent role={undefined} id="content" tabIndex={-1}>
+                <Box
+                  ref={setCrumbHost}
+                  sx={[
+                    CRUMB_HOST,
+                    {
+                      // A board's header lies over the top of the page, which
+                      // keeps room for it: collapsing it moves no card.
+                      '&:has(> [data-own-height])': {
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: scrollbarWidth,
+                        zIndex: 1,
+                        bgcolor: 'background.paper'
+                      },
+                      '&:has(> [data-own-height]) + *': {
+                        scrollPaddingTop: COLLAPSED_HEIGHT
+                      }
+                    }
+                  ]}
+                />
+                {/* Its own stacking context: the raised checkboxes and
+                  buttons of the rows stay under an open task. */}
+                <Box
+                  ref={setScrollHost}
+                  sx={{
+                    flex: '1 1 auto',
+                    minHeight: 0,
+                    overflow: 'auto',
+                    isolation: 'isolate',
+                    pb: `var(${FAB_ROOM}, 0px)`
+                  }}
+                >
+                  <ScrollHostContext value={scrollHost}>
+                    {children}
+                  </ScrollHostContext>
+                </Box>
+                {narrow && fab}
+              </FrameContent>
+            </FrameLayout>
+            {/* An open task spans the height under the top bar and, expanded,
+              stops at the sidebar: the account, the search and the navigation
+              stay in reach. It sits under the menus and dialogs it opens. */}
+            <Box
+              ref={setPanelHost}
+              sx={theme => ({
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: { xs: 0, lg: SIDEBAR_WIDTH },
+                zIndex: theme.zIndex.appBar,
+                pointerEvents: 'none',
+                overflow: 'hidden',
+                '& > *': { pointerEvents: 'auto' }
+              })}
+            />
+          </Box>
         </Box>
       </PanelHostContext>
     </CrumbHostContext>

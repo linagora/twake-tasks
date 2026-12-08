@@ -254,7 +254,7 @@ export function RepeatFields({
       )}
       <FormControlLabel
         label={t('dates.fromCompletion')}
-        disabled={!repeatable || !repeating}
+        disabled={!repeatable}
         control={
           <Checkbox
             size="small"

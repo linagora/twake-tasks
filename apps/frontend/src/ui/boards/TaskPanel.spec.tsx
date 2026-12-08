@@ -872,6 +872,24 @@ describe('TaskPanel', () => {
       expect(screen.queryByRole('dialog', { name: 'DES-2 Icons' })).toBeNull()
     })
 
+    it('asks before the sidebar leaves an unsaved full page', async () => {
+      const { board, boardsApi } = logoBoard()
+      const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const panel = await openLogo()
+      fireEvent.click(panel.getByRole('button', { name: 'Open as full page' }))
+      await typeRichText(
+        await panel.findByRole('textbox', { name: 'Comment' }),
+        'Comment draft'
+      )
+      fireEvent.click(screen.getByRole('link', { name: 'My tasks' }))
+
+      expect(
+        await screen.findByRole('dialog', { name: 'Discard your changes?' })
+      ).toBeVisible()
+      expect(router.state.location.pathname).toBe(`/boards/${board.id}`)
+    })
+
     it('expands to the full page and back, the link keeping the way', async () => {
       const { board, boardsApi } = logoBoard()
       const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })

@@ -67,6 +67,10 @@ export function HeroNumbers({
           label={t('hero.open', { smart_count: numbers.open })}
         />
         <HeroStat
+          value={<CountUp value={numbers.started} />}
+          label={t('hero.started')}
+        />
+        <HeroStat
           value={<CountUp value={numbers.late} />}
           label={t('hero.late', { smart_count: numbers.late })}
           tone={numbers.late > 0 ? 'error' : undefined}
