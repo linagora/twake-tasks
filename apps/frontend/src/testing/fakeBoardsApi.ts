@@ -35,6 +35,7 @@ import type {
 } from '@/domain/board'
 import {
   DEFAULT_FIELD_DISPLAYS,
+  hasOptions,
   MAX_CUSTOM_FIELDS,
   type CustomField
 } from '@/domain/fields'
@@ -1465,7 +1466,6 @@ export function fakeBoardsApi(boards: Board[] = []) {
       (boardId, settings) =>
         Promise.resolve().then(() => {
           const board = find(boardId)
-          board.fields = { ...board.fields, ...settings.fields }
           if (
             settings.columnAggregateField &&
             !board.customFields.some(
@@ -1474,13 +1474,17 @@ export function fakeBoardsApi(boards: Board[] = []) {
                 field.type === 'number'
             )
           ) {
-            throw new ApiError(400, 'not_a_number_field')
+            throw new ApiError(400, 'invalid_field_value')
           }
+          board.fields = { ...board.fields, ...settings.fields }
+          const aggregate = settings.columnAggregate ?? board.columnAggregate
+          const summed =
+            settings.columnAggregateField === undefined
+              ? board.columnAggregateField
+              : settings.columnAggregateField
           board.columnAggregate =
-            settings.columnAggregate ?? board.columnAggregate
-          if (settings.columnAggregateField !== undefined) {
-            board.columnAggregateField = settings.columnAggregateField
-          }
+            aggregate === 'field' && !summed ? 'count' : aggregate
+          board.columnAggregateField = aggregate === 'field' ? summed : null
           board.version += 1
         })
     ),
@@ -1509,17 +1513,19 @@ export function fakeBoardsApi(boards: Board[] = []) {
         Promise.resolve().then(() => {
           const board = find(boardId)
           const field = customFieldOf(board, fieldId)
+          if (
+            (changes.options && !hasOptions(field.type)) ||
+            (changes.unit && field.type !== 'number')
+          ) {
+            throw new ApiError(400, 'invalid_field_value')
+          }
           if (changes.name !== undefined) {
             fieldNameFree(board, changes.name, fieldId)
             field.name = changes.name
           }
           if (changes.display) field.display = changes.display
-          if (changes.unit !== undefined) {
-            if (field.type !== 'number') {
-              throw new ApiError(400, 'unit_on_number_only')
-            }
-            field.unit = changes.unit
-          }
+          if (changes.unit !== undefined)
+            field.unit = changes.unit === '' ? null : changes.unit
           if (changes.options) {
             field.options = optionsOf(changes.options)
             const kept = new Set(field.options.map(option => option.id))

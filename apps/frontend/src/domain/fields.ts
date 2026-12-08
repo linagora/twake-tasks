@@ -135,17 +135,16 @@ export const MAX_DAYS = 99_999.99
  */
 export function typedNumber(text: string, lang = 'en'): string {
   const compact = text.trim().replace(/[\s\u00a0\u202f]/g, '')
-  const decimal =
-    new Intl.NumberFormat(lang)
-      .formatToParts(1.5)
-      .find(part => part.type === 'decimal')?.value ?? '.'
-  const group = decimal === ',' ? '.' : ','
-  const grouped = new RegExp(
-    `^-?\\d{1,3}(\\${group}\\d{3})+(\\${decimal}\\d+)?$`
-  )
-  const ungrouped = grouped.test(compact)
-    ? compact.split(group).join('')
-    : compact
+  const parts = new Intl.NumberFormat(lang).formatToParts(1234567.5)
+  const decimal = parts.find(part => part.type === 'decimal')?.value ?? '.'
+  // French and Russian group with a space: there a point is a decimal point.
+  const group = parts.find(part => part.type === 'group')?.value
+  const grouped =
+    (group === '.' || group === ',') &&
+    new RegExp(`^-?\\d{1,3}(\\${group}\\d{3})+(\\${decimal}\\d+)?$`).test(
+      compact
+    )
+  const ungrouped = grouped ? compact.split(group).join('') : compact
   return ungrouped.replace(',', '.')
 }
 

@@ -119,4 +119,10 @@ describe('numbers typed in a language', () => {
     expect(parseFieldNumber('1.500,5', 'de')).toEqual({ value: 1500.5 })
     expect(parseDays('1,000', 'en')).toEqual({ days: 1000 })
   })
+
+  it('reads a point as a decimal where the language groups with spaces', () => {
+    expect(parseFieldNumber('1.500', 'fr')).toEqual({ value: 1.5 })
+    expect(parseFieldNumber('12.345', 'ru')).toEqual({ refused: 'decimals' })
+    expect(parseDays('2.250', 'fr')).toEqual({ days: 2.25 })
+  })
 })
