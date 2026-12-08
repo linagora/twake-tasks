@@ -40,6 +40,7 @@ import { useDuplicate } from '@/ui/boards/DuplicateTask'
 import { History } from '@/ui/boards/History'
 import { FollowButton } from '@/ui/boards/Notifications'
 import { useBoard } from '@/ui/queries/boards'
+import { useTaskDetails } from '@/ui/queries/taskDetails'
 import {
   useCreateTask,
   useDescription,
@@ -87,6 +88,7 @@ export function TaskPanel({
 }): ReactElement {
   const { t } = useI18n()
   const board = useBoard(boardId).data
+  useTaskDetails(boardId, task.id)
   const [tab, setTab] = useState<'comments' | 'history'>('comments')
   const tabsId = useId()
   const children = board?.tasks.filter(each => each.parentId === task.id) ?? []

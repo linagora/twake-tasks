@@ -87,3 +87,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier
 - Why: taking a task is the most frequent assignment, and the picker needed two clicks and a search for it.
 - Scope: the task panel's Assignees row only; cards, lists and the New task dialog are unchanged.
+
+## 2026-12-08, [Architecture] The task panel opens with its details request
+
+- Decision: opening a task panel reads `GET /boards/:boardId/tasks/:taskId/details` once, and its description, comments, history, links, reminders and following come from that answer, the History tab included. Once it is read, a part reads again on its own route after a write or a board change. Each opening of a panel reads the details again.
+- Decided by: agent (issue [#953](https://github.com/linagora/twake-tasks/issues/953)), applying "The task panel opens with one details request" of the backend log, to be confirmed by Khaled Ferjani
+- Why: the panel sent five requests on opening, each its own transaction and pooled connection, and under load it failed when any one of them did.
+- Scope: the task panel queries; the backend decision of 2026-11-24 in `apps/backend/docs/decisions.md`.

@@ -228,6 +228,15 @@ export interface LinkedTask {
 
 export type Links = Record<LinkKind, LinkedTask[]>
 
+export interface TaskDetails {
+  description: Description
+  comments: Comment[]
+  history: HistoryEntry[]
+  links: Links
+  reminders: Reminder[]
+  following: boolean
+}
+
 /**
  * `from` and `to` are ids for `section`, `assignees` and `labels`, and
  * `{ id, name }` for `board`. `name` is the section or label's name when the
@@ -585,6 +594,8 @@ export interface BoardsApi {
     taskId: string,
     changes: TaskChanges
   ) => Promise<{ version: number }>
+  /** What the task panel opens with, in one read. */
+  getTaskDetails: (boardId: string, taskId: string) => Promise<TaskDetails>
   getDescription: (boardId: string, taskId: string) => Promise<Description>
   /** `version` is the one the edit started from; a newer one is refused. */
   setDescription: (
