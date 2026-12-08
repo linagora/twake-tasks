@@ -13,6 +13,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
+import type { Metrics } from './metrics.ts'
 import { currentRequestId } from './requestId.ts'
 
 export const timestamptz = (name: string) =>
@@ -120,12 +121,40 @@ function runHooksOnCommit(
   }) as Transaction
 }
 
-interface RequestTimeouts {
+interface RequestOptions {
   statementTimeoutMs?: number
   connectTimeoutMs?: number
+  metrics?:
+    | Pick<
+        Metrics,
+        'dbTransactionWait' | 'dbTransactionsRefused' | 'dbTransactionsWaiting'
+      >
+    | undefined
 }
 
-const requestTimeouts = new WeakMap<Db, RequestTimeouts>()
+const requestOptions = new WeakMap<Db, RequestOptions>()
+
+interface Pool {
+  max: number
+  running: number
+}
+
+const pools = new WeakMap<Db, Pool>()
+
+// A transaction runs on a connection of its own, so a pool that runs as many
+// as it has connections has none left.
+function countRunning(db: Db, pool: Pool) {
+  const transaction = db.transaction.bind(db)
+  db.transaction = ((body, config) =>
+    transaction(async tx => {
+      pool.running += 1
+      try {
+        return await body(tx)
+      } finally {
+        pool.running -= 1
+      }
+    }, config)) as Transaction
+}
 
 // The statement timeout and the wait behind a busy pool bound the work of
 // `inTenant` alone, which serves requests: jobs, events and migrations may
@@ -138,17 +167,20 @@ const requestTimeouts = new WeakMap<Db, RequestTimeouts>()
 export function createDb(
   url: string,
   log: HookLog = console,
-  options: RequestTimeouts & { poolMax?: number } = {}
+  options: RequestOptions & { poolMax?: number } = {}
 ) {
-  const { poolMax, ...timeouts } = options
+  const { poolMax, ...forRequests } = options
   const { sql, db } = connect(url, {
     ...(poolMax === undefined ? {} : { max: poolMax }),
-    ...(timeouts.connectTimeoutMs === undefined
+    ...(forRequests.connectTimeoutMs === undefined
       ? {}
-      : { connect_timeout: timeouts.connectTimeoutMs / 1000 })
+      : { connect_timeout: forRequests.connectTimeoutMs / 1000 })
   })
   runHooksOnCommit(db, log)
-  requestTimeouts.set(db, timeouts)
+  const pool = { max: sql.options.max, running: 0 }
+  countRunning(db, pool)
+  pools.set(db, pool)
+  requestOptions.set(db, forRequests)
   return { sql, db }
 }
 
@@ -173,19 +205,47 @@ const CONNECTION_ERRORS = new Set([
   'CONNECTION_DESTROYED'
 ])
 
-// Connection exceptions, insufficient resources, server shutting down,
-// serialization failures and deadlocks, lock and statement timeouts.
-const TRANSIENT_SQLSTATE = /^(08|53|57P0|40001$|40P01$|55P03$|57014$)/
+// A pool with a connection to spare waited on connecting, not on the requests
+// ahead of it.
+class PoolWaitTimeout extends Error {
+  readonly code = 'CONNECT_TIMEOUT'
+  readonly poolFull: boolean
 
-/** Whether the work may succeed if tried again later, unchanged. */
-export function isTransient(error: unknown): boolean {
+  constructor(message: string, poolFull: boolean) {
+    super(message)
+    this.poolFull = poolFull
+  }
+}
+
+export type TransientCause =
+  'pool_wait' | 'connection' | 'resources' | 'conflict' | 'statement_timeout'
+
+function causeOfSqlState(code: string): TransientCause | undefined {
+  // Connection exceptions, and the server shutting down.
+  if (code.startsWith('08') || code.startsWith('57P0')) return 'connection'
+  if (code.startsWith('53')) return 'resources'
+  // Serialization failures, deadlocks and lock timeouts.
+  if (['40001', '40P01', '55P03'].includes(code)) return 'conflict'
+  if (code === '57014') return 'statement_timeout'
+  return undefined
+}
+
+/** Why the work may succeed if tried again later, unchanged, if it may. */
+export function transientCause(error: unknown): TransientCause | undefined {
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    if (cause instanceof PoolWaitTimeout) {
+      return cause.poolFull ? 'pool_wait' : 'connection'
+    }
     const code = (cause as { code?: unknown }).code
     if (typeof code !== 'string') continue
-    if (CONNECTION_ERRORS.has(code)) return true
-    if (cause.name === 'PostgresError') return TRANSIENT_SQLSTATE.test(code)
+    if (CONNECTION_ERRORS.has(code)) return 'connection'
+    if (cause.name === 'PostgresError') return causeOfSqlState(code)
   }
-  return false
+  return undefined
+}
+
+export function isTransient(error: unknown): boolean {
+  return transientCause(error) !== undefined
 }
 
 const UNIQUE_VIOLATION = '23505'
@@ -362,37 +422,49 @@ export function inTenant<T>(
         throw error
       })
   }
-  const { statementTimeoutMs, connectTimeoutMs } = requestTimeouts.get(db) ?? {}
-  if (connectTimeoutMs === undefined) {
-    return db.transaction(async tx => {
-      await asTenant(tx, identity, statementTimeoutMs, boardId)
-      return work(tx)
-    })
-  }
+  const { statementTimeoutMs, connectTimeoutMs, metrics } =
+    requestOptions.get(db) ?? {}
   // postgres.js queues a query while every connection is busy or connecting,
   // with no limit. A request that waited too long has been answered by the
-  // time its transaction begins, so that transaction does nothing.
+  // time its transaction begins, so that transaction does nothing, but it
+  // still waits in the queue until then.
+  const queued = performance.now()
+  let waiting = true
+  const stopWaiting = () => {
+    if (!waiting) return
+    waiting = false
+    metrics?.dbTransactionsWaiting.dec()
+  }
+  metrics?.dbTransactionsWaiting.inc()
   let timer: NodeJS.Timeout | undefined
-  let late = false
-  const noConnection = () =>
-    Object.assign(
-      new Error(
-        `no database transaction began within ${String(connectTimeoutMs)} ms`
-      ),
-      { code: 'CONNECT_TIMEOUT' }
-    )
-  const waited = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      late = true
-      reject(noConnection())
-    }, connectTimeoutMs)
-  })
+  let refused: PoolWaitTimeout | undefined
+  const waited =
+    connectTimeoutMs === undefined
+      ? undefined
+      : new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            const pool = pools.get(db)
+            refused = new PoolWaitTimeout(
+              `no database transaction began within ${String(connectTimeoutMs)} ms`,
+              pool !== undefined && pool.running >= pool.max
+            )
+            metrics?.dbTransactionsRefused.inc({
+              reason: refused.poolFull ? 'pool_wait' : 'connection'
+            })
+            reject(refused)
+          }, connectTimeoutMs)
+        })
   const done = db.transaction(async tx => {
+    stopWaiting()
     clearTimeout(timer)
-    if (late) throw noConnection()
+    if (refused) throw refused
+    metrics?.dbTransactionWait.observe((performance.now() - queued) / 1000)
     await asTenant(tx, identity, statementTimeoutMs, boardId)
     return work(tx)
   })
+  // A transaction that fails to connect never runs its callback.
+  void done.then(stopWaiting, stopWaiting)
+  if (!waited) return done
   return Promise.race([done, waited]).finally(() => {
     clearTimeout(timer)
   })

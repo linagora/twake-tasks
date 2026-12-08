@@ -27,8 +27,10 @@ import {
   migrateLocked,
   pendingMigrations,
   shareTransaction,
+  transientCause,
   type Tx
 } from './db.ts'
+import { createMetrics } from './metrics.ts'
 
 const { sql, db } = createDb(inject('databaseUrl'))
 const asOwner = createDb(inject('ownerDatabaseUrl'))
@@ -560,6 +562,27 @@ describe('a request while the database does not answer', () => {
     }
   })
 
+  it('blames the connection, not the pool, when no transaction holds the pool', async () => {
+    const metrics = createMetrics()
+    const unreachable = createDb(await urlOfSilent(), console, {
+      poolMax: 1,
+      connectTimeoutMs: 300,
+      metrics
+    })
+    try {
+      const error = await inTenant(unreachable.db, aUser(), noWork).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(transientCause(error)).toBe('connection')
+      expect(await metrics.registry.metrics()).toContain(
+        'db_transactions_refused_total{reason="connection"} 1'
+      )
+    } finally {
+      await unreachable.sql.end({ timeout: 0 })
+    }
+  })
+
   it('bounds the requests queued for a connection by the same timeout', async () => {
     const unreachable = createDb(await urlOfSilent(), console, {
       poolMax: 1,
@@ -606,6 +629,39 @@ describe('a request while the database does not answer', () => {
   })
 })
 
+describe('the pool metrics of requests', () => {
+  it('times the wait of a request that got a connection, and counts one that gave up', async () => {
+    const metrics = createMetrics()
+    const saturated = createDb(inject('databaseUrl'), console, {
+      poolMax: 1,
+      connectTimeoutMs: 300,
+      metrics
+    })
+    const scrape = () => metrics.registry.metrics()
+    try {
+      const holding = inTenant(saturated.db, aUser(), tx =>
+        tx.execute(statement`select pg_sleep(0.6)`)
+      )
+      const refused = inTenant(saturated.db, aUser(), () => Promise.resolve())
+      expect(await scrape()).toContain('db_transactions_waiting 2')
+      const error = await refused.catch((caught: unknown) => caught)
+      await holding
+
+      expect(transientCause(error)).toBe('pool_wait')
+      await vi.waitFor(async () => {
+        expect(await scrape()).toContain('db_transactions_waiting 0')
+      })
+      const scraped = await scrape()
+      expect(scraped).toContain(
+        'db_transactions_refused_total{reason="pool_wait"} 1'
+      )
+      expect(scraped).toContain('db_transaction_wait_seconds_count 1')
+    } finally {
+      await saturated.sql.end()
+    }
+  })
+})
+
 describe('isTransient', () => {
   const failure = (work: Promise<unknown>) =>
     work.then(
@@ -627,19 +683,26 @@ describe('isTransient', () => {
     const down = createDb('postgres://app:app@127.0.0.1:1/tasks')
     try {
       expect(
-        isTransient(await failure(down.db.execute(statement`select 1`)))
-      ).toBe(true)
+        transientCause(await failure(down.db.execute(statement`select 1`)))
+      ).toBe('connection')
     } finally {
       await down.sql.end()
     }
   })
 
-  it.each(['40001', '40P01', '55P03', '57014', '57P01', '53300', '08006'])(
-    'holds for SQLSTATE %s',
-    async code => {
-      expect(isTransient(await raise(code))).toBe(true)
-    }
-  )
+  it.each([
+    ['40001', 'conflict'],
+    ['40P01', 'conflict'],
+    ['55P03', 'conflict'],
+    ['57014', 'statement_timeout'],
+    ['57P01', 'connection'],
+    ['53300', 'resources'],
+    ['08006', 'connection']
+  ])('holds for SQLSTATE %s, as a %s', async (code, cause) => {
+    const error = await raise(code)
+    expect(isTransient(error)).toBe(true)
+    expect(transientCause(error)).toBe(cause)
+  })
 
   it.each(['23505', '22P02', 'P0001'])(
     'does not hold for SQLSTATE %s',

@@ -64,7 +64,8 @@ const metrics = config.METRICS_ENABLED ? createMetrics() : undefined
 const { sql, db } = createDb(config.DATABASE_URL, logger, {
   poolMax: config.DATABASE_POOL_MAX,
   statementTimeoutMs: config.DATABASE_STATEMENT_TIMEOUT_MS,
-  connectTimeoutMs: config.DATABASE_CONNECT_TIMEOUT_MS
+  connectTimeoutMs: config.DATABASE_CONNECT_TIMEOUT_MS,
+  metrics
 })
 await assertRowLevelSecurity(sql, logger)
 if (config.MIGRATE_ON_START) {
