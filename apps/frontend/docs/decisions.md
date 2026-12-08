@@ -206,3 +206,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Where each control now sits is the agent's reading, to be confirmed by Khaled Ferjani.
 - Why: the fold hid working days and pausing, so saving a schedule paused by its author or board resumed it with no visible way to keep it paused.
 - Scope: the schedule of the template dialog, `ds/ScheduleBox`, the notification kind names in English.
+
+## 2026-12-09, [UI] The filter icon says its count beside it, not in a badge
+
+- Decision: replaces, in "The board page redesign keeps what the page offered" (2026-12-08), the sentence "The filter icon shows the number of criteria in use as a badge". While criteria are in use, the filter button widens into a tinted pill with the icon and their number, in the button's own color; no badge sits on the icon.
+- Decided by: Khaled Ferjani, in chat, 2026-12-09: the badge was a questionable choice the designers' frame does not show.
+- Why: the designers' frame shows a tinted filter icon with no badge, and the number stays visible while the filter bar is closed.
+- Scope: `FilterButton` in `ds/FilterBar`, on board pages.
