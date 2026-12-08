@@ -102,8 +102,12 @@ export function NewBoardDialog({
   const [picked, setPicked] = useState<string>('kanban')
   const template = templates.find(({ id }) => id === picked)
   // A template unmarked meanwhile falls back to the default preset.
-  const preset = isPreset(picked) ? picked : template ? undefined : 'kanban'
-  const start = template?.id ?? preset ?? 'kanban'
+  const preset: BoardPreset | undefined = template
+    ? undefined
+    : isPreset(picked)
+      ? picked
+      : 'kanban'
+  const start = template?.id ?? preset
   const targets = useCopyTargets(copying?.project.id, embedded)
   const [chosenProject, setChosenProject] = useState<string | null>(null)
   const projectId =
