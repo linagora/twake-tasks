@@ -1,15 +1,12 @@
+import { Alert, Button, Link, Tooltip, Typography } from '@linagora/twake-mui'
+import { Archive, Mosaic, Plus } from '@linagora/twake-icons'
 import {
-  Alert,
-  Button,
-  IconButton,
-  Link,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-  useTheme
-} from '@linagora/twake-mui'
-import { Archive, Mosaic, Plus, Star, StarOutline } from '@linagora/twake-icons'
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+  useEffect,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 
 import { BoardIcon } from '@/ds/BoardIcon'
@@ -26,13 +23,14 @@ import { listBoards } from '@/domain/boardList'
 import type { LeftBoard } from '@/ui/boards/LeaveBoardDialog'
 import { useBoardBackground } from '@/ui/boards/Backgrounds'
 import { BoardCardMenu } from '@/ui/boards/BoardCardMenu'
+import {
+  FavoriteButton,
+  StarFocusContext,
+  useStarFocus
+} from '@/ui/boards/FavoriteButton'
 import { NewBoardDialog } from '@/ui/boards/NewBoardDialog'
 import { PeopleAvatars } from '@/ui/boards/MembersDialog'
-import {
-  useBoards,
-  useSetBoardArchived,
-  useSetFavorite
-} from '@/ui/queries/boards'
+import { useBoards, useSetBoardArchived } from '@/ui/queries/boards'
 import {
   PageCrumbs,
   useArchivesOrigin,
@@ -43,51 +41,6 @@ import { useI18n } from '@/ui/i18n/useI18n'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
 type Shelf = 'active' | 'archived'
-
-function FavoriteButton({
-  board,
-  name
-}: {
-  board: BoardSummary
-  name: string
-}): ReactElement {
-  const { t } = useI18n()
-  const setFavorite = useSetFavorite()
-  const button = useRef<HTMLButtonElement>(null)
-  const pressed = useRef(false)
-
-  // The list moves a toggled board, and moving a node drops its focus.
-  useEffect(() => {
-    if (!pressed.current) return
-    pressed.current = false
-    button.current?.focus()
-  }, [board.favorite])
-
-  return (
-    <IconButton
-      ref={button}
-      size="small"
-      color={board.favorite ? 'warning' : 'default'}
-      aria-label={t(board.favorite ? 'boards.unstar' : 'boards.star', {
-        name
-      })}
-      onClick={() => {
-        if (setFavorite.isPending) return
-        pressed.current = document.activeElement === button.current
-        setFavorite.mutate(
-          { boardId: board.id, favorite: !board.favorite },
-          {
-            onError: () => {
-              pressed.current = false
-            }
-          }
-        )
-      }}
-    >
-      <Icon icon={board.favorite ? Star : StarOutline} size={16} />
-    </IconButton>
-  )
-}
 
 export function useProjectName(): (project: ProjectSummary) => string {
   const { t } = useI18n()
@@ -114,28 +67,40 @@ export function useBoardName(): BoardName {
       : board.name
 }
 
-function BoardItem({
-  board,
-  fresh,
-  onUnarchive
-}: {
-  board: BoardSummary
-  fresh: boolean
-  onUnarchive?: (() => void) | undefined
-}): ReactElement {
+/** Where a board belongs, under its name. */
+export function useBoardSubtitle(
+  board: Pick<BoardSummary, 'id' | 'name' | 'inbox' | 'project'>
+): string | undefined {
   const { t } = useI18n()
   const name = useBoardName()(board)
   const projectName = useProjectName()(board.project)
   // A project's first board takes the project's name.
-  const subtitle = board.inbox
+  return board.inbox
     ? t('boards.defaultChip')
     : projectName !== name
       ? projectName
       : board.project.managed
         ? t('boards.spaceChip')
         : undefined
+}
+
+function BoardItem({
+  board,
+  fresh,
+  heading,
+  onUnarchive
+}: {
+  board: BoardSummary
+  fresh: boolean
+  heading: 'h2' | 'h3'
+  onUnarchive?: (() => void) | undefined
+}): ReactElement {
+  const { t } = useI18n()
+  const name = useBoardName()(board)
+  const subtitle = useBoardSubtitle(board)
   return (
     <BoardCard
+      heading={heading}
       icon={<BoardIcon name={name} cover={useBoardBackground(board)} />}
       label={name}
       title={
@@ -220,6 +185,7 @@ export function BoardsScreen({
   const navigate = useNavigate()
   const boards = useBoards()
   const [creating, setCreating] = useState(false)
+  const starFocus = useStarFocus()
   const unarchive = useSetBoardArchived()
   const [unarchived, setUnarchived] = useState<BoardSummary | null>(null)
   const unarchivedId = useId()
@@ -231,33 +197,39 @@ export function BoardsScreen({
 
   const shown = (boards.data ?? []).filter(board => board.archived === archives)
   const all = listBoards(shown)
+  const favorites = all.filter(board => board.favorite)
+  const others = all.filter(board => !board.favorite)
   const isNewlyShared = newlyShared()
-  const theme = useTheme()
-  const phone = useMediaQuery(theme.breakpoints.down('lg'))
   const startCreating = (): void => {
     setCreating(true)
   }
+  const item = (board: BoardSummary, heading: 'h2' | 'h3') => (
+    <BoardItem
+      key={board.id}
+      board={board}
+      heading={heading}
+      fresh={isNewlyShared(board)}
+      onUnarchive={
+        archives && isArchivable(board)
+          ? () => {
+              setUnarchived(null)
+              unarchive.mutate(
+                { boardId: board.id, archived: false },
+                {
+                  onSuccess: () => {
+                    setUnarchived(board)
+                  }
+                }
+              )
+            }
+          : undefined
+      }
+    />
+  )
 
   return (
     <main className="u-ph-2 u-pt-half u-pb-2">
-      <PageCrumbs
-        origin={origin}
-        heading
-        actions={
-          // The phone bottom bar has no Archives entry.
-          phone &&
-          !archives && (
-            <Button
-              component={RouterLink}
-              to="/archives"
-              variant="text"
-              startIcon={<Icon icon={Archive} />}
-            >
-              {t('boards.archives')}
-            </Button>
-          )
-        }
-      />
+      <PageCrumbs origin={origin} heading />
       {boards.isError && (
         <Typography role="alert">{t('boards.loadFailed')}</Typography>
       )}
@@ -288,40 +260,29 @@ export function BoardsScreen({
           {t('boards.emptyArchivedHint')}
         </Typography>
       )}
-      {all.length > 0 && (
-        <CardGrid label={origin.label}>
-          {!archives && (
+      <StarFocusContext value={starFocus}>
+        {archives && all.length > 0 && (
+          <CardGrid label={origin.label}>
+            {all.map(board => item(board, 'h2'))}
+          </CardGrid>
+        )}
+        {!archives && favorites.length > 0 && (
+          <BoardSection title={t('boards.favorites')}>
+            {favorites.map(board => item(board, 'h3'))}
+          </BoardSection>
+        )}
+        {!archives && all.length > 0 && (
+          <BoardSection title={t('boards.allBoards')}>
             <CreateCard
               icon={<Icon icon={Plus} size={20} />}
               title={t('boards.createCard')}
               text={t('boards.createHint')}
               onClick={startCreating}
             />
-          )}
-          {all.map(board => (
-            <BoardItem
-              key={board.id}
-              board={board}
-              fresh={isNewlyShared(board)}
-              onUnarchive={
-                archives && isArchivable(board)
-                  ? () => {
-                      setUnarchived(null)
-                      unarchive.mutate(
-                        { boardId: board.id, archived: false },
-                        {
-                          onSuccess: () => {
-                            setUnarchived(board)
-                          }
-                        }
-                      )
-                    }
-                  : undefined
-              }
-            />
-          ))}
-        </CardGrid>
-      )}
+            {others.map(board => item(board, 'h3'))}
+          </BoardSection>
+        )}
+      </StarFocusContext>
       {(unarchived ?? unarchive.isError) && (
         <Toast
           open
@@ -370,6 +331,30 @@ export function BoardsScreen({
         />
       )}
     </main>
+  )
+}
+
+function BoardSection({
+  title,
+  children
+}: {
+  title: string
+  children: ReactNode
+}): ReactElement {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="u-mb-2">
+      <Typography
+        id={id}
+        variant="subtitle2"
+        component="h2"
+        color="textSecondary"
+        className="u-mb-1"
+      >
+        {title}
+      </Typography>
+      <CardGrid label={title}>{children}</CardGrid>
+    </section>
   )
 }
 

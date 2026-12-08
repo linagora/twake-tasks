@@ -69,10 +69,13 @@ export function BoardCard({
   menu,
   star,
   starred,
-  footerAction
+  footerAction,
+  heading = 'h2'
 }: {
   label: string
   title: ReactNode
+  /** h3 under a section's own heading. */
+  heading?: 'h2' | 'h3'
   icon: ReactNode
   /** Where the board belongs; the line stays, empty, without it. */
   subtitle?: string | undefined
@@ -141,7 +144,7 @@ export function BoardCard({
             <Tooltip title={label} placement="top-start">
               <Typography
                 variant="body2"
-                component="h2"
+                component={heading}
                 noWrap
                 sx={{ minWidth: 0, fontWeight: 500 }}
               >
