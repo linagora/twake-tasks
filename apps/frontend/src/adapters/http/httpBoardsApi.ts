@@ -540,6 +540,10 @@ export function httpBoardsApi(
       call('PUT', route`/boards/${boardId}/default-layout`, {
         layout
       } satisfies Body<'layoutChoice'>),
+    setEndDate: (boardId, endDate) =>
+      call('PUT', route`/boards/${boardId}/end-date`, {
+        endDate
+      } satisfies Body<'boardEndDate'>),
     completions: async (boardId, zone) =>
       (
         await parsed(

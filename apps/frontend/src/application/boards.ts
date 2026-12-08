@@ -530,6 +530,8 @@ export interface BoardsApi {
   setLayout: (boardId: string, layout: Layout) => Promise<void>
   /** The layout of everyone who has not picked their own. Admins only. */
   setDefaultLayout: (boardId: string, layout: Layout) => Promise<void>
+  /** Admins only. Null clears it. */
+  setEndDate: (boardId: string, endDate: string | null) => Promise<void>
   /**
    * The days of the last `PROGRESS_DAYS` in `zone` on which the board's tasks
    * were completed, each completion of a recurring task counted.

@@ -391,6 +391,7 @@
     "subtasks": "Công việc con",
     "noDescription": "Chưa có mô tả.",
     "changeFailed": "Không thể lưu thay đổi.",
+    "markCompleted": "Đánh dấu hoàn thành",
     "addLabels": "Thêm nhãn",
     "removeLabel": "Bỏ nhãn %{name}",
     "addAssignees": "Thêm người phụ trách",
@@ -497,6 +498,11 @@
     "deadline": "Hạn chót",
     "deadlineOn": "Hạn chót %{date}",
     "deadlineTooEarly": "Hạn chót không thể sớm hơn ngày đến hạn.",
+    "addTime": "Thêm giờ",
+    "repeat": "Lặp lại",
+    "noRepeat": "Không lặp lại",
+    "customRepeat": "Tùy chỉnh…",
+    "moreOptions": "Tùy chọn khác",
     "duration": "Thời lượng",
     "unit": "Đơn vị",
     "durationUnit": "Đơn vị thời lượng",
@@ -809,6 +815,7 @@
     "done": "hoàn thành",
     "nextDue": "Hạn tiếp theo",
     "progress": "Tiến độ",
+    "donePercent": "%{percent} hoàn thành",
     "progressText": "%{done} hoàn thành, %{started} đang làm, %{late} trễ hạn"
   },
   "background": {
@@ -1174,6 +1181,9 @@
     "customHint": "Các trường riêng cho nhiệm vụ của bảng này, tối đa %{max}.",
     "aggregate": "Tiêu đề cột hiển thị",
     "aggregateHint": "Trong bố cục Kanban, bên cạnh tên mỗi cột.",
+    "endDate": "Ngày kết thúc",
+    "endDateHint": "Khi có ngày kết thúc, phần đầu trang hiển thị tiến độ của bảng.",
+    "pickEndDate": "Ngày kết thúc: %{day}",
     "failed": "Không thể lưu thay đổi."
   },
   "fields": {
@@ -1257,6 +1267,9 @@
     "unit": "ng",
     "days": "%{amount} ngày",
     "none": "không có",
+    "edit": "Sửa theo dõi thời gian",
+    "spentDays": "Đã dùng %{amount} ngày",
+    "estimateDays": "Ước tính %{amount} ngày",
     "refused": {
       "invalid": "Hãy nhập số ngày.",
       "negative": "Không được âm.",

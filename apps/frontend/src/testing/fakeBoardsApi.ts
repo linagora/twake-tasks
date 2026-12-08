@@ -75,6 +75,7 @@ export function aBoard(overrides: Partial<Board> = {}): Board {
     background: null,
     backgroundImage: null,
     backgroundColor: null,
+    endDate: null,
     members: [],
     invited: [],
     labels: [],
@@ -868,6 +869,13 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         const board = find(boardId)
         board.defaultLayout = layout
+        board.version += 1
+      })
+    ),
+    setEndDate: vi.fn<BoardsApi['setEndDate']>((boardId, endDate) =>
+      Promise.resolve().then(() => {
+        const board = find(boardId)
+        board.endDate = endDate
         board.version += 1
       })
     ),

@@ -15,7 +15,8 @@ import {
   Tabs,
   TextField,
   Tooltip,
-  Typography
+  Typography,
+  useAlert
 } from '@linagora/twake-mui'
 import {
   useId,
@@ -31,15 +32,27 @@ import { Icon } from '@/ds/Icon'
 import { IconMenuItem } from '@/ds/IconMenuItem'
 import { Menu } from '@/ds/Menu'
 import { RichText, RichTextEditor } from '@/ds/RichText'
-import { Grow, Inline, PanelSection, SidePanel } from '@/ds/SidePanel'
-import { isAdmin, MAX_TASK_DEPTH, type Task } from '@/domain/board'
+import {
+  DoneToggle,
+  Grow,
+  Inline,
+  PanelSection,
+  SidePanel
+} from '@/ds/SidePanel'
+import {
+  isAdmin,
+  isDone,
+  MAX_TASK_DEPTH,
+  type Board,
+  type Task
+} from '@/domain/board'
 import { useRemoveTask } from '@/ui/boards/Archive'
 import { Comments } from '@/ui/boards/Comments'
 import { CopyLinkButton } from '@/ui/boards/CopyLink'
 import { useDuplicate } from '@/ui/boards/DuplicateTask'
 import { History } from '@/ui/boards/History'
 import { FollowButton } from '@/ui/boards/Notifications'
-import { useBoard } from '@/ui/queries/boards'
+import { useBoard, useBoardChange } from '@/ui/queries/boards'
 import { useTaskDetails } from '@/ui/queries/taskDetails'
 import {
   useCreateTask,
@@ -115,6 +128,9 @@ export function TaskPanel({
         header={
           <>
             <TaskBreadcrumb task={task} board={board} />
+            {editable && !archived && board && (
+              <CompleteButton task={task} board={board} />
+            )}
             <Grow />
             <FollowButton task={task} boardId={boardId} />
             <CopyLinkButton
@@ -270,6 +286,55 @@ export function LinkedTaskPanel({
       depth={depth}
       onClose={panel.close}
     />
+  )
+}
+
+/**
+ * Pressed once the task is done. A task in a section is done by moving to the
+ * board's first completed one, and reopened by moving to its first open one.
+ */
+function CompleteButton({
+  task,
+  board
+}: {
+  task: Task
+  board: Board
+}): ReactElement | null {
+  const { t } = useI18n()
+  const { showAlert } = useAlert()
+  const done = isDone(task, board.sections)
+  const reopenIn = board.sections.find(
+    section =>
+      section.category !== 'completed' && section.category !== 'canceled'
+  )
+  const toggle = useBoardChange(board.id, (api, complete: boolean) =>
+    complete || task.sectionId === null
+      ? api.completeTask(board.id, task.id, complete ? 'completed' : null)
+      : api.moveTask(board.id, task.id, { sectionId: reopenIn?.id ?? null })
+  )
+  if (task.canceledAt !== null) return null
+  return (
+    <DoneToggle
+      done={done}
+      disabled={
+        toggle.isPending || (done && task.sectionId !== null && !reopenIn)
+      }
+      onClick={() => {
+        toggle.mutate(!done, {
+          onError: error => {
+            showAlert({
+              message:
+                error instanceof ApiError && error.code === 'no_done_section'
+                  ? t('agenda.noDoneSection', { board: board.name })
+                  : t('task.changeFailed'),
+              severity: 'error'
+            })
+          }
+        })
+      }}
+    >
+      {t('task.markCompleted')}
+    </DoneToggle>
   )
 }
 

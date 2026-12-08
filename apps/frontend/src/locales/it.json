@@ -391,6 +391,7 @@
     "subtasks": "Sotto-attività",
     "noDescription": "Nessuna descrizione.",
     "changeFailed": "Impossibile salvare la modifica.",
+    "markCompleted": "Segna come completata",
     "addLabels": "Aggiungi etichette",
     "removeLabel": "Rimuovi l’etichetta %{name}",
     "addAssignees": "Aggiungi assegnatari",
@@ -497,6 +498,11 @@
     "deadline": "Termine ultimo",
     "deadlineOn": "Termine ultimo %{date}",
     "deadlineTooEarly": "Il termine ultimo non può precedere la data di scadenza.",
+    "addTime": "Aggiungi un orario",
+    "repeat": "Ripetizione",
+    "noRepeat": "Non si ripete",
+    "customRepeat": "Personalizzata…",
+    "moreOptions": "Altre opzioni",
     "duration": "Durata",
     "unit": "Unità",
     "durationUnit": "Unità della durata",
@@ -809,6 +815,7 @@
     "done": "completato",
     "nextDue": "Prossima scadenza",
     "progress": "Avanzamento",
+    "donePercent": "%{percent} completato",
     "progressText": "%{done} completato, %{started} in corso, %{late} in ritardo"
   },
   "background": {
@@ -1174,6 +1181,9 @@
     "customHint": "Campi propri sulle attività di questa bacheca, al massimo %{max}.",
     "aggregate": "Le intestazioni di colonna mostrano",
     "aggregateHint": "Nella vista Kanban, accanto al nome di ogni colonna.",
+    "endDate": "Data di fine",
+    "endDateHint": "Con una data di fine, l'intestazione mostra l'avanzamento della bacheca.",
+    "pickEndDate": "Data di fine: %{day}",
     "failed": "Impossibile salvare la modifica."
   },
   "fields": {
@@ -1257,6 +1267,9 @@
     "unit": "g",
     "days": "%{amount} giorno |||| %{amount} giorni",
     "none": "nessuno",
+    "edit": "Modifica il monitoraggio del tempo",
+    "spentDays": "%{amount} g impiegati",
+    "estimateDays": "%{amount} g stimati",
     "refused": {
       "invalid": "Inserisci un numero di giorni.",
       "negative": "Non può essere negativo.",

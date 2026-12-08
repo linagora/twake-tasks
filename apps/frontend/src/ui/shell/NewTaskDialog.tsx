@@ -945,12 +945,12 @@ export function NewTaskDialog({
           onSubmit={closeMenu}
         >
           <DueFields draft={dates} set={changeDates} zone={localZone()} />
-          <Divider />
           <RepeatFields
             draft={dates}
             set={changeDates}
             fromTemplate={template !== null}
           />
+          <Divider />
           <EditorActions>
             <Button type="submit" size="small">
               {t('newTask.dueDone')}

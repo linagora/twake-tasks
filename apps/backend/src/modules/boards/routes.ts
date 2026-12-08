@@ -5,6 +5,7 @@ import {
   boardParams,
   boardRename,
   boardChangesQuery,
+  boardEndDate,
   boardChangesResponse,
   boardResponse,
   boardsQuery,
@@ -287,6 +288,16 @@ export function registerBoards(
           store.setBoardTemplate(identity, params.boardId, on)
       })
     ),
+    defineRoute({
+      method: 'PUT',
+      url: '/boards/:boardId/end-date',
+      access: admin,
+      params: boardParams,
+      body: boardEndDate,
+      status: 204,
+      handler: ({ identity, params, body }) =>
+        store.setEndDate(identity, params.boardId, body.endDate)
+    }),
     ...(
       [
         ['/boards/:boardId/layout', 'setLayout', viewer],

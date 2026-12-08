@@ -30,6 +30,14 @@ async function openDates(
   return { panel, editor }
 }
 
+async function chooseRepeat(
+  editor: Pick<typeof screen, 'getByRole'>,
+  choice: string
+): Promise<void> {
+  fireEvent.mouseDown(editor.getByRole('combobox', { name: 'Repeat' }))
+  fireEvent.click(await screen.findByRole('option', { name: choice }))
+}
+
 afterEach(() => {
   followZone(null)
   vi.useRealTimers()
@@ -44,9 +52,10 @@ describe('Dates', () => {
     })
     const { panel, editor } = await openDates(board.id, boardsApi)
 
-    expect(
-      editor.getByRole('spinbutton', { name: 'Repeat every' })
-    ).toBeDisabled()
+    expect(editor.getByRole('combobox', { name: 'Repeat' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
     expect(
       editor.getByText('A task made from a template doesn’t repeat.')
     ).toBeVisible()
@@ -81,6 +90,8 @@ describe('Dates', () => {
         { name: '2' }
       )
     )
+    expect(editor.queryByRole('group', { name: 'Time' })).toBeNull()
+    fireEvent.click(editor.getByRole('button', { name: 'Add an hour' }))
     change(
       within(editor.getByRole('group', { name: 'Time' })).getByDisplayValue(''),
       '09:30'
@@ -178,11 +189,36 @@ describe('Dates', () => {
     })
   })
 
+  it('repeats a task every month in one choice', async () => {
+    const { board, logo, boardsApi } = logoBoard()
+    Object.assign(logo, { dueDate: '2026-11-02' })
+    const { panel, editor } = await openDates(board.id, boardsApi)
+
+    expect(
+      editor.getByRole('checkbox', { name: 'From the completion date' })
+    ).toBeDisabled()
+    await chooseRepeat(editor, 'Every month')
+    expect(
+      editor.queryByRole('spinbutton', { name: 'Repeat every' })
+    ).toBeNull()
+    fireEvent.click(editor.getByRole('button', { name: 'Save dates' }))
+
+    expect(await panel.findByText(/Every month/)).toBeVisible()
+    expect(boardsApi.editTask).toHaveBeenCalledWith(
+      board.id,
+      logo.id,
+      expect.objectContaining({
+        recurrence: { every: 1, unit: 'months', fromCompletion: false }
+      })
+    )
+  })
+
   it('repeats a task from its completion date', async () => {
     const { board, logo, boardsApi } = logoBoard()
     Object.assign(logo, { dueDate: '2026-11-02' })
     const { panel, editor } = await openDates(board.id, boardsApi)
 
+    await chooseRepeat(editor, 'Custom…')
     change(editor.getByRole('spinbutton', { name: 'Repeat every' }), '2')
     fireEvent.click(
       editor.getByRole('checkbox', { name: 'From the completion date' })
@@ -203,9 +239,13 @@ describe('Dates', () => {
   })
 
   it('tells the duration unit and the repeat unit apart', async () => {
-    const { board, boardsApi } = logoBoard()
+    const { board, logo, boardsApi } = logoBoard()
+    Object.assign(logo, { dueDate: '2026-11-02' })
     const { editor } = await openDates(board.id, boardsApi)
 
+    expect(editor.queryByRole('spinbutton', { name: 'Duration' })).toBeNull()
+    fireEvent.click(editor.getByRole('button', { name: 'More options' }))
+    await chooseRepeat(editor, 'Custom…')
     expect(
       editor.getByRole('combobox', { name: 'Duration unit' })
     ).toHaveTextContent('Minutes')

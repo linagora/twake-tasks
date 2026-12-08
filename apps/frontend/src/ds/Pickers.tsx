@@ -19,6 +19,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 
+import { Icon, type IconProps } from '@/ds/Icon'
 import { popoverOrigins } from '@/ds/Picker'
 
 type LocaleText = NonNullable<
@@ -219,7 +220,9 @@ export function EditorPopover({
           '& .MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
             transform: 'translate(14px, 9px) scale(1)'
           },
-          '& .MuiFormControlLabel-label': { typography: 'body2' }
+          '& .MuiFormControlLabel-label': { typography: 'body2' },
+          // A link or a text button opens more, from the start of its line.
+          '& > .MuiButton-text, & > .MuiLink-button': { justifySelf: 'start' }
         }}
       >
         {children}
@@ -299,6 +302,24 @@ export function QuickPicks({
 }): ReactElement {
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{children}</Box>
+  )
+}
+
+/** A field the whole width of its line, after the icon that tells it. */
+export function IconField({
+  icon,
+  children
+}: {
+  icon: IconProps['icon']
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', color: 'text.secondary' }}>
+        <Icon icon={icon} size={16} />
+      </Box>
+      {children}
+    </Box>
   )
 }
 

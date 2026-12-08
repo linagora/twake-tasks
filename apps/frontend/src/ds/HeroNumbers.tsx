@@ -1,4 +1,4 @@
-import { Box, Typography } from '@linagora/twake-mui'
+import { Box, Typography, type Theme } from '@linagora/twake-mui'
 import {
   useEffectEvent,
   useLayoutEffect,
@@ -79,6 +79,33 @@ export function HeroStats({
   )
 }
 
+const tint = (theme: Theme) => theme.alpha(theme.vars.palette.error.main, 0.12)
+
+// A count that calls for action, such as the late tasks, on a red tint over
+// the page's own ground: over a cover, the red would fall short of contrast.
+const ALERT_PILL = (theme: Theme) => ({
+  px: 0.75,
+  borderRadius: 1,
+  color: theme.vars.palette.error.main,
+  backgroundColor: theme.vars.palette.background.paper,
+  backgroundImage: `linear-gradient(${tint(theme)}, ${tint(theme)})`
+})
+
+/** A count and what it counts, on a red tint. */
+export function AlertCount({
+  value,
+  label
+}: {
+  value: number
+  label: string
+}): ReactElement {
+  return (
+    <Typography variant="body2" noWrap sx={ALERT_PILL}>
+      <strong>{value}</strong> {label}
+    </Typography>
+  )
+}
+
 /** A number then what it counts, or a label then a value when `before`. */
 export function HeroStat({
   value,
@@ -96,7 +123,7 @@ export function HeroStat({
       component="strong"
       sx={{
         fontWeight: 600,
-        color: tone === 'error' ? 'error.main' : 'text.primary',
+        color: tone === 'error' ? 'inherit' : 'text.primary',
         fontVariantNumeric: 'tabular-nums'
       }}
     >
@@ -108,7 +135,7 @@ export function HeroStat({
       component="li"
       variant="body2"
       color="textSecondary"
-      sx={{ whiteSpace: 'nowrap' }}
+      sx={[{ whiteSpace: 'nowrap' }, tone === 'error' && ALERT_PILL]}
     >
       {before ? (
         <>
@@ -129,7 +156,8 @@ export function ProgressSegments({
   text,
   done,
   started,
-  late
+  late,
+  width = 128
 }: {
   label: string
   text: string
@@ -137,6 +165,7 @@ export function ProgressSegments({
   done: number
   started: number
   late: number
+  width?: number
 }): ReactElement {
   const segments = [
     ['success.main', done],
@@ -153,8 +182,8 @@ export function ProgressSegments({
       aria-valuetext={text}
       sx={{
         display: 'flex',
-        width: '100%',
-        maxWidth: 420,
+        flex: 'none',
+        width,
         height: 6,
         borderRadius: 3,
         overflow: 'hidden',

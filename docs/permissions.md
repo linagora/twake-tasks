@@ -113,6 +113,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `PATCH /api/boards/:boardId/custom-fields/:fieldId`
 - `GET /api/boards/:boardId/custom-fields/:fieldId/usage`
 - `PUT /api/boards/:boardId/default-layout`
+- `PUT /api/boards/:boardId/end-date`
 - `PATCH /api/boards/:boardId/fields`
 - `POST /api/boards/:boardId/invites`, refused on a managed project
 - `DELETE /api/boards/:boardId/invites/:inviteId`, refused on a managed project

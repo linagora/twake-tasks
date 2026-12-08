@@ -321,6 +321,8 @@ export interface Board {
   backgroundImage: string | null
   /** A plain color instead of a picture, in six hex digits. */
   backgroundColor: string | null
+  /** The day it is meant to be done by, as YYYY-MM-DD. */
+  endDate: string | null
   members: Person[]
   /** The emails invited to it, members once they sign in. Admins only. */
   invited: string[]

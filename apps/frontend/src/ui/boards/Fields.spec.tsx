@@ -528,6 +528,42 @@ describe('board fields', () => {
     expect(manage.getByRole('list', { name: 'Covers' })).toBeVisible()
   })
 
+  it('sets and clears the end date of the board in its General settings', async () => {
+    const { board, boardsApi } = logoBoard()
+
+    const manage = await openManage('General')
+    fireEvent.click(manage.getByRole('button', { name: 'End date: None' }))
+    const picker = within(
+      await screen.findByRole('dialog', { name: 'End date' })
+    )
+    fireEvent.click(picker.getByRole('gridcell', { name: '15' }))
+
+    await waitFor(() => {
+      expect(boardsApi.setEndDate).toHaveBeenCalledWith(
+        board.id,
+        expect.stringMatching(/^\d{4}-\d{2}-15$/)
+      )
+    })
+    expect(
+      await manage.findByRole('button', { name: /^End date: .*15/ })
+    ).toBeVisible()
+    // Under the modal dialog, the header is hidden from the accessibility tree.
+    expect(
+      await screen.findByRole('progressbar', { name: 'Progress', hidden: true })
+    ).toBeInTheDocument()
+
+    fireEvent.click(manage.getByRole('button', { name: /^End date: / }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'End date' })).getByRole(
+        'button',
+        { name: 'No date' }
+      )
+    )
+    await waitFor(() => {
+      expect(boardsApi.setEndDate).toHaveBeenLastCalledWith(board.id, null)
+    })
+  })
+
   it('shows a custom field on the card once it is set', async () => {
     const { logo } = logoBoard({ customFields: [stage, approved] })
     expect((await logoCard()).queryByText('Final')).toBeNull()
@@ -576,36 +612,61 @@ describe('board fields', () => {
   })
 
   describe('time tracking', () => {
-    it('saves the days spent once the field is left', async () => {
+    async function editTime(panel: Awaited<ReturnType<typeof openLogo>>) {
+      fireEvent.click(panel.getByRole('button', { name: 'Edit time tracking' }))
+      return within(
+        await screen.findByRole('dialog', { name: 'Time tracking' })
+      )
+    }
+
+    const clickAway = () => {
+      const backdrop = document.querySelector(
+        '.MuiPopover-root .MuiBackdrop-root'
+      )
+      if (!backdrop) throw new Error('No popover open')
+      fireEvent.mouseDown(backdrop)
+      fireEvent.click(backdrop)
+    }
+
+    it('reads None until days are set, then saves them on Enter', async () => {
       const { board, logo, boardsApi } = logoBoard()
 
       const panel = await openLogo()
-      const spent = panel.getByRole('textbox', { name: 'Spent' })
-      fireEvent.change(spent, { target: { value: '1.25' } })
-      fireEvent.blur(spent)
+      expect(
+        panel.getByRole('button', { name: 'Edit time tracking' }).closest('dd')
+      ).toHaveTextContent('None')
+      const editor = await editTime(panel)
+      fireEvent.change(editor.getByRole('textbox', { name: 'Spent' }), {
+        target: { value: '1.25' }
+      })
+      const estimate = editor.getByRole('textbox', { name: 'Estimate' })
+      fireEvent.change(estimate, { target: { value: '3' } })
+      fireEvent.keyDown(estimate, { key: 'Enter' })
 
       await waitFor(() => {
         expect(boardsApi.editTask).toHaveBeenCalledWith(board.id, logo.id, {
-          spent: 1.25
-        })
-      })
-      const estimate = panel.getByRole('textbox', { name: 'Estimate' })
-      fireEvent.change(estimate, { target: { value: '3' } })
-      fireEvent.keyDown(estimate, { key: 'Enter' })
-      await waitFor(() => {
-        expect(boardsApi.editTask).toHaveBeenLastCalledWith(board.id, logo.id, {
+          spent: 1.25,
           estimate: 3
         })
       })
+      await waitFor(() => {
+        expect(
+          panel
+            .getByRole('button', { name: 'Edit time tracking' })
+            .closest('dd')
+        ).toHaveTextContent('1.25 d spent · 3 d estimated')
+      })
+      expect(screen.queryByRole('dialog', { name: 'Time tracking' })).toBeNull()
     })
 
-    it('takes a decimal comma', async () => {
+    it('saves once the popover closes, with a decimal comma', async () => {
       const { board, logo, boardsApi } = logoBoard()
 
-      const panel = await openLogo()
-      const spent = panel.getByRole('textbox', { name: 'Spent' })
-      fireEvent.change(spent, { target: { value: '1,5' } })
-      fireEvent.blur(spent)
+      const editor = await editTime(await openLogo())
+      fireEvent.change(editor.getByRole('textbox', { name: 'Spent' }), {
+        target: { value: '1,5' }
+      })
+      clickAway()
 
       await waitFor(() => {
         expect(boardsApi.editTask).toHaveBeenCalledWith(board.id, logo.id, {
@@ -614,17 +675,34 @@ describe('board fields', () => {
       })
     })
 
+    it('leaves the days as they were on Escape', async () => {
+      const { boardsApi } = logoBoard()
+
+      const editor = await editTime(await openLogo())
+      const spent = editor.getByRole('textbox', { name: 'Spent' })
+      fireEvent.change(spent, { target: { value: '4' } })
+      fireEvent.keyDown(spent, { key: 'Escape' })
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('dialog', { name: 'Time tracking' })
+        ).toBeNull()
+      })
+      expect(screen.getByRole('dialog', { name: 'DES-1 Logo' })).toBeVisible()
+      expect(boardsApi.editTask).not.toHaveBeenCalled()
+    })
+
     it('refuses three decimals and negative days', async () => {
       const { boardsApi } = logoBoard()
 
-      const panel = await openLogo()
-      const spent = panel.getByRole('textbox', { name: 'Spent' })
+      const editor = await editTime(await openLogo())
+      const spent = editor.getByRole('textbox', { name: 'Spent' })
       fireEvent.change(spent, { target: { value: '1.255' } })
-      fireEvent.blur(spent)
-      expect(await panel.findByText('Two decimals at most.')).toBeVisible()
+      fireEvent.keyDown(spent, { key: 'Enter' })
+      expect(await editor.findByText('Two decimals at most.')).toBeVisible()
       fireEvent.change(spent, { target: { value: '-1' } })
-      fireEvent.blur(spent)
-      expect(await panel.findByText("Can't be negative.")).toBeVisible()
+      clickAway()
+      expect(await editor.findByText("Can't be negative.")).toBeVisible()
 
       expect(boardsApi.editTask).not.toHaveBeenCalled()
     })
@@ -633,11 +711,11 @@ describe('board fields', () => {
       const { board, logo, boardsApi } = logoBoard()
       logo.estimate = 2
 
-      const panel = await openLogo()
-      const estimate = panel.getByRole('textbox', { name: 'Estimate' })
+      const editor = await editTime(await openLogo())
+      const estimate = editor.getByRole('textbox', { name: 'Estimate' })
       expect(estimate).toHaveValue('2')
       fireEvent.change(estimate, { target: { value: '' } })
-      fireEvent.blur(estimate)
+      fireEvent.keyDown(estimate, { key: 'Enter' })
 
       await waitFor(() => {
         expect(boardsApi.editTask).toHaveBeenCalledWith(board.id, logo.id, {
@@ -652,9 +730,20 @@ describe('board fields', () => {
 
       const panel = await openLogo()
 
-      expect(panel.queryByRole('textbox', { name: 'Spent' })).toBeNull()
-      expect(panel.getByText('Spent: 1.5 days')).toBeVisible()
-      expect(panel.getByText('Estimate: none')).toBeVisible()
+      expect(
+        panel.queryByRole('button', { name: 'Edit time tracking' })
+      ).toBeNull()
+      expect(panel.getByText('1.5 d spent')).toBeVisible()
+    })
+
+    it('shows the days a task has on a board that hides the field', async () => {
+      const { board, logo } = logoBoard()
+      board.fields.timeTracking = 'hidden'
+      logo.estimate = 2
+
+      const panel = await openLogo()
+
+      expect(panel.getByText('2 d estimated')).toBeVisible()
     })
 
     it('shows them on the card when the board says so', async () => {

@@ -160,21 +160,21 @@ export function AppFrame({
                 </ScrollHostContext>
               </Box>
               {narrow && fab}
-              {/* An open task covers the content, and only it. */}
-              <Box
-                ref={setPanelHost}
-                sx={{
-                  position: 'absolute',
-                  inset: 0,
-                  zIndex: 1,
-                  pointerEvents: 'none',
-                  borderRadius: 'inherit',
-                  overflow: 'hidden',
-                  '& > *': { pointerEvents: 'auto' }
-                }}
-              />
             </FrameContent>
           </FrameLayout>
+          {/* An open task spans the window's height, over the top bar, under
+              the menus and dialogs it opens. */}
+          <Box
+            ref={setPanelHost}
+            sx={theme => ({
+              position: 'fixed',
+              inset: 0,
+              zIndex: theme.zIndex.appBar,
+              pointerEvents: 'none',
+              overflow: 'hidden',
+              '& > *': { pointerEvents: 'auto' }
+            })}
+          />
         </Box>
       </PanelHostContext>
     </CrumbHostContext>

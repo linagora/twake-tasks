@@ -1,0 +1,1 @@
+ALTER TABLE "boards" ADD COLUMN "end_date" date;

@@ -137,15 +137,16 @@ describe('board backgrounds', () => {
       await screen.findByRole('dialog', { name: 'Manage Design' })
     )
     expect(screen.queryByTestId('board-hero-cover')).toBeNull()
-    expect(dialog.queryByRole('tab', { name: 'General' })).toBeNull()
     expect(dialog.getByRole('tab', { name: 'Fields' })).toHaveAttribute(
       'aria-selected',
       'true'
     )
+    fireEvent.click(dialog.getByRole('tab', { name: 'General' }))
+    expect(dialog.getByRole('button', { name: 'End date: None' })).toBeVisible()
     expect(dialog.queryByRole('list', { name: 'Covers' })).toBeNull()
   })
 
-  it('fades the cover out to the left, the title on the page itself', async () => {
+  it('lays the title over the cover, not inside it', async () => {
     const board = aBoard({ background: 'dawn' })
     renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
 
@@ -154,9 +155,6 @@ describe('board backgrounds', () => {
     expect(cover).not.toContainElement(
       screen.getByRole('navigation', { name: 'Where the page is' })
     )
-    expect(cover).toHaveStyle({
-      maskImage: 'linear-gradient(to right, transparent, black 75%)'
-    })
   })
 
   it.each(['list', 'calendar'] as const)(

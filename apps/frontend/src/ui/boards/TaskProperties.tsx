@@ -93,7 +93,9 @@ export function TaskProperties({
           <Dates task={task} boardId={boardId} editable={editable} />
         </Property>
       )}
-      {shown('timeTracking') && (
+      {(shown('timeTracking') ||
+        task.spent !== null ||
+        task.estimate !== null) && (
         <TimeTracking task={task} boardId={boardId} editable={editable} />
       )}
       {shown('dependencies') && (
