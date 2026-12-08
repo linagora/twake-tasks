@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { instant, timeZone } from './common.ts'
+import { dayAmount, fieldValues } from './fields.ts'
 import { label } from './labels.ts'
 import { person } from './people.ts'
 import { category } from './sections.ts'
@@ -36,6 +37,9 @@ const nonEmpty = (changes: object) => Object.keys(changes).length > 0
 const taskFields = z.object({
   title: taskTitle,
   priority: z.int().min(1).max(4).nullable(),
+  /** Days spent and estimated, see `dayAmount`. */
+  spent: dayAmount.nullable(),
+  estimate: dayAmount.nullable(),
   dueDate: z.iso.date().nullable(),
   dueTime: z.iso.time({ precision: -1 }).nullable(),
   dueZone: timeZone.nullable(),
@@ -134,6 +138,9 @@ export const taskResponse = z.object({
   parentId: z.string().nullable(),
   title: z.string(),
   priority: z.literal([1, 2, 3, 4]).nullable(),
+  /** Left out, rather than null, when not set: most tasks have none. */
+  spent: z.number().optional(),
+  estimate: z.number().optional(),
   dueDate: z.iso.date().nullable(),
   dueTime: z.iso.time({ precision: -1 }).nullable(),
   dueZone: z.string().nullable(),
@@ -154,6 +161,8 @@ export const taskResponse = z.object({
   assignees: z.array(person),
   labels: z.array(label),
   commentCount: z.number(),
+  /** The values of the custom fields of its board, left out when it has none. */
+  fieldValues: fieldValues.optional(),
   /** The tasks not done yet that block it, null for one the person cannot open. */
   blockers: z.array(z.object({ key: z.string(), title: z.string() }).nullable())
 })

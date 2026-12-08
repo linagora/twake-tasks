@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import type { Board } from '@/domain/board'
+import type { CustomField } from '@/domain/fields'
 import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
 import { renderRoute } from '@/testing/renderWithProviders'
 
@@ -37,6 +38,67 @@ function eventBoard(overrides: Partial<Board> = {}) {
       labels: [urgent]
     })
   ]
+  return board
+}
+
+const stage: CustomField = {
+  id: '00000000-0000-7000-8000-00000000f001',
+  name: 'Stage',
+  type: 'select',
+  display: 'detail',
+  options: [
+    { id: '00000000-0000-7000-8000-00000000a001', name: 'Draft', color: null },
+    { id: '00000000-0000-7000-8000-00000000a002', name: 'Final', color: null }
+  ],
+  unit: null
+}
+const teams: CustomField = {
+  id: '00000000-0000-7000-8000-00000000f002',
+  name: 'Teams',
+  type: 'multiselect',
+  display: 'card',
+  options: [
+    { id: '00000000-0000-7000-8000-00000000b001', name: 'Web', color: null },
+    { id: '00000000-0000-7000-8000-00000000b002', name: 'Ops', color: null }
+  ],
+  unit: null
+}
+const approved: CustomField = {
+  id: '00000000-0000-7000-8000-00000000f003',
+  name: 'Approved',
+  type: 'checkbox',
+  display: 'detail',
+  options: [],
+  unit: null
+}
+const points: CustomField = {
+  id: '00000000-0000-7000-8000-00000000f004',
+  name: 'Points',
+  type: 'number',
+  display: 'detail',
+  options: [],
+  unit: null
+}
+const secret: CustomField = {
+  ...approved,
+  id: 'secret',
+  name: 'Secret',
+  display: 'hidden'
+}
+
+/** The event board, its tasks holding values of custom fields. */
+function fieldBoard() {
+  const board = eventBoard({
+    customFields: [stage, teams, approved, points, secret]
+  })
+  const [venue, flowers, badges] = board.tasks
+  const [draft, final] = stage.options
+  const [web, ops] = teams.options
+  if (venue && flowers && badges && draft && final && web && ops) {
+    venue.fieldValues = { [stage.id]: draft.id, [teams.id]: [web.id, ops.id] }
+    flowers.fieldValues = { [stage.id]: final.id, [approved.id]: true }
+    badges.fieldValues = { [teams.id]: [ops.id], [points.id]: 0 }
+  }
   return board
 }
 
@@ -190,5 +252,84 @@ describe('the board filter', () => {
     expect(
       screen.getByRole('button', { name: 'Filter · 1' })
     ).toBeInTheDocument()
+  })
+
+  describe('on custom fields', () => {
+    it('filters by an option of a select, kept in the URL', async () => {
+      const board = fieldBoard()
+      const { router } = renderRoute(`/boards/${board.id}`, {
+        boardsApi: fakeBoardsApi([board])
+      })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+      await pick(/^Stage/, 'Final')
+
+      expect(cards()).toEqual(['EVT-2 Order flowers'])
+      expect(
+        new URLSearchParams(router.state.location.search).getAll('field')
+      ).toEqual([`${stage.id}:${stage.options[1]?.id ?? ''}`])
+    })
+
+    it('filters by any of the options of a multiple choice', async () => {
+      const board = fieldBoard()
+      renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+      await pick(/^Teams/, 'Web')
+      expect(cards()).toEqual(['EVT-1 Book the vénue'])
+
+      await pick(/^Teams/, 'Ops')
+      expect(cards()).toEqual(['EVT-1 Book the vénue', 'EVT-3 Print badges'])
+    })
+
+    it('filters by a checkbox, checked or not', async () => {
+      const board = fieldBoard()
+      renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+      await pick(/^Approved/, 'Not checked')
+
+      expect(cards()).toEqual(['EVT-1 Book the vénue', 'EVT-3 Print badges'])
+    })
+
+    it('restores from the URL a number that has a value', async () => {
+      const board = fieldBoard()
+      renderRoute(`/boards/${board.id}?field=${points.id}:set`, {
+        boardsApi: fakeBoardsApi([board])
+      })
+
+      await screen.findByRole('search', { name: 'Filter the board' })
+      expect(cards()).toEqual(['EVT-3 Print badges'])
+      expect(screen.getByRole('button', { name: /^Points/ })).toHaveTextContent(
+        'Has a value'
+      )
+    })
+
+    it('ignores the criteria on a field or an option the board no longer has', async () => {
+      const board = fieldBoard()
+      renderRoute(
+        `/boards/${board.id}?field=gone:set&field=${stage.id}:gone&field=secret:checked`,
+        { boardsApi: fakeBoardsApi([board]) }
+      )
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+
+      expect(cards()).toHaveLength(3)
+      expect(screen.queryByRole('button', { name: /^Secret/ })).toBeNull()
+    })
+
+    it('offers no criterion on a field the board hides', async () => {
+      const board = fieldBoard()
+      board.fields.priority = 'hidden'
+      renderRoute(`/boards/${board.id}?priority=1`, {
+        boardsApi: fakeBoardsApi([board])
+      })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+
+      expect(screen.queryByRole('button', { name: /^Priority/ })).toBeNull()
+      expect(screen.getByRole('button', { name: /^Assignee/ })).toBeVisible()
+      expect(cards()).toHaveLength(3)
+    })
   })
 })

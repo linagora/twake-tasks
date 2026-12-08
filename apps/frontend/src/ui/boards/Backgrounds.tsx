@@ -96,15 +96,9 @@ function useSetBackground(
   })
 }
 
-export function BackgroundDialog({
-  board,
-  onClose
-}: {
-  board: Shown
-  onClose: () => void
-}): ReactElement {
+/** The covers to pick from, which save as soon as one is clicked. Admins only. */
+export function BackgroundPicker({ board }: { board: Shown }): ReactElement {
   const { t } = useI18n()
-  const titleId = useId()
   const input = useRef<HTMLInputElement>(null)
   const set = useSetBackground(board.id)
   const sent = useSentPicture(board.id, board.backgroundImage)
@@ -130,6 +124,113 @@ export function BackgroundDialog({
       : board.background
 
   return (
+    <>
+      <PictureGrid label={t('background.choices')}>
+        <PictureTile
+          label={t('background.none')}
+          src={null}
+          selected={picked === null}
+          onClick={() => {
+            set.mutate({ background: null })
+          }}
+        />
+        <PictureTile
+          label={t('background.color')}
+          src={color}
+          face={color ? undefined : <Icon icon={Palette} />}
+          action={!color}
+          selected={color !== null}
+          onClick={event => {
+            setColorAnchor(event.currentTarget)
+          }}
+        />
+        {BACKGROUNDS.map(background => (
+          <PictureTile
+            key={background}
+            label={t(`background.names.${background}`)}
+            src={backgroundSrc(background)}
+            selected={picked === background}
+            onClick={() => {
+              set.mutate({ background })
+            }}
+          />
+        ))}
+        {board.background === 'custom' && (
+          <PictureTile
+            label={t('background.mine')}
+            src={sent}
+            selected={picked === 'custom'}
+            onClick={() => undefined}
+          />
+        )}
+        <PictureTile
+          label={t('background.import')}
+          src={null}
+          face={<Icon icon={Upload} />}
+          action
+          selected={false}
+          onClick={() => {
+            input.current?.click()
+          }}
+        />
+      </PictureGrid>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept={PICTURE_TYPES.join(',')}
+        aria-label={t('background.import')}
+        onChange={event => {
+          const picture = event.target.files?.[0]
+          // The same file can be picked again.
+          event.target.value = ''
+          if (picture && PICTURE_TYPES.includes(picture.type)) {
+            set.mutate({ picture })
+          }
+        }}
+      />
+      <ColorPopover
+        anchor={colorAnchor}
+        label={t('background.color')}
+        customLabel={t('background.customColor')}
+        cancelLabel={t('background.cancel')}
+        saveLabel={t('background.save')}
+        colorName={value => {
+          const swatch = swatchName(value)
+          return swatch
+            ? t(`colors.${swatch}`)
+            : t('colors.custom', { hex: value.toUpperCase() })
+        }}
+        value={swatch ?? color}
+        onClose={() => {
+          setColorAnchor(null)
+          setSwatch(null)
+        }}
+        onSelect={setSwatch}
+        onChange={next => {
+          set.mutate({ color: next.toUpperCase() })
+        }}
+      />
+      {set.isError && (
+        <Typography role="alert" color="error" className="u-mt-1">
+          {t('background.failed')}
+        </Typography>
+      )}
+    </>
+  )
+}
+
+/** The covers of a board from its card in the list of boards. */
+export function BackgroundDialog({
+  board,
+  onClose
+}: {
+  board: Shown
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const titleId = useId()
+  return (
     <Dialog open onClose={onClose} aria-labelledby={titleId} size="small">
       <ClosableTitle
         id={titleId}
@@ -138,97 +239,7 @@ export function BackgroundDialog({
         onClose={onClose}
       />
       <DialogContent className="u-pb-1-half">
-        <PictureGrid label={t('background.choices')}>
-          <PictureTile
-            label={t('background.none')}
-            src={null}
-            selected={picked === null}
-            onClick={() => {
-              set.mutate({ background: null })
-            }}
-          />
-          <PictureTile
-            label={t('background.color')}
-            src={color}
-            face={color ? undefined : <Icon icon={Palette} />}
-            action={!color}
-            selected={color !== null}
-            onClick={event => {
-              setColorAnchor(event.currentTarget)
-            }}
-          />
-          {BACKGROUNDS.map(background => (
-            <PictureTile
-              key={background}
-              label={t(`background.names.${background}`)}
-              src={backgroundSrc(background)}
-              selected={picked === background}
-              onClick={() => {
-                set.mutate({ background })
-              }}
-            />
-          ))}
-          {board.background === 'custom' && (
-            <PictureTile
-              label={t('background.mine')}
-              src={sent}
-              selected={picked === 'custom'}
-              onClick={() => undefined}
-            />
-          )}
-          <PictureTile
-            label={t('background.import')}
-            src={null}
-            face={<Icon icon={Upload} />}
-            action
-            selected={false}
-            onClick={() => {
-              input.current?.click()
-            }}
-          />
-        </PictureGrid>
-        <input
-          ref={input}
-          type="file"
-          hidden
-          accept={PICTURE_TYPES.join(',')}
-          aria-label={t('background.import')}
-          onChange={event => {
-            const picture = event.target.files?.[0]
-            // The same file can be picked again.
-            event.target.value = ''
-            if (picture && PICTURE_TYPES.includes(picture.type)) {
-              set.mutate({ picture })
-            }
-          }}
-        />
-        <ColorPopover
-          anchor={colorAnchor}
-          label={t('background.color')}
-          customLabel={t('background.customColor')}
-          cancelLabel={t('background.cancel')}
-          saveLabel={t('background.save')}
-          colorName={value => {
-            const swatch = swatchName(value)
-            return swatch
-              ? t(`colors.${swatch}`)
-              : t('colors.custom', { hex: value.toUpperCase() })
-          }}
-          value={swatch ?? color}
-          onClose={() => {
-            setColorAnchor(null)
-            setSwatch(null)
-          }}
-          onSelect={setSwatch}
-          onChange={next => {
-            set.mutate({ color: next.toUpperCase() })
-          }}
-        />
-        {set.isError && (
-          <Typography role="alert" color="error" className="u-mt-1">
-            {t('background.failed')}
-          </Typography>
-        )}
+        <BackgroundPicker board={board} />
       </DialogContent>
     </Dialog>
   )

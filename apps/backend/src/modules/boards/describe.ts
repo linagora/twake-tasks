@@ -24,7 +24,11 @@ export interface ExtrasByTask {
   commentCount: Record<string, number> | null
   template: Record<string, Template> | null
   blockers: Record<string, Blocker[]> | null
+  fieldValues: Record<string, FieldValues> | null
 }
+
+/** The values of the custom fields a task has a value for, by field id. */
+export type FieldValues = Record<string, boolean | number | string | string[]>
 
 // Read in one value, so a list of tasks costs one statement more. Each extra
 // is aggregated once, by a subquery that depends on no row, which Postgres
@@ -32,8 +36,16 @@ export interface ExtrasByTask {
 // with its policy, for every task, and an aggregate joined to the tasks could
 // run again for each of them where the planner expected a single task. A
 // blocker on a board the person cannot open is not `open`, which row level
-// security alone does not hide in an organization.
-export function extrasOf(of: (taskId: SQL) => SQL) {
+// security alone does not hide in an organization. The blockers read the
+// links first, fenced by `offset 0`: on tables without statistics, as a fresh
+// database has until autoanalyze, the planner read every task of the board
+// again for each task, seconds on a large board. `fieldValues` is asked for
+// only where something shows them: its subqueries cost planning time to every
+// statement. A board reads them apart, when it has custom fields.
+export function extrasOf(
+  of: (taskId: SQL) => SQL,
+  { fieldValues = false } = {}
+) {
   return sql<ExtrasByTask>`json_build_object(
     'assigneeIds', (select json_object_agg(x.task_id, x.ids) from (
       select a.task_id, json_agg(a.user_id) ids from task_assignees a
@@ -57,16 +69,39 @@ export function extrasOf(of: (taskId: SQL) => SQL) {
         'number', blocking.number,
         'title', blocking.title
       ) order by link.created_at) list
-      from task_links link
+      from (select * from task_links link
+        where ${of(sql`link.blocked_task_id`)} offset 0) link
       join tasks blocking on blocking.id = link.blocking_task_id
       join boards b on b.id = blocking.board_id
       join projects p on p.id = b.project_id
-      where ${of(sql`link.blocked_task_id`)}
-        and blocking.completed_at is null and blocking.canceled_at is null
+      where blocking.completed_at is null and blocking.canceled_at is null
         and blocking.archived_at is null and blocking.deleted_at is null
-      group by link.blocked_task_id) x)
+      group by link.blocked_task_id) x),
+    'fieldValues', ${fieldValues ? fieldValuesOf(of) : sql`null`}
   )`
 }
+
+/**
+ * The custom field values of the tasks `of` selects, by task id, for the
+ * tasks that have one: a multiselect's options in their order.
+ */
+export const fieldValuesOf = (of: (taskId: SQL) => SQL) =>
+  sql<Record<
+    string,
+    FieldValues
+  > | null>`(select json_object_agg(x.task_id, x.vals) from (
+      select v.task_id, json_object_agg(v.field_id, v.val) vals from (
+        select v.task_id, v.field_id, coalesce(to_json(v.checked),
+          to_json(v.day), to_json(v.option_id), to_json(v.number)) val
+        from task_field_values v
+        where ${of(sql`v.task_id`)}
+        union all
+        select c.task_id, c.field_id, json_agg(c.option_id order by o.position)
+        from task_field_options c
+        join custom_field_options o on o.id = c.option_id
+        where ${of(sql`c.task_id`)}
+        group by c.task_id, c.field_id) v
+      group by v.task_id) x)`
 
 /** The tasks of a board that it shows, for `extrasOf`. */
 export const shownOnBoard = (boardId: string) => (taskId: SQL) =>
@@ -79,7 +114,8 @@ function extrasFor(id: string, by: ExtrasByTask): Extras {
     labelIds: by.labelIds?.[id] ?? [],
     commentCount: by.commentCount?.[id] ?? 0,
     template: by.template?.[id] ?? null,
-    blockers: by.blockers?.[id] ?? []
+    blockers: by.blockers?.[id] ?? [],
+    fieldValues: by.fieldValues?.[id]
   }
 }
 
@@ -91,6 +127,10 @@ const isoInstant = (column: AnyPgColumn) =>
     string | null
   >`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
 
+// Spent and estimate in one value, null on most tasks, and no template id,
+// which `extrasOf` reads: Drizzle builds each row property by property, and
+// past about twenty V8 turns it into a slower dictionary, which took a board
+// of 2,500 tasks 4 ms more to read. A board reads `position` too.
 export const describedColumns = {
   id: tasks.id,
   sectionId: tasks.sectionId,
@@ -98,6 +138,10 @@ export const describedColumns = {
   number: tasks.number,
   title: tasks.title,
   priority: tasks.priority,
+  timeTracking: sql<
+    [number | null, number | null] | null
+  >`case when ${tasks.spent} is not null or ${tasks.estimate} is not null
+    then json_build_array(${tasks.spent}::float8, ${tasks.estimate}::float8) end`,
   dueDate: tasks.dueDate,
   dueTime: tasks.dueTime,
   dueZone: tasks.dueZone,
@@ -107,15 +151,23 @@ export const describedColumns = {
   recurEvery: tasks.recurEvery,
   recurUnit: tasks.recurUnit,
   recurFromCompletion: tasks.recurFromCompletion,
-  templateId: tasks.templateId,
   completedAt: isoInstant(tasks.completedAt),
   canceledAt: isoInstant(tasks.canceledAt)
 }
 
-type DescribedTask = Omit<
-  Pick<typeof tasks.$inferSelect, keyof typeof describedColumns>,
-  'completedAt' | 'canceledAt'
-> & { completedAt: Date | string | null; canceledAt: Date | string | null }
+type TaskRow = typeof tasks.$inferSelect
+
+// Read with `describedColumns`, or a whole row of `tasks`.
+type DescribedTask = Pick<
+  TaskRow,
+  Exclude<
+    keyof typeof describedColumns,
+    'completedAt' | 'canceledAt' | 'timeTracking'
+  >
+> & { completedAt: Date | string | null; canceledAt: Date | string | null } & (
+    | { timeTracking: [number | null, number | null] | null }
+    | Pick<TaskRow, 'spent' | 'estimate'>
+  )
 
 interface Extras {
   assigneeIds: string[]
@@ -123,6 +175,8 @@ interface Extras {
   commentCount: number
   template: Template | null
   blockers: Blocker[]
+  // Absent for a task with no value.
+  fieldValues: FieldValues | undefined
 }
 
 interface TaskOnBoard {
@@ -137,23 +191,33 @@ export function describeTasks(
   board: typeof boards.$inferSelect,
   rows: DescribedTask[],
   members: Member[],
-  boardLabels: TaskOnBoard['labels']
+  boardLabels: TaskOnBoard['labels'],
+  options: { fieldValues?: boolean } = {}
 ) {
   return describeTasksOf(
     tx,
-    rows.map(task => ({ task, board, members, labels: boardLabels }))
+    rows.map(task => ({ task, board, members, labels: boardLabels })),
+    options
   )
 }
 
-// Tasks of many boards in as many statements as the tasks of one.
-export async function describeTasksOf(tx: Tx, rows: TaskOnBoard[]) {
+// Tasks of many boards in as many statements as the tasks of one. Their
+// custom field values only when asked for, by a page that shows them.
+export async function describeTasksOf(
+  tx: Tx,
+  rows: TaskOnBoard[],
+  options: { fieldValues?: boolean } = {}
+) {
   const ids = rows.map(({ task }) => task.id)
   if (ids.length === 0) return []
   const [read] = await tx.execute<{ extras: ExtrasByTask }>(
     // The ids are sent once, as one parameter: Drizzle builds `in (...)` id by
     // id, which costs more than the query on a large list.
     sql`with listed (id) as (select unnest(${sql.param(ids)}::uuid[]))
-      select ${extrasOf(taskId => sql`${taskId} in (select id from listed)`)} as extras`
+      select ${extrasOf(
+        taskId => sql`${taskId} in (select id from listed)`,
+        options
+      )} as extras`
   )
   const by = read?.extras ?? NO_EXTRAS
   const pick = picker()
@@ -189,7 +253,8 @@ const NO_EXTRAS: ExtrasByTask = {
   labelIds: null,
   commentCount: null,
   template: null,
-  blockers: null
+  blockers: null,
+  fieldValues: null
 }
 
 /** Tasks read with their `extrasOf`, which need no further statement. */
@@ -220,7 +285,7 @@ function described(
   pick: Picker
 ) {
   const template = extra.template
-  return {
+  const base = {
     id: task.id,
     key: `${board.keyPrefix}-${String(task.number)}`,
     sectionId: task.sectionId,
@@ -255,4 +320,19 @@ function described(
         : null
     )
   }
+  // Left out when not set, as on most tasks: thousands of nulls weighed on a
+  // board's answer. Added after the literal, which spreads would slow down.
+  const optional: typeof base & {
+    spent?: number
+    estimate?: number
+    fieldValues?: FieldValues
+  } = base
+  const [spent, estimate] =
+    'timeTracking' in task
+      ? (task.timeTracking ?? [null, null])
+      : [task.spent, task.estimate]
+  if (spent !== null) optional.spent = spent
+  if (estimate !== null) optional.estimate = estimate
+  if (extra.fieldValues) optional.fieldValues = extra.fieldValues
+  return optional
 }

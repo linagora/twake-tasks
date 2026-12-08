@@ -7,10 +7,12 @@ import {
   commentsResponse,
   createdFilterResponse,
   createdTaskResponse,
+  customField,
   descriptionResponse,
   descriptionVersionResponse,
   editedTaskResponse,
   exportResponse,
+  fieldUsageResponse,
   filtersResponse,
   followingResponse,
   hiddenTasksResponse,
@@ -114,8 +116,36 @@ describe('the API contract', () => {
       dueZone: 'Europe/Paris',
       deadline: '2026-10-30',
       duration: { amount: 30, unit: 'minutes' },
-      recurrence: { every: 1, unit: 'weeks', fromCompletion: false }
+      recurrence: { every: 1, unit: 'weeks', fromCompletion: false },
+      spent: 1.5,
+      estimate: 3
     })
+    const field = contracted(
+      customField,
+      await api.as(alice).post(`/boards/${boardId}/custom-fields`, {
+        name: 'Stage',
+        type: 'select',
+        options: [{ name: 'Draft', color: '#336699' }]
+      })
+    )
+    const optionId = field.options[0]?.id
+    await api.as(alice).put(`${at}/fields/${field.id}`, { value: optionId })
+    contracted(
+      customField,
+      await api
+        .as(alice)
+        .patch(`/boards/${boardId}/custom-fields/${field.id}`, {
+          display: 'card'
+        })
+    )
+    expect(
+      contracted(
+        fieldUsageResponse,
+        await api
+          .as(alice)
+          .get(`/boards/${boardId}/custom-fields/${field.id}/usage`)
+      )
+    ).toEqual({ tasks: 1 })
     await api.as(alice).put(`${at}/assignees`, { userIds: [alice.userId] })
     await api
       .as(alice)
@@ -134,8 +164,14 @@ describe('the API contract', () => {
         dueTime: '09:30',
         assignees: [{ userId: alice.userId }],
         labels: [{ name: 'Brand' }],
-        commentCount: 1
+        commentCount: 1,
+        spent: 1.5,
+        estimate: 3,
+        fieldValues: { [field.id]: optionId }
       }
+    ])
+    expect(board.customFields).toMatchObject([
+      { name: 'Stage', display: 'card' }
     ])
     expect(board.tasks[0]?.canceledAt).not.toBeNull()
   })

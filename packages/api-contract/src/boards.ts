@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { instant } from './common.ts'
+import { columnAggregate, customField, fieldDisplays } from './fields.ts'
 import { label } from './labels.ts'
 import { person, role } from './people.ts'
 import { projectSummary } from './projects.ts'
@@ -102,6 +103,12 @@ export const boardResponse = z.object({
   members: z.array(person),
   invited: z.array(z.string()),
   labels: z.array(label),
+  /** How the board shows the built-in fields of its tasks. */
+  fields: fieldDisplays,
+  columnAggregate,
+  /** The number field the column heads sum, when `columnAggregate` is `field`. */
+  columnAggregateField: z.string().nullable(),
+  customFields: z.array(customField),
   sections: z.array(section),
   tasks: z.array(boardTask)
 })

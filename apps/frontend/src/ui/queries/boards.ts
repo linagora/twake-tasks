@@ -308,7 +308,10 @@ export function useBoardChange<T>(
 }
 
 // Only fields the server stores as sent: a date change moves others with it.
-type PlainChanges = Pick<TaskChanges, 'title' | 'priority'>
+type PlainChanges = Pick<
+  TaskChanges,
+  'title' | 'priority' | 'spent' | 'estimate'
+>
 
 // The board is read again only when a write made elsewhere came between its
 // last read and this one, which the answer's version tells.

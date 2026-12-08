@@ -445,6 +445,10 @@
     "title": "%{actor} renamed it from %{from} to %{to}",
     "priority": "%{actor} set the priority to P%{level}",
     "priorityCleared": "%{actor} removed the priority",
+    "spent": "%{actor} set the time spent to %{days}",
+    "spentCleared": "%{actor} removed the time spent",
+    "estimate": "%{actor} set the estimate to %{days}",
+    "estimateCleared": "%{actor} removed the estimate",
     "dueDate": "%{actor} set the due date to %{date}",
     "dueDateCleared": "%{actor} removed the due date",
     "deadline": "%{actor} set the deadline to %{date}",
@@ -1025,7 +1029,13 @@
     "count": "%{shown} of %{total}",
     "noMatch": "No task on this board matches these filters.",
     "clearAll": "Clear filters",
-    "shortcut": "Filter the board"
+    "shortcut": "Filter the board",
+    "values": {
+      "checked": "Checked",
+      "unchecked": "Not checked",
+      "set": "Has a value",
+      "empty": "Empty"
+    }
   },
   "agenda": {
     "subtaskOf": "Sub-task of %{title}",
@@ -1143,5 +1153,115 @@
   },
   "page": {
     "breadcrumb": "Where the page is"
+  },
+  "manage": {
+    "button": "Manage",
+    "title": "Manage %{name}",
+    "close": "Close",
+    "sections": "Board settings",
+    "general": "General",
+    "fields": "Fields",
+    "columns": "Columns",
+    "cover": "Cover",
+    "builtIn": "Task fields",
+    "custom": "Custom fields",
+    "customHint": "Fields of your own on the tasks of this board, %{max} at most.",
+    "aggregate": "Column headers show",
+    "aggregateHint": "On the Kanban layout, beside the name of each column.",
+    "failed": "The change could not be saved."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Assignees",
+      "labels": "Labels",
+      "priority": "Priority",
+      "dates": "Dates",
+      "timeTracking": "Time tracking",
+      "dependencies": "Dependencies",
+      "reminders": "Reminders"
+    },
+    "displays": {
+      "hidden": "Hidden",
+      "detail": "Task details",
+      "card": "Details and card"
+    },
+    "types": {
+      "checkbox": "Checkbox",
+      "date": "Date",
+      "number": "Number",
+      "select": "Single choice",
+      "multiselect": "Multiple choice"
+    },
+    "aggregates": {
+      "count": "Number of tasks",
+      "estimate": "Total estimate",
+      "spent": "Total spent",
+      "field": "Total %{name}",
+      "none": "Nothing"
+    },
+    "new": "New field",
+    "newTitle": "New field",
+    "editTitle": "Edit field",
+    "create": "Create",
+    "edit": "Edit %{name}",
+    "delete": "Delete %{name}",
+    "name": "Name",
+    "type": "Type",
+    "typeFixed": "The type of a field can't be changed.",
+    "unit": "Unit",
+    "unitHint": "Optional, shown after the numbers, as “pts”.",
+    "options": "Options",
+    "optionNumber": "Option %{number}",
+    "optionColor": "Color of %{name}",
+    "addOption": "Add an option",
+    "removeOption": "Remove %{name}",
+    "moveUp": "Move %{name} up",
+    "moveDown": "Move %{name} down",
+    "removedOptions": "A removed option is cleared from the tasks that have it.",
+    "duplicateOption": "Two options have the same name.",
+    "unnamedOption": "Name each option, or remove it with its button.",
+    "limit": "A board has %{max} custom fields at most.",
+    "nameTaken": "The board already has a field named “%{name}”.",
+    "saveFailed": "The field could not be saved.",
+    "deleteTitle": "Delete “%{name}”?",
+    "deleteText": "Its values on %{smart_count} task are lost. |||| Its values on %{smart_count} tasks are lost.",
+    "counting": "Counting the tasks that have a value…",
+    "deleteUncounted": "Its values on the tasks are lost.",
+    "confirmDelete": "Delete",
+    "deleteFailed": "The field could not be deleted.",
+    "none": "None",
+    "pickDay": "Choose %{name}, now %{day}",
+    "chooseOptions": "Choose %{name}, now %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Also %{names}",
+    "numberRefused": {
+      "invalid": "Type a number.",
+      "decimals": "Two decimals at most.",
+      "tooLarge": "Too large a number."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Total %{name}: %{amount}",
+    "valueFailed": "The value could not be saved."
+  },
+  "timeTracking": {
+    "label": "Time tracking",
+    "spent": "Spent",
+    "estimate": "Estimate",
+    "unit": "d",
+    "days": "%{amount} day |||| %{amount} days",
+    "none": "none",
+    "refused": {
+      "invalid": "Type a number of days.",
+      "negative": "Can't be negative.",
+      "decimals": "Two decimals at most.",
+      "tooLarge": "Too many days."
+    },
+    "chip": "%{spent} / %{estimate} d",
+    "chipLabel": "Time spent %{spent}, estimated %{estimate}",
+    "sum": "Σ %{amount} d",
+    "estimateTotal": "Total estimate: %{amount} day |||| Total estimate: %{amount} days",
+    "spentTotal": "Total spent: %{amount} day |||| Total spent: %{amount} days",
+    "columnTotal": "%{section}, %{total}"
   }
 }
