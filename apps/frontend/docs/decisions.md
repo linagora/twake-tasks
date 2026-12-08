@@ -115,3 +115,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#997](https://github.com/linagora/twake-tasks/issues/997), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the page matches the design of the redesign epic.
 - Scope: the notifications page only; the navigation's unread badge is unchanged.
+
+## 2026-12-08, [UI] Saved filters show as cards and are edited in a dialog
+
+- Decision: the Filters page lists saved filters as cards, three a row on a wide screen, each with the number of tasks it finds and one chip per criterion (the criterion's name read to a screen reader only). Edit and delete show on hover or focus, the star too until the filter is pinned. New filter and Edit open a dialog: the name as a title field, the text search, then one property row per criterion, as in the task panel: Status, Completed (once Done), Assignee, Priority, Label, Due, then the Board, Section and Created by rows the design leaves out. The dialog gives the focus back to the button that opened it, a new or edited filter's link takes it once saved. The search placeholder reads "The task contains…", since the criterion also matches the key, the description and comments.
+- Decided by: agent (issue [#998](https://github.com/linagora/twake-tasks/issues/998), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the page and the form match the design of the redesign epic.
+- Scope: the Filters page and the Edit filter button of a filter's page. The count comes with the list of filters, see the backend log.

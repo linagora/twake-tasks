@@ -222,3 +222,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#946](https://github.com/linagora/twake-tasks/issues/946)), to be confirmed by Khaled Ferjani
 - Why: a load run answered 5883 requests 503 and only the shape of the latencies told a pool wait from a statement timeout.
 - Scope: `inTenant` and the HTTP error handler; jobs and events, which do not go through `inTenant`, are not measured.
+
+## 2026-12-08, [Product] The list of saved filters counts the tasks each one finds
+
+- Decision: each filter of `GET /filters` carries `count`, the tasks it finds as `GET /filters/:filterId/tasks` would list them. An optional `zone` query sets the today of a due or completion criterion, UTC without one. The counts of every filter are read in one statement, a `union all` of one count per filter.
+- Decided by: agent (issue [#998](https://github.com/linagora/twake-tasks/issues/998), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: the design shows each saved filter's task count on its card; reading every filter's tasks for it would send all of them to the browser.
+- Scope: `views/filters.ts`, `views/routes.ts`, `filtersResponse` and `filtersQuery` in the API contract. The route stays out of the heavy reads budget, as `GET /boards` with its late counts.

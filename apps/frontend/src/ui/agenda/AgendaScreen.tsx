@@ -39,7 +39,6 @@ import {
 import { useFilterBoards } from '@/ui/agenda/filterBoards'
 import { QuickActions } from '@/ui/agenda/QuickActions'
 import { FilterForm } from '@/ui/agenda/FiltersScreen'
-import { focusOnMount } from '@/ui/focusOnMount'
 import { useBoardName } from '@/ui/boards/BoardsScreen'
 import { OriginContext, PageCrumbs, type Origin } from '@/ui/boards/Crumbs'
 import { formatDay, localDay, localToday } from '@/ui/boards/dueLabel'
@@ -224,8 +223,6 @@ function FilterView({ filterId }: { filterId: string }): ReactElement {
   const agenda = useAgenda({ filterId })
   const [layout, setLayout] = useFilterLayout(filterId)
   const [editing, setEditing] = useState(false)
-  // The Edit button takes the focus back from the form that replaced it
-  const [closed, setClosed] = useState(false)
   const filter = filters.data?.find(each => each.id === filterId)
   const status = filter?.criteria.status ?? 'open'
   const boards = useFilterBoards()
@@ -250,9 +247,8 @@ function FilterView({ filterId }: { filterId: string }): ReactElement {
       origin={{ icon: Filter, label: t('filters.title'), to: '/filters' }}
       actions={
         <>
-          {filter && !editing && (
+          {filter && (
             <Button
-              ref={closed ? focusOnMount : undefined}
               variant="secondary"
               startIcon={<Icon icon={Pen} />}
               onClick={edit}
@@ -270,15 +266,12 @@ function FilterView({ filterId }: { filterId: string }): ReactElement {
       form={
         filter &&
         editing && (
-          <div className="u-mb-2">
-            <FilterForm
-              filter={filter}
-              onClose={() => {
-                setClosed(true)
-                setEditing(false)
-              }}
-            />
-          </div>
+          <FilterForm
+            filter={filter}
+            onClose={() => {
+              setEditing(false)
+            }}
+          />
         )
       }
       body={
@@ -296,11 +289,9 @@ function FilterView({ filterId }: { filterId: string }): ReactElement {
             illustrated
             title={t('filters.boardGone')}
             action={
-              !editing && (
-                <Button startIcon={<Icon icon={Pen} />} onClick={edit}>
-                  {t('filters.edit', { name: filter.name })}
-                </Button>
-              )
+              <Button startIcon={<Icon icon={Pen} />} onClick={edit}>
+                {t('filters.edit', { name: filter.name })}
+              </Button>
             }
           />
         )

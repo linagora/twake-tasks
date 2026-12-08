@@ -57,6 +57,9 @@ export const zoneQuery = z.object({
 // A page loaded before the list asked for a zone counts late tasks in UTC.
 export const boardsQuery = zoneQuery.partial()
 
+// Without a zone, the counts of a due criterion start from today in UTC.
+export const filtersQuery = zoneQuery.partial()
+
 export const filtersResponse = z.object({
   filters: z.array(
     z.object({
@@ -74,7 +77,8 @@ export const filtersResponse = z.object({
         completed: completed.exactOptional(),
         createdBy: z.array(z.string()).exactOptional()
       }),
-      favorite: z.boolean()
+      favorite: z.boolean(),
+      count: z.number()
     })
   )
 })

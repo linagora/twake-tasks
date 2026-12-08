@@ -307,9 +307,15 @@ export function httpBoardsApi(
         )
       )
     },
-    listFilters: async () =>
-      (await parsed('filters', wire.filtersResponse, 'GET', '/filters'))
-        .filters,
+    listFilters: async zone =>
+      (
+        await parsed(
+          'filters',
+          wire.filtersResponse,
+          'GET',
+          `/filters?${new URLSearchParams({ zone } satisfies Body<'filtersQuery'>).toString()}`
+        )
+      ).filters,
     createFilter: filter =>
       parsed(
         'created filter',

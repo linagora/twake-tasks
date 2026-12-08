@@ -1,24 +1,38 @@
 import {
-  Check,
+  Account,
+  CalendarToday,
+  CheckCircle,
   Filter,
+  Flag,
+  Folder,
+  Label,
+  Magnifier,
+  Mosaic,
   Pen,
+  People,
   Plus,
   Star,
   StarOutline,
+  Target,
   Trash
 } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
   IconButton,
+  InputAdornment,
   Link,
-  MenuItem,
+  Stack,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 import {
   useEffect,
   useEffectEvent,
+  useId,
   useRef,
   useState,
   type ReactElement
@@ -26,11 +40,18 @@ import {
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 
 import type { FilterCriteria, SavedFilter } from '@/application/boards'
+import { ClosableTitle } from '@/ds/ClosableTitle'
+import { DialogForm } from '@/ds/DialogForm'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
-import { FormPanel } from '@/ds/FormPanel'
+import { FilterCard, FilterCards } from '@/ds/FilterCard'
 import { Icon } from '@/ds/Icon'
 import { MultiSelect } from '@/ds/MultiSelect'
-import { TaskGroup, TaskRow } from '@/ds/TaskList'
+import {
+  Properties,
+  Property,
+  PropertySelect,
+  TitleInput
+} from '@/ds/SidePanel'
 import { Toast } from '@/ds/Toast'
 import {
   AssigneeField,
@@ -59,10 +80,8 @@ const STATUSES = ['open', 'done', 'any'] as const
 const COMPLETED = ['any', 'today', 'week', 'month'] as const
 
 export function FiltersScreen(): ReactElement {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const filters = useFilters()
-  const assigneeName = useAssigneeName()
-  const boards = useFilterBoards()
   const navigate = useNavigate()
   // A board's filter bar opens the form with its criteria.
   const preset = (useLocation().state as { criteria?: FilterCriteria } | null)
@@ -70,26 +89,114 @@ export function FiltersScreen(): ReactElement {
   const [form, setForm] = useState<SavedFilter | 'new' | null>(
     preset ? 'new' : null
   )
-  // What takes the focus once the form closes: 'new', 'link:<id>' or 'edit:<id>'
+  // The link of the filter just saved takes the focus once it is listed. An
+  // effect focuses it, because the dialog hands the focus back to its opener
+  // in its own unmount effect, which runs after any ref callback.
   const [landing, setLanding] = useState<string | null>(null)
-  // Once: a later remount of the target, or a link listed late, must not take it
-  const focusOn = (target: string) =>
-    landing === target
-      ? (element: HTMLElement | null) => {
-          if (!element) return
-          element.focus()
+  const [landed, setLanded] = useState<{ link: HTMLElement } | null>(null)
+  const focusOn = (id: string) =>
+    landing === id
+      ? (link: HTMLElement | null) => {
+          if (!link) return
+          setLanded({ link })
           setLanding(null)
         }
       : undefined
-  const open = (next: SavedFilter | 'new') => {
-    setLanding(null)
-    setForm(next)
-  }
+  useEffect(() => {
+    landed?.link.focus()
+  }, [landed])
   const [deleted, setDeleted] = useState<SavedFilter | null>(null)
   const unpinDeleted = useUnpinDeletedFilter()
   const shown = filters.data?.filter(filter => filter.id !== deleted?.id)
   useDocumentTitle(t('filters.title'))
-  const summary = ({
+
+  return (
+    <main className="u-ph-2 u-pt-half u-pb-2">
+      <PageCrumbs
+        origin={{ icon: Filter, label: t('filters.title'), to: '/filters' }}
+        heading
+        actions={
+          <Button
+            variant="secondary"
+            startIcon={<Icon icon={Plus} />}
+            onClick={() => {
+              setLanding(null)
+              setForm('new')
+            }}
+          >
+            {t('filters.new')}
+          </Button>
+        }
+      />
+      <Typography color="textSecondary" className="u-mb-2">
+        {t('filters.subtitle')}
+      </Typography>
+      {form && (
+        <FilterForm
+          key={form === 'new' ? form : form.id}
+          filter={form === 'new' ? undefined : form}
+          criteria={form === 'new' ? preset : undefined}
+          onClose={saved => {
+            // Clears the preset, or a reload would open the form again.
+            if (preset) void navigate('.', { replace: true, state: null })
+            setLanding(saved ?? null)
+            setForm(null)
+          }}
+        />
+      )}
+      {filters.isError && (
+        <Typography role="alert">{t('filters.loadFailed')}</Typography>
+      )}
+      {filters.isPending && <ListSkeleton label={t('app.loading')} rows={2} />}
+      {shown?.length === 0 && (
+        <EmptyState
+          icon={Filter}
+          illustrated
+          title={t('filters.empty')}
+          text={t('filters.emptyHint')}
+        />
+      )}
+      {shown && shown.length > 0 && (
+        <FilterCards label={t('filters.saved')}>
+          {shown.map(filter => (
+            <SavedFilterCard
+              key={filter.id}
+              filter={filter}
+              linkRef={focusOn(filter.id)}
+              onEdit={() => {
+                setLanding(null)
+                setForm(filter)
+              }}
+              onDelete={() => {
+                if (form !== 'new' && form?.id === filter.id) setForm(null)
+                setDeleted(filter)
+                unpinDeleted(filter, true)
+              }}
+            />
+          ))}
+        </FilterCards>
+      )}
+      {deleted && (
+        <DeletedNotice
+          key={deleted.id}
+          filter={deleted}
+          onClose={() => {
+            setDeleted(null)
+          }}
+        />
+      )}
+    </main>
+  )
+}
+
+/** Each criterion of a filter: its name, and what it reads on a chip. */
+function useCriteriaChips(): (
+  criteria: FilterCriteria
+) => { name: string; value: string }[] {
+  const { t, lang } = useI18n()
+  const assigneeName = useAssigneeName()
+  const boards = useFilterBoards()
+  return ({
     board,
     assignee,
     priority,
@@ -100,8 +207,8 @@ export function FiltersScreen(): ReactElement {
     status,
     completed,
     createdBy
-  }: FilterCriteria) => {
-    const parts = [
+  }) =>
+    [
       text && {
         name: t('filters.text'),
         value: t('filters.quoted', { text })
@@ -142,119 +249,63 @@ export function FiltersScreen(): ReactElement {
           due.map(value => t(`filters.dues.${value}`))
         )
       }
-    ].flatMap(part => (part ? [t('filters.criterion', part)] : []))
-    return parts.length > 0 ? parts.join(' · ') : t('filters.everything')
-  }
+    ].flatMap(part => (part ? [part] : []))
+}
 
+function SavedFilterCard({
+  filter,
+  linkRef,
+  onEdit,
+  onDelete
+}: {
+  filter: SavedFilter
+  linkRef: ((element: HTMLElement | null) => void) | undefined
+  onEdit: () => void
+  onDelete: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const chipsOf = useCriteriaChips()
+  const criteria = chipsOf(filter.criteria)
   return (
-    <main className="u-ph-2 u-pt-half u-pb-2">
-      <PageCrumbs
-        origin={{ icon: Filter, label: t('filters.title'), to: '/filters' }}
-        heading
-        actions={
-          !form && (
-            <Button
-              ref={focusOn('new')}
-              startIcon={<Icon icon={Plus} />}
-              onClick={() => {
-                open('new')
-              }}
-            >
-              {t('filters.new')}
-            </Button>
-          )
-        }
-      />
-      {form && (
-        <FilterForm
-          key={form === 'new' ? form : form.id}
-          filter={form === 'new' ? undefined : form}
-          criteria={form === 'new' ? preset : undefined}
-          onClose={saved => {
-            // Clears the preset, or a reload would open the form again.
-            if (preset) void navigate('.', { replace: true, state: null })
-            setLanding(
-              saved
-                ? `link:${saved}`
-                : form === 'new'
-                  ? 'new'
-                  : `edit:${form.id}`
-            )
-            setForm(null)
-          }}
-        />
-      )}
-      {filters.isError && (
-        <Typography role="alert">{t('filters.loadFailed')}</Typography>
-      )}
-      {filters.isPending && <ListSkeleton label={t('app.loading')} rows={2} />}
-      {shown?.length === 0 && (
-        <EmptyState
-          icon={Filter}
-          illustrated
-          title={t('filters.empty')}
-          text={t('filters.emptyHint')}
-        />
-      )}
-      {shown && shown.length > 0 && (
-        <TaskGroup label={t('filters.saved')} count={shown.length}>
-          {shown.map(filter => (
-            <TaskRow
-              key={filter.id}
-              label={filter.name}
-              leading={<Icon icon={Filter} size={16} />}
-              title={
-                <Link
-                  ref={focusOn(`link:${filter.id}`)}
-                  component={RouterLink}
-                  to={`/filters/${filter.id}`}
-                >
-                  {filter.name}
-                </Link>
-              }
-              context={summary(filter.criteria)}
-              trailing={
-                <>
-                  <FavoriteButton filter={filter} />
-                  <IconButton
-                    ref={focusOn(`edit:${filter.id}`)}
-                    size="small"
-                    onClick={() => {
-                      open(filter)
-                    }}
-                    aria-label={t('filters.edit', { name: filter.name })}
-                  >
-                    <Icon icon={Pen} size={16} />
-                  </IconButton>
-                  <IconButton
-                    size="small"
-                    onClick={() => {
-                      if (form !== 'new' && form?.id === filter.id) {
-                        setForm(null)
-                      }
-                      setDeleted(filter)
-                      unpinDeleted(filter, true)
-                    }}
-                    aria-label={t('filters.delete', { name: filter.name })}
-                  >
-                    <Icon icon={Trash} size={16} />
-                  </IconButton>
-                </>
-              }
-            />
-          ))}
-        </TaskGroup>
-      )}
-      {deleted && (
-        <DeletedNotice
-          key={deleted.id}
-          filter={deleted}
-          onClose={() => {
-            setDeleted(null)
-          }}
-        />
-      )}
-    </main>
+    <FilterCard
+      label={filter.name}
+      title={
+        <Link ref={linkRef} component={RouterLink} to={`/filters/${filter.id}`}>
+          {filter.name}
+        </Link>
+      }
+      meta={t('filters.tasks', { smart_count: filter.count })}
+      star={<FavoriteButton filter={filter} />}
+      starred={filter.favorite}
+      actions={
+        <>
+          <IconButton
+            size="small"
+            onClick={onEdit}
+            aria-label={t('filters.edit', { name: filter.name })}
+          >
+            <Icon icon={Pen} size={16} />
+          </IconButton>
+          <IconButton
+            size="small"
+            onClick={onDelete}
+            aria-label={t('filters.delete', { name: filter.name })}
+          >
+            <Icon icon={Trash} size={16} />
+          </IconButton>
+        </>
+      }
+      chipsLabel={t('filters.criteria')}
+      chips={
+        criteria.length === 0
+          ? [{ key: 'everything', value: t('filters.everything') }]
+          : criteria.map(chip => ({
+              key: chip.name,
+              hidden: t('filters.criterion', { name: chip.name, value: '' }),
+              value: chip.value
+            }))
+      }
+    />
   )
 }
 
@@ -358,6 +409,8 @@ export function FilterForm({
   onClose: (saved?: string) => void
 }): ReactElement {
   const { t } = useI18n()
+  const titleId = useId()
+  const rowId = useId()
   const create = useCreateFilter()
   const update = useUpdateFilter(filter?.id ?? '')
   const labelNames = useLabelNames()
@@ -413,171 +466,251 @@ export function FilterForm({
     ...(label.length > 0 && { label }),
     ...(due.length > 0 && { due })
   }
+  const close = () => {
+    onClose()
+  }
+  const row = (key: string) => `${rowId}-${key}`
 
   return (
-    <FormPanel
-      title={t(filter ? 'filters.editTitle' : 'filters.new')}
-      onSubmit={event => {
-        event.preventDefault()
-        const changes = { name: name.trim(), criteria }
-        if (filter) {
-          update.mutate(changes, {
-            onSuccess: () => {
-              onClose(filter.id)
-            }
-          })
-        } else {
-          create.mutate(changes, {
-            onSuccess: ({ id }) => {
-              onClose(id)
-            }
-          })
-        }
-      }}
-      actions={
-        <>
-          {save.isError && (
-            <Typography role="alert" variant="caption" color="error">
-              {t('filters.saveFailed')}
-            </Typography>
-          )}
-          <Button
-            variant="text"
-            onClick={() => {
-              onClose()
-            }}
-          >
+    <Dialog open onClose={close} aria-labelledby={titleId} size="medium">
+      <DialogForm
+        fullScreen={false}
+        onSubmit={event => {
+          event.preventDefault()
+          if (save.isPending || !name.trim()) return
+          const changes = { name: name.trim(), criteria }
+          if (filter) {
+            update.mutate(changes, {
+              onSuccess: () => {
+                onClose(filter.id)
+              }
+            })
+          } else {
+            create.mutate(changes, {
+              onSuccess: ({ id }) => {
+                onClose(id)
+              }
+            })
+          }
+        }}
+      >
+        <ClosableTitle
+          id={titleId}
+          title={t(filter ? 'filters.editTitle' : 'filters.new')}
+          closeLabel={t('filters.close')}
+          onClose={close}
+        />
+        <DialogContent>
+          <Stack spacing={2}>
+            <TitleInput
+              placeholder={t('filters.namePlaceholder')}
+              inputRef={focusOnMount}
+              value={name}
+              onChange={event => {
+                setName(event.target.value)
+              }}
+              inputProps={{
+                maxLength: 100,
+                'aria-label': t('filters.name'),
+                'aria-required': true
+              }}
+            />
+            <TextField
+              placeholder={t('filters.textPlaceholder')}
+              value={text}
+              onChange={event => {
+                setText(event.target.value)
+              }}
+              fullWidth
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Icon icon={Magnifier} size={16} />
+                    </InputAdornment>
+                  )
+                },
+                htmlInput: {
+                  maxLength: 200,
+                  'aria-label': t('filters.text')
+                }
+              }}
+            />
+            <Properties ownWidth>
+              <Property
+                id={row('status')}
+                icon={<Icon icon={Target} />}
+                label={t('filters.status')}
+              >
+                <OneOf
+                  labelId={row('status')}
+                  value={status}
+                  onChange={setStatus}
+                  options={STATUSES.map(value => ({
+                    value,
+                    name: t(`filters.statuses.${value}`)
+                  }))}
+                />
+              </Property>
+              {status === 'done' && (
+                <Property
+                  id={row('completed')}
+                  icon={<Icon icon={CheckCircle} />}
+                  label={t('filters.completed')}
+                >
+                  <OneOf
+                    labelId={row('completed')}
+                    value={completed}
+                    onChange={setCompleted}
+                    options={COMPLETED.map(value => ({
+                      value,
+                      name: t(`filters.completedWithin.${value}`)
+                    }))}
+                  />
+                </Property>
+              )}
+              <Property
+                id={row('assignee')}
+                icon={<Icon icon={People} />}
+                label={t('filters.assignee')}
+              >
+                <AssigneeField
+                  label={t('filters.assignee')}
+                  labelId={row('assignee')}
+                  value={assignee}
+                  onChange={setAssignee}
+                />
+              </Property>
+              <Property
+                id={row('priority')}
+                icon={<Icon icon={Flag} />}
+                label={t('filters.priority')}
+              >
+                <AnyOf
+                  labelId={row('priority')}
+                  value={priority}
+                  onChange={setPriority}
+                  options={PRIORITIES.map(value => ({
+                    value,
+                    name: t('board.priority', { level: value })
+                  }))}
+                />
+              </Property>
+              <Property
+                id={row('label')}
+                icon={<Icon icon={Label} />}
+                label={t('filters.label')}
+              >
+                <AnyOf
+                  labelId={row('label')}
+                  value={label}
+                  onChange={setLabel}
+                  options={labels.map(value => ({ value, name: value }))}
+                />
+              </Property>
+              <Property
+                id={row('due')}
+                icon={<Icon icon={CalendarToday} />}
+                label={t('filters.due')}
+              >
+                <AnyOf
+                  labelId={row('due')}
+                  value={due}
+                  onChange={setDue}
+                  options={DUES.map(value => ({
+                    value,
+                    name: t(`filters.dues.${value}`)
+                  }))}
+                />
+              </Property>
+              <Property
+                id={row('board')}
+                icon={<Icon icon={Mosaic} />}
+                label={t('filters.board')}
+              >
+                <AnyOf
+                  labelId={row('board')}
+                  value={board}
+                  onChange={setBoard}
+                  options={boardOptions}
+                />
+              </Property>
+              <Property
+                id={row('section')}
+                icon={<Icon icon={Folder} />}
+                label={t('filters.section')}
+              >
+                <AnyOf
+                  labelId={row('section')}
+                  value={section}
+                  onChange={setSection}
+                  options={sections.map(value => ({ value, name: value }))}
+                />
+              </Property>
+              <Property
+                id={row('createdBy')}
+                icon={<Icon icon={Account} />}
+                label={t('filters.createdBy')}
+              >
+                <AssigneeField
+                  label={t('filters.createdBy')}
+                  labelId={row('createdBy')}
+                  value={createdBy}
+                  onChange={setCreatedBy}
+                  withNobody={false}
+                />
+              </Property>
+            </Properties>
+            {save.isError && (
+              <Typography role="alert" variant="body2" color="error">
+                {t('filters.saveFailed')}
+              </Typography>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="secondary" onClick={close}>
             {t('board.cancel')}
           </Button>
-          <Button
-            type="submit"
-            startIcon={<Icon icon={filter ? Check : Plus} />}
-            disabled={save.isPending || !name.trim()}
-          >
-            {t('filters.save')}
+          <Button type="submit" disabled={save.isPending || !name.trim()}>
+            {t(filter ? 'filters.save' : 'filters.create')}
           </Button>
-        </>
-      }
-    >
-      <TextField
-        label={t('filters.name')}
-        inputRef={focusOnMount}
-        value={name}
-        onChange={event => {
-          setName(event.target.value)
-        }}
-        slotProps={{ htmlInput: { maxLength: 100 } }}
-      />
-      <TextField
-        label={t('filters.text')}
-        value={text}
-        onChange={event => {
-          setText(event.target.value)
-        }}
-        slotProps={{ htmlInput: { maxLength: 200 } }}
-      />
-      <AnyOf
-        label={t('filters.board')}
-        value={board}
-        onChange={setBoard}
-        options={boardOptions}
-      />
-      <AnyOf
-        label={t('filters.section')}
-        value={section}
-        onChange={setSection}
-        options={sections.map(value => ({ value, name: value }))}
-      />
-      <OneOf
-        label={t('filters.status')}
-        value={status}
-        onChange={setStatus}
-        options={STATUSES.map(value => ({
-          value,
-          name: t(`filters.statuses.${value}`)
-        }))}
-      />
-      {status === 'done' && (
-        <OneOf
-          label={t('filters.completed')}
-          value={completed}
-          onChange={setCompleted}
-          options={COMPLETED.map(value => ({
-            value,
-            name: t(`filters.completedWithin.${value}`)
-          }))}
-        />
-      )}
-      <AssigneeField value={assignee} onChange={setAssignee} />
-      <AssigneeField
-        label={t('filters.createdBy')}
-        value={createdBy}
-        onChange={setCreatedBy}
-        withNobody={false}
-      />
-      <AnyOf
-        label={t('filters.priority')}
-        value={priority}
-        onChange={setPriority}
-        options={PRIORITIES.map(value => ({
-          value,
-          name: t('board.priority', { level: value })
-        }))}
-      />
-      <AnyOf
-        label={t('filters.label')}
-        value={label}
-        onChange={setLabel}
-        options={labels.map(value => ({ value, name: value }))}
-      />
-      <AnyOf
-        label={t('filters.due')}
-        value={due}
-        onChange={setDue}
-        options={DUES.map(value => ({
-          value,
-          name: t(`filters.dues.${value}`)
-        }))}
-      />
-    </FormPanel>
+        </DialogActions>
+      </DialogForm>
+    </Dialog>
   )
 }
 
 function OneOf<T extends string>({
-  label,
+  labelId,
   options,
   value,
   onChange
 }: {
-  label: string
+  labelId: string
   options: { value: T; name: string }[]
   value: T
   onChange: (value: T) => void
 }): ReactElement {
   return (
-    <TextField
-      select
-      label={label}
+    <PropertySelect
+      labelId={labelId}
       value={value}
-      onChange={event => {
-        const picked = options.find(
-          option => option.value === event.target.value
-        )
+      options={options.map(option => ({
+        value: option.value,
+        label: option.name
+      }))}
+      onChange={next => {
+        const picked = options.find(option => option.value === next)
         if (picked) onChange(picked.value)
       }}
-    >
-      {options.map(option => (
-        <MenuItem key={option.value} value={option.value}>
-          {option.name}
-        </MenuItem>
-      ))}
-    </TextField>
+    />
   )
 }
 
 // Picking nothing matches any value.
 function AnyOf<T extends string>(props: {
-  label: string
+  labelId: string
   options: { value: T; name: string }[]
   value: T[]
   onChange: (value: T[]) => void

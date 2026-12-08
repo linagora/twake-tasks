@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   exists,
@@ -13,7 +14,7 @@ import {
   or,
   sql
 } from 'drizzle-orm'
-import { alias } from 'drizzle-orm/pg-core'
+import { alias, unionAll } from 'drizzle-orm/pg-core'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
@@ -28,6 +29,7 @@ import {
   sections,
   settingsOfMember,
   shift,
+  shown,
   taskAssignees,
   taskLabels,
   tasks,
@@ -174,9 +176,10 @@ const filterOf = (identity: Identity, filterId: string) =>
 
 export function createFilterStore(db: Db) {
   return {
-    listFilters(identity: Identity) {
-      return writeOrRefuse(db, identity, tx =>
-        tx
+    listFilters(identity: Identity, zone: string | null) {
+      const today = todayIn(zone)
+      return writeOrRefuse(db, identity, async tx => {
+        const rows = await tx
           .select({
             id: savedFilters.id,
             name: savedFilters.name,
@@ -186,7 +189,42 @@ export function createFilterStore(db: Db) {
           .from(savedFilters)
           .where(filtersOf(identity))
           .orderBy(asc(savedFilters.name), asc(savedFilters.id))
-      )
+        const accessible = accessibleBoards(tx, identity.userId)
+        const counting = rows.map((row, index) =>
+          tx
+            .select({
+              index: sql<number>`${index}::int`.as('index'),
+              count: count().as('count')
+            })
+            .from(tasks)
+            .innerJoin(boards, eq(boards.id, tasks.boardId))
+            .innerJoin(accessible, eq(accessible.boardId, boards.id))
+            .where(
+              and(
+                shown,
+                matching(
+                  tx,
+                  identity.userId,
+                  row.criteria as Criteria,
+                  today,
+                  zone ?? 'UTC'
+                )
+              )
+            )
+        )
+        // One statement for every filter, not a round trip each.
+        const [first, second, ...rest] = counting
+        const found = !first
+          ? []
+          : second
+            ? await unionAll(first, second, ...rest)
+            : await first
+        const counts = new Map(found.map(each => [each.index, each.count]))
+        return rows.map((row, index) => ({
+          ...row,
+          count: counts.get(index) ?? 0
+        }))
+      })
     },
 
     createFilter(identity: Identity, name: string, criteria: Criteria) {

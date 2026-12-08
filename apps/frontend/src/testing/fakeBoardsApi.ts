@@ -360,7 +360,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
       null
   })
 
-  const filters: SavedFilter[] = []
+  const filters: Omit<SavedFilter, 'count'>[] = []
   const openTasks = (status: SavedFilter['criteria']['status'] = 'open') =>
     [...store.values()].flatMap(board =>
       board.tasks
@@ -372,6 +372,22 @@ export function fakeBoardsApi(boards: Board[] = []) {
         )
         .map(task => agendaTask(board, task))
     )
+  const matchingTasks = ({
+    board,
+    priority,
+    label,
+    status
+  }: SavedFilter['criteria']) => {
+    const labels = label?.map(name => name.toLowerCase())
+    return openTasks(status).filter(
+      task =>
+        (board === undefined || board.includes(task.boardId)) &&
+        (priority === undefined ||
+          (task.priority !== null && priority.includes(task.priority))) &&
+        (labels === undefined ||
+          task.labels.some(each => labels.includes(each.name.toLowerCase())))
+    )
+  }
 
   const sharings = new Map<string, Sharing>()
   const sharingOf = (boardId: string) => {
@@ -631,7 +647,12 @@ export function fakeBoardsApi(boards: Board[] = []) {
       })
     ),
     listFilters: vi.fn<BoardsApi['listFilters']>(() =>
-      Promise.resolve(structuredClone(filters))
+      Promise.resolve(
+        structuredClone(filters).map(filter => ({
+          ...filter,
+          count: matchingTasks(filter.criteria).length
+        }))
+      )
     ),
     createFilter: vi.fn<BoardsApi['createFilter']>(filter =>
       Promise.resolve().then(() => {
@@ -696,19 +717,8 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         const filter = filters.find(candidate => candidate.id === filterId)
         if (!filter) throw new ApiError(404, 'not_found')
-        const { board, priority, label, status } = filter.criteria
-        const labels = label?.map(name => name.toLowerCase())
-        const found = openTasks(status).filter(
-          task =>
-            (board === undefined || board.includes(task.boardId)) &&
-            (priority === undefined ||
-              (task.priority !== null && priority.includes(task.priority))) &&
-            (labels === undefined ||
-              task.labels.some(each =>
-                labels.includes(each.name.toLowerCase())
-              ))
-        )
-        return status === 'done'
+        const found = matchingTasks(filter.criteria)
+        return filter.criteria.status === 'done'
           ? found.sort((a, b) =>
               (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
             )

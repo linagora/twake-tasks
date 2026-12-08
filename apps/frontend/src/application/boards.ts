@@ -328,6 +328,8 @@ export interface SavedFilter {
   name: string
   criteria: FilterCriteria
   favorite: boolean
+  /** The tasks it finds, when the list was read. */
+  count: number
 }
 
 export type FilterFields = Pick<SavedFilter, 'name' | 'criteria'>
@@ -496,7 +498,8 @@ export interface BoardsApi {
   cancelInvite: (boardId: string, inviteId: string) => Promise<void>
   setMemberRole: (boardId: string, userId: string, role: Role) => Promise<void>
   removeMember: (boardId: string, userId: string) => Promise<void>
-  listFilters: () => Promise<SavedFilter[]>
+  /** Due dates count from today in `zone`. */
+  listFilters: (zone: string) => Promise<SavedFilter[]>
   createFilter: (filter: FilterFields) => Promise<{ id: string }>
   updateFilter: (filterId: string, filter: FilterFields) => Promise<void>
   deleteFilter: (filterId: string) => Promise<void>

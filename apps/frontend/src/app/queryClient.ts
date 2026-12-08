@@ -30,7 +30,8 @@ export function makeQueryClient(): QueryClient {
   const markListsStale = () => {
     const allLists: QueryFilters[] = [
       { queryKey: keys.boards(), exact: true },
-      { queryKey: keys.agendas() }
+      { queryKey: keys.agendas() },
+      { queryKey: keys.filters() }
     ]
     for (const lists of allLists) {
       void queryClient.invalidateQueries({ ...lists, refetchType: 'none' })
