@@ -1115,7 +1115,6 @@
     "overdue": "Atrasadas",
     "scope": "Las tareas asignadas a ti y las tareas sin asignar de tus tableros fuera de los espacios.",
     "mineScope": "Las tareas que tienes asignadas, en todos tus tableros.",
-    "upcomingScope": "Tus tareas y las tareas sin asignar de tus tableros",
     "todayEmpty": "Nada pendiente para hoy",
     "upcomingEmpty": "Nada pendiente en los próximos días",
     "span": "Días mostrados",

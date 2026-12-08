@@ -1115,7 +1115,6 @@
     "overdue": "En retard",
     "scope": "Les tâches qui vous sont assignées, et les tâches sans responsable de vos tableaux hors espaces.",
     "mineScope": "Les tâches qui vous sont assignées, sur tous vos tableaux.",
-    "upcomingScope": "Vos tâches et les tâches sans responsable de vos tableaux",
     "todayEmpty": "Rien à faire aujourd’hui",
     "upcomingEmpty": "Rien à faire dans les prochains jours",
     "span": "Jours affichés",

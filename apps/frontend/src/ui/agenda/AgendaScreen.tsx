@@ -612,7 +612,7 @@ const EMPTY_AGENDA = {
   },
   upcoming: {
     icon: CheckCircle,
-    scope: 'agenda.upcomingScope',
+    scope: 'agenda.scope',
     title: 'agenda.upcomingEmpty'
   },
   mine: {
@@ -910,6 +910,7 @@ function MyTasks({
   const byPriority = useByPriority()
   const open = tasks.filter(isOpen)
   const completed = tasks.length - open.length
+  const late = open.filter(task => isLate(task, today)).length
   const weekEnd = endOfWeek(today)
   const listed = showCompleted ? tasks : open
   const groups =
@@ -923,11 +924,8 @@ function MyTasks({
       <StatCards
         label={t('agenda.stats')}
         stats={[
-          { label: t('agenda.statOpen'), value: open.length },
-          {
-            label: t('agenda.statLate'),
-            value: open.filter(task => isLate(task, today)).length
-          },
+          { label: t('agenda.statOpen'), value: open.length - late },
+          { label: t('agenda.statLate'), value: late },
           {
             label: t('agenda.statToday'),
             value: open.filter(task => task.dueDate === today).length

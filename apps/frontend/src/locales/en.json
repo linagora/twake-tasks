@@ -1115,7 +1115,6 @@
     "overdue": "Late",
     "scope": "Tasks assigned to you, and unassigned tasks of your boards outside spaces.",
     "mineScope": "The tasks assigned to you, across all your boards.",
-    "upcomingScope": "Your tasks and unassigned tasks from your boards",
     "todayEmpty": "Nothing due today",
     "upcomingEmpty": "Nothing due in the coming days",
     "span": "Days shown",
