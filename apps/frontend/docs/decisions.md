@@ -220,3 +220,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Placing the people beside the numbers is the agent's reading, to be confirmed by Khaled Ferjani.
 - Why: the redesign hid the person's role, its hint and the members on a phone, the Archives shortcut on tablets and phones, and the breadcrumb landmark of the phone header.
 - Scope: `BoardsScreen`, `BoardHeader`, `BoardScreen`, `ds/BoardHero` and `ds/PhoneTitle`.
+
+## 2026-12-09, [UX] The boards home redesign keeps what the cards and the sidebar offered
+
+- Decision: replaces, in "The boards home has sections, and the sidebar a Recent list and a Bin" (2026-12-08), "Archives, Settings and Bin in one group", an agent choice issue [#992](https://github.com/linagora/twake-tasks/issues/992) did not ask for. A card with tasks and no end date shows its done count as text in the bar's place ("5 of 8 tasks done"); the bar still shows only with an end date. Archives, Settings and Bin stay under one divider, each in its own named list ("Archived boards", "Settings", "Bin"). A board opened in the embed neither joins nor leaves Recent.
+- Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. The done count as text in the bar's place is the agent's reading, to be confirmed by Khaled Ferjani.
+- Why: without an end date a card no longer said how many tasks were done, the sidebar lists lost their names, and a board of another project opened in the embed dropped out of Recent although the app still opens it.
+- Scope: `BoardsScreen` (and Archives), `AppShell`, `ds/AppFrame` `SidebarShelves`, `BoardScreen`.

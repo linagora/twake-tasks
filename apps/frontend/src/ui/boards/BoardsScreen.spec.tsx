@@ -61,7 +61,7 @@ describe('BoardsScreen', () => {
     expect(screen.queryByRole('tab')).toBeNull()
 
     fireEvent.click(
-      within(screen.getByRole('list', { name: 'More pages' })).getByRole(
+      within(screen.getByRole('list', { name: 'Archived boards' })).getByRole(
         'link',
         { name: 'Archives' }
       )
@@ -299,9 +299,12 @@ describe('BoardsScreen', () => {
       designCard.getByRole('progressbar', { name: '1 of 3 tasks done' })
     ).toHaveAttribute('aria-valuenow', '33')
     expect(opsCard.getByText('No open tasks')).toBeVisible()
-    expect(opsCard.queryByText(/late|for you/)).toBeNull()
-    // Progress is measured against an end date: none, no bar.
+    expect(opsCard.queryByText(/late|for you|done/)).toBeNull()
+    // No tasks at all: no progress to show.
+    expect(opsCard.queryByRole('progressbar')).toBeNull()
+    // The bar shows only with an end date; without one, the count stays.
     expect(launchCard.getByText('1 open')).toBeVisible()
+    expect(launchCard.getByText('0 of 1 task done')).toBeVisible()
     expect(launchCard.queryByText(/for you/)).toBeNull()
     expect(launchCard.queryByRole('progressbar')).toBeNull()
   })

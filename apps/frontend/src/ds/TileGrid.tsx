@@ -63,6 +63,7 @@ export function BoardCard({
   chip,
   done,
   doneLabel,
+  doneText,
   meta,
   forYou,
   late,
@@ -87,6 +88,8 @@ export function BoardCard({
   /** The share of its tasks done, from 0 to 1; null hides the bar. */
   done: number | null
   doneLabel: string
+  /** In the bar's place, as text, when the bar is hidden. */
+  doneText?: string | undefined
   meta: string
   /** Beside `meta`, in the primary tint, such as "2 for you". */
   forYou?: string | undefined
@@ -221,6 +224,11 @@ export function BoardCard({
             }}
           />
         </Box>
+      )}
+      {done === null && doneText && (
+        <Typography variant="caption" color="textSecondary" noWrap>
+          {doneText}
+        </Typography>
       )}
       <Box
         sx={{
@@ -393,29 +401,5 @@ export function Tile({ children }: { children: ReactNode }): ReactElement {
     >
       {children}
     </Box>
-  )
-}
-
-export function BoardChip({
-  label,
-  hint
-}: {
-  label: string
-  hint?: string
-}): ReactElement {
-  const chip = (
-    <Chip
-      size="small"
-      label={label}
-      tabIndex={hint ? 0 : undefined}
-      sx={{ maxWidth: '100%', bgcolor: 'action.hover', color: 'text.primary' }}
-    />
-  )
-  return hint ? (
-    <Tooltip title={hint} describeChild>
-      {chip}
-    </Tooltip>
-  ) : (
-    chip
   )
 }

@@ -158,8 +158,7 @@
     "name": "Twake Project",
     "loading": "Đang tải",
     "mainMenu": "Menu chính",
-    "skipToContent": "Chuyển đến nội dung",
-    "morePages": "Trang khác"
+    "skipToContent": "Chuyển đến nội dung"
   },
   "account": {
     "highContrast": "Độ tương phản cao"
@@ -213,6 +212,7 @@
     "createCard": "Tạo bảng",
     "createHint": "Lên kế hoạch công việc cùng nhóm",
     "archives": "Lưu trữ",
+    "shelves": "Bảng đã lưu trữ",
     "empty": "Chưa có bảng nào",
     "emptyTitle": "Tạo bảng đầu tiên của bạn",
     "emptyHint": "Sắp xếp công việc và cộng tác với nhóm ở cùng một nơi.",
