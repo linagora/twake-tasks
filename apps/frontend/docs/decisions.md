@@ -39,6 +39,20 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the `twake-decisions` skill keeps one log per side in an app with a frontend and a backend.
 - Scope: the whole repository, the backend included.
 
+## 2026-11-27, [Product] Other apps create a task with the intent CREATE com.twake.tasks
+
+- Decision: the frontend serves the cozy-stack intent `CREATE com.twake.tasks` on `/intents`: the data `{ title?, description? }` fills the new task form, and the client gets `{ id, key, title, url }` once the task is saved, or `null`. A text over the API's limit is cut to it. A task saved without all its details, then closed, is given to the client, never `null`. Closing a filled form still asks to confirm.
+- Decided by: agent (ToM-Private#13, manual task creation from Twake Chat), to be confirmed by Khaled Ferjani; the doctype name `com.twake.tasks` by Khaled Ferjani on 2026-12-08
+- Why: the person creates the task where the request was written, with the whole form; a `null` for a task that exists would make a duplicate.
+- Scope: the manifest, the frontend's `/intents` page; no backend change. Twake Chat asks for `io.cozy.tasks` and has to move to `com.twake.tasks`.
+
+## 2026-11-27, [Infra] Any app may frame the intents page unless a list narrows it
+
+- Decision: `/intents` and `/intents/callback` answer `frame-ancestors *` by default, and `'self'` plus the hosts of `CSP_INTENT_FRAME_ANCESTORS` when it is set. The page itself refuses a frame the intent does not allow. It signs in with `prompt=none` in a hidden frame and never redirects to the SSO.
+- Decided by: agent (ToM-Private#13), following Twake Calendar's intents page, confirmed by Khaled Ferjani on 2026-12-08
+- Why: the apps that may ask differ by workplace, and cozy-stack states them in each intent.
+- Scope: the frontend's nginx headers and sign-in.
+
 ## 2026-12-06, [Architecture] Sections are not learned by reading the whole board
 
 - Decision: marking a task in a section done from My tasks sends `POST .../tasks/:taskId/complete`, and the server moves it to its board's first completed section in the transaction that locks the board, or answers `no_done_section`; the behaviour of "My tasks offers quick actions on each task" is unchanged. The New task dialog reads its board from the cache, which the live version keeps fresh, and passes the section it shows, `null` for none, so creating a task reads the board only when the dialog had not loaded it.

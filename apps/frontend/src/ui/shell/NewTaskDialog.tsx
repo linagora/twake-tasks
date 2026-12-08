@@ -37,8 +37,10 @@ import {
   type NewTaskDraft,
   type StartedTask
 } from '@/application/newTask'
+import type { SavedTask } from '@/application/taskIntent'
 import { ClosableTitle } from '@/ds/ClosableTitle'
 import { LabelChip, PersonChip } from '@/ds/Columns'
+import { DialogForm, DialogNotice } from '@/ds/DialogForm'
 import { DiscardDialog } from '@/ds/DiscardDialog'
 import { Icon } from '@/ds/Icon'
 import { EditorActions, EditorPopover } from '@/ds/Pickers'
@@ -69,7 +71,7 @@ import { ReminderControls } from '@/ui/boards/Reminders'
 import { useNewTask, useNewTaskBoard } from '@/ui/queries/tasks'
 import { useTemplates } from '@/ui/queries/templates'
 import { PriorityChip } from '@/ui/boards/TaskFacts'
-import { MAX_DESCRIPTION } from '@/ui/boards/TaskPanel'
+import { MAX_DESCRIPTION, MAX_TITLE } from '@/ui/boards/TaskPanel'
 import { useRichTextLabels } from '@/ui/boards/useRichTextLabels'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useI18n } from '@/ui/i18n/useI18n'
@@ -104,10 +106,7 @@ const goesOffInThePast = (
 
 const CREATE_ANOTHER = 'twake-tasks.createAnother'
 
-export interface CreatedTask {
-  boardId: string
-  key: string
-  title: string
+export interface CreatedTask extends SavedTask {
   board: string
   /** Its preset date or assignee was changed, so it may not be on the page. */
   elsewhere: boolean
@@ -211,17 +210,30 @@ function useCreateAnother(): [boolean, (another: boolean) => void] {
 /**
  * Opened from a board, the task goes in that board unless another is picked,
  * else in the Inbox. Opened from a project, only its boards are offered.
+ * Given a `request`, it serves another app: see its fields.
  */
 export function NewTaskDialog({
   inBoardId,
   inProjectId,
   preset,
+  request,
   onClose,
   onCreated
 }: {
   inBoardId?: string | undefined
   inProjectId?: string | undefined
   preset: NewTaskPreset
+  /**
+   * Asked for by another app (the intents page): the form starts with these
+   * texts, fills its frame, makes one task and links to no other page. A save
+   * error shows above the actions, as the fields may be scrolled far.
+   */
+  request?: {
+    title: string
+    description: string
+    /** The task was saved without all its details. */
+    onUnfinished: (task: SavedTask) => void
+  }
   onClose: () => void
   /** `staysOpen` for another task, else the dialog is to be closed. */
   onCreated: (task: CreatedTask, staysOpen: boolean) => void
@@ -234,12 +246,12 @@ export function NewTaskDialog({
   const sectionLabelId = useId()
   const priorityLabelId = useId()
   const richTextLabels = useRichTextLabels()
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(request?.title ?? '')
   const [untitled, setUntitled] = useState(false)
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState(request?.description ?? '')
   // Remounts the description editor, which only reads its initial text.
   const [cleared, setCleared] = useState(0)
-  const [details, setDetails] = useState(false)
+  const [details, setDetails] = useState(Boolean(request?.description))
   const [facts, setFacts] = useState(EMPTY)
   const [dates, setDates] = useState<DueDraft>({
     ...NO_DUE,
@@ -250,7 +262,8 @@ export function NewTaskDialog({
   const [pastReminder, setPastReminder] = useState(false)
   // Who "me" is among the members is known once the board is loaded.
   const [assignMe, setAssignMe] = useState(preset.assignToMe ?? false)
-  const [another, setAnother] = useCreateAnother()
+  const [remembered, setAnother] = useCreateAnother()
+  const another = !request && remembered
   const [last, setLast] = useState<CreatedTask | null>(null)
   const [asking, setAsking] = useState(false)
   const boardSelect = useRef<{ focus: () => void }>(null)
@@ -410,6 +423,7 @@ export function NewTaskDialog({
       setPastReminder(true)
       return
     }
+    let id = started?.id ?? ''
     create.mutate(
       {
         boardId: chosen.id,
@@ -423,12 +437,16 @@ export function NewTaskDialog({
           ...(board && { sectionId: section?.id ?? null }),
           ...(template && { templateId: template.id })
         },
-        started
+        started,
+        onStarted: task => {
+          id = task.id
+        }
       },
       {
         onSuccess: task => {
           const created = {
             ...task,
+            id,
             title: title.trim(),
             board: boardName(chosen),
             elsewhere:
@@ -451,7 +469,14 @@ export function NewTaskDialog({
         // Create disables itself while the request runs, which drops the
         // focus to the page.
         onError: error => {
-          if (error instanceof UnfinishedTask) setStarted(error.task)
+          if (error instanceof UnfinishedTask) {
+            setStarted(error.task)
+            request?.onUnfinished({
+              ...error.task,
+              boardId: chosen.id,
+              title: title.trim()
+            })
+          }
           titleRef.current?.focus()
         }
       }
@@ -486,11 +511,22 @@ export function NewTaskDialog({
     ].join(' · ')
   const lastSaid =
     last && t('newTask.createdIn', { title: last.title, board: last.board })
+  const failure = create.isError && (
+    <Typography role="alert" variant="body2" color="error">
+      {t(started ? 'newTask.unfinished' : 'newTask.failed')}
+    </Typography>
+  )
 
   return (
-    <Dialog open onClose={close} aria-labelledby={titleId} size="medium">
-      <form
-        noValidate
+    <Dialog
+      open
+      onClose={close}
+      aria-labelledby={titleId}
+      size="medium"
+      fullScreen={request !== undefined}
+    >
+      <DialogForm
+        fullScreen={request !== undefined}
         onSubmit={event => {
           event.preventDefault()
           handleSubmit()
@@ -518,7 +554,7 @@ export function NewTaskDialog({
               inputRef={titleInputRef}
               slotProps={{
                 htmlInput: {
-                  maxLength: 500,
+                  maxLength: MAX_TITLE,
                   'aria-label': t('newTask.taskTitle'),
                   title: t('newTask.taskTitle'),
                   'aria-required': true
@@ -584,7 +620,7 @@ export function NewTaskDialog({
                   <TemplatePicker
                     templates={usable}
                     projectName={projectName(board.project)}
-                    manageable={inProjectId === undefined}
+                    manageable={!request && inProjectId === undefined}
                     onPick={applyTemplate}
                   />
                 )}
@@ -820,26 +856,25 @@ export function NewTaskDialog({
                 {t('newTask.pastReminder')}
               </Typography>
             )}
-            {create.isError && (
-              <Typography role="alert" variant="body2" color="error">
-                {t(started ? 'newTask.unfinished' : 'newTask.failed')}
-              </Typography>
-            )}
+            {!request && failure}
           </Stack>
         </DialogContent>
+        {request && failure && <DialogNotice>{failure}</DialogNotice>}
         <DialogActions>
-          <FormControlLabel
-            label={t('newTask.createAnother')}
-            control={
-              <Checkbox
-                size="small"
-                checked={another}
-                onChange={event => {
-                  setAnother(event.target.checked)
-                }}
-              />
-            }
-          />
+          {!request && (
+            <FormControlLabel
+              label={t('newTask.createAnother')}
+              control={
+                <Checkbox
+                  size="small"
+                  checked={another}
+                  onChange={event => {
+                    setAnother(event.target.checked)
+                  }}
+                />
+              }
+            />
+          )}
           <Button
             type="submit"
             disabled={
@@ -853,7 +888,7 @@ export function NewTaskDialog({
             {t(started ? 'newTask.save' : 'newTask.create')}
           </Button>
         </DialogActions>
-      </form>
+      </DialogForm>
       {asking && (
         <DiscardDialog
           labels={{
