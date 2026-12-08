@@ -6,7 +6,6 @@ import {
   Magnifier
 } from '@linagora/twake-icons'
 import {
-  Badge,
   Box,
   Chip,
   IconButton,
@@ -27,7 +26,7 @@ const tinted = (theme: Theme) => ({
 
 /**
  * An icon, beside the view switch, tinted while the filter bar is open or a
- * filter narrows the page, badged with the number of criteria in use;
+ * filter narrows the page, with the number of criteria in use beside it;
  * `children` names it.
  */
 export function FilterButton({
@@ -55,8 +54,11 @@ export function FilterButton({
       disabled={disabled}
       onClick={onClick}
       sx={theme => ({
-        width: 32,
+        minWidth: 32,
         height: 32,
+        gap: 0.5,
+        px: active ? 1 : 0,
+        borderRadius: '16px',
         color:
           active || expanded
             ? theme.vars.palette.primary.main
@@ -64,21 +66,16 @@ export function FilterButton({
         ...((active || expanded) && tinted(theme))
       })}
     >
-      <Badge
-        color="primary"
-        badgeContent={count}
-        max={9}
-        sx={{
-          '& .MuiBadge-badge': {
-            height: 14,
-            minWidth: 14,
-            px: 0.25,
-            fontSize: 10
-          }
-        }}
-      >
-        <Icon icon={Filter} size={16} />
-      </Badge>
+      <Icon icon={Filter} size={16} />
+      {active && (
+        <Box
+          component="span"
+          aria-hidden
+          sx={{ fontSize: 13, fontWeight: 500, lineHeight: 1 }}
+        >
+          {count}
+        </Box>
+      )}
     </IconButton>
   )
   return (
