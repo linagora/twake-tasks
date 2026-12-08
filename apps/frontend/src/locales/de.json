@@ -394,6 +394,7 @@
     "addLabels": "Labels hinzufügen",
     "removeLabel": "Label %{name} entfernen",
     "addAssignees": "Zuständige hinzufügen",
+    "assignYourself": "selbst übernehmen",
     "unassign": "%{name} entfernen",
     "breadcrumb": "Ort der Aufgabe",
     "reactions": "Reaktionen",

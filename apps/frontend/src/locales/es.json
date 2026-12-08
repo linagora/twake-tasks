@@ -394,6 +394,7 @@
     "addLabels": "Añadir etiquetas",
     "removeLabel": "Quitar la etiqueta %{name}",
     "addAssignees": "Añadir responsables",
+    "assignYourself": "asignártela",
     "unassign": "Quitar a %{name}",
     "breadcrumb": "Ubicación de la tarea",
     "reactions": "Reacciones",

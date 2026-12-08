@@ -66,3 +66,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier
 - Why: teams track their own data on tasks and faked it with labels (issue FEAT-2 of the software factory); each board shows what its team uses.
 - Scope: board header, task panel, cards, Kanban column heads, list cells; the Progress layout is left as it is until its own design is decided. In an embed, Manage opens on Fields, without the cover. Saved filters across boards ignore custom fields for now. On the backend, the routes of `boards/fields.ts`, see the backend log.
+
+## 2026-12-07, [UX] A task nobody is assigned offers to assign yourself
+
+- Decision: in the task panel, the Assignees row of a task nobody is assigned reads "Nobody — assign yourself", as GitHub does; the link assigns the reader in one click. It shows only to a member of the board who may edit the task, and goes away as soon as anyone is assigned.
+- Decided by: Benoit Tellier
+- Why: taking a task is the most frequent assignment, and the picker needed two clicks and a search for it.
+- Scope: the task panel's Assignees row only; cards, lists and the New task dialog are unchanged.

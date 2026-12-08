@@ -9,6 +9,7 @@ import { isShareable, type Board, type Task } from '@/domain/board'
 import { displayName } from '@/domain/person'
 import { AssignPicker } from '@/ui/boards/AssignPicker'
 import { LabelsPicker } from '@/ui/boards/LabelsPicker'
+import { Nobody } from '@/ui/boards/Nobody'
 import { PersonAvatar } from '@/ui/boards/PersonAvatar'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useBoardChange } from '@/ui/queries/boards'
@@ -64,9 +65,12 @@ export function AssigneesRow({
         />
       ))}
       {task.assignees.length === 0 && (
-        <Typography variant="body2" color="textSecondary">
-          {t('task.nobody')}
-        </Typography>
+        <Nobody
+          task={task}
+          boardId={boardId}
+          board={board}
+          editable={editable}
+        />
       )}
       {editable && board && (
         <Tooltip title={t('task.addAssignees')}>
