@@ -25,7 +25,7 @@ export function ScheduleBox({
   icon: IconProps['icon']
   title: string
   hint: string
-  /** The switch, given the id its input takes and the id that describes it. */
+  /** The switch. Its input must take `inputId`: the title is its label. */
   control: (inputId: string, hintId: string) => ReactNode
   children: ReactNode
 }): ReactElement {
