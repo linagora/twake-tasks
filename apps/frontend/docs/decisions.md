@@ -234,3 +234,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (every redesigned screen is checked against its Figma frame; no widget the design does not have).
 - Why: the subtitle stood a strip below its title, the dialog's boxed title, framed editor and blue Template button were not the design's, the card cut "10 open" short, the sidebar's scrollbar narrowed it on long pages, the phone panel's button covered the task key, and the Bin row showed the same date twice.
 - Scope: `PageCrumbs` and the pages that had a subtitle, `NewTaskDialog`, `TemplatePicker`, `ds/RichText`, `ds/TileGrid`, `ds/AppFrame`, `ds/SidePanel` `DoneToggle`, `ds/BoardRows`, `BinnedBoards`.
+
+## 2026-12-09, [UX] The Bin deletes trashed tasks for good
+
+- Decision: replaces, in "The boards home has sections, and the sidebar a Recent list and a Bin" (2026-12-08), "deleting a task for good stays in the board's own trash". On the Bin, the admins of a board get Delete for good on each of its tasks and Empty trash beside its name, each asking first, as in the board's own trash.
+- Decided by: Khaled Ferjani in chat, keeping this change (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002))
+- Why: the Bin gathers every board's trash, so it offers what each trash offers.
+- Scope: the `/bin` page. The action column of `ds/ShelfList` widens so Restore and Delete for good fit side by side, on each board's trash too.

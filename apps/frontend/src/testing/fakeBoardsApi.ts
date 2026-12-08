@@ -558,7 +558,9 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         find(boardId)
         for (const [taskId, entry] of hidden) {
-          if (entry.shelf === 'trash') hidden.delete(taskId)
+          if (entry.boardId === boardId && entry.shelf === 'trash') {
+            hidden.delete(taskId)
+          }
         }
       })
     ),

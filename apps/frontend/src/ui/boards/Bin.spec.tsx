@@ -79,6 +79,61 @@ describe('BinScreen', () => {
     expect(router.state.location.search).toBe('?task=DES-1')
   })
 
+  it('deletes a task for good, once confirmed', async () => {
+    const design = aBoard({ name: 'Design', keyPrefix: 'DES' })
+    const boardsApi = fakeBoardsApi([design])
+    const logo = await trashedOn(boardsApi, design, 'Logo')
+    renderRoute('/bin', { boardsApi })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete DES-1 for good' })
+    )
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Delete DES-1 for good?' })
+      ).getByRole('button', { name: 'Delete for good' })
+    )
+
+    await findEmptyState('The bin is empty')
+    expect(boardsApi.deleteForGood).toHaveBeenCalledWith(design.id, logo.id)
+  })
+
+  it("empties one board's trash, once confirmed", async () => {
+    const design = aBoard({ name: 'Design', keyPrefix: 'DES' })
+    const launch = aBoard({ name: 'Launch', keyPrefix: 'LAU' })
+    const boardsApi = fakeBoardsApi([design, launch])
+    await trashedOn(boardsApi, design, 'Logo')
+    await trashedOn(boardsApi, launch, 'Teaser')
+    renderRoute('/bin', { boardsApi })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Empty the trash of Design' })
+    )
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Empty the trash?' })
+      ).getByRole('button', { name: 'Empty trash' })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole('list', { name: 'Design' })).toBeNull()
+    })
+    expect(boardsApi.emptyTrash).toHaveBeenCalledWith(design.id)
+    expect(screen.getByRole('listitem', { name: 'LAU-1 Teaser' })).toBeVisible()
+  })
+
+  it('leaves deleting for good to the admins of the board', async () => {
+    const launch = aBoard({ name: 'Launch', keyPrefix: 'LAU', role: 'editor' })
+    const boardsApi = fakeBoardsApi([launch])
+    await trashedOn(boardsApi, launch, 'Teaser')
+    renderRoute('/bin', { boardsApi })
+
+    expect(
+      await screen.findByRole('button', { name: 'Restore LAU-1' })
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: /for good|Empty/ })).toBeNull()
+  })
+
   it('lists the deleted boards the person administers, and restores one', async () => {
     const old = aBoard({ name: 'Old plans', keyPrefix: 'OLD', archived: true })
     const shared = aBoard({ name: 'Shared', keyPrefix: 'SHA', role: 'editor' })

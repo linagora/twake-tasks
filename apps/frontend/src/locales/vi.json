@@ -197,6 +197,7 @@
     "deleteBoardForGood": "Xóa vĩnh viễn %{name}",
     "deleteBoardForGoodTitle": "Xóa vĩnh viễn “%{name}”?",
     "deleteBoardForGoodText": "Bảng và mọi công việc của nó sẽ bị xóa với mọi người. Không thể khôi phục.",
+    "emptyBoardTrash": "Dọn sạch thùng rác của %{name}",
     "boardRestored": "Đã khôi phục “%{name}”"
   },
   "boards": {

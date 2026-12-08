@@ -197,6 +197,7 @@
     "deleteBoardForGood": "%{name} endgültig löschen",
     "deleteBoardForGoodTitle": "„%{name}“ endgültig löschen?",
     "deleteBoardForGoodText": "Das Board und alle seine Aufgaben werden für alle gelöscht. Es kann nicht wiederhergestellt werden.",
+    "emptyBoardTrash": "Papierkorb von %{name} leeren",
     "boardRestored": "„%{name}“ wiederhergestellt"
   },
   "boards": {
