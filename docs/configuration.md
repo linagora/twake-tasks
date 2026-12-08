@@ -153,6 +153,7 @@ Backend:
 
 Security headers. The image builds the Content Security Policy itself, adding the origins of `SSO_BASE_URL` and `SENTRY_DSN`. These add to it:
 
+- `TWAKE_SPACE_ORIGIN`: the TwakeSpace origins the embedded view talks to, space separated, such as `https://space.example.com`.
 - `CSP_FRAME_ANCESTORS`: the hosts allowed to frame the [embedded pages](modes.md#embedded-in-twakespace), such as TwakeSpace.
 - `CSP_INTENT_FRAME_ANCESTORS`: the hosts allowed to frame the [intents page](modes.md#cozy-stack-intents), `/intents`, such as Twake Chat. Unset, any host may (`*`), and the page refuses those the intent does not allow. Set, only these and the frontend itself.
 - `CSP_IMG_SRC`: the hosts people's pictures come from, on Twake Workplace.
