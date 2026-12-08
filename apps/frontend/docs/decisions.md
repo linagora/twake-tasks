@@ -185,3 +185,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#993](https://github.com/linagora/twake-tasks/issues/993), the designers' Figma file), to be confirmed by Khaled Ferjani
 - Why: the dialog matches the design of the redesign epic; the presets and the icon come with the backend decision of the same day.
 - Scope: `NewBoardDialog`, the copy dialog sharing it, `BoardIcon`, `ManageBoardDialog`.
+
+## 2026-12-08, [UX] The saved filters redesign keeps what the page offered
+
+- Decision: replaces, in "Saved filters show as cards and are edited in a dialog" (2026-12-08), "the criterion's name read to a screen reader only" and "the name as a title field, the text search, then one property row per criterion", agent choices issue [#998](https://github.com/linagora/twake-tasks/issues/998) did not ask for. Each chip shows its criterion's name, muted, before the value ("Assignee: Me"). The cards sit under a "Saved filters" heading with their number. The text criterion is a "Contains" property row, the first of the rows. Closing the dialog with changes, by Escape, a click outside, Close or Cancel, asks before throwing them away. Cancelling the form a board's "Save as filter" opened gives the focus to New filter.
+- Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. Asking before discarding, as the New task dialog does, and the "Contains" row are the agent's reading, to be confirmed by Khaled Ferjani.
+- Why: the redesign hid the criterion names, the count of saved filters and the label of the text field, and a click outside the dialog lost the criteria picked.
+- Scope: `FiltersScreen`, `ds/FilterCard`, and the Edit filter dialog of a filter's page.

@@ -1,34 +1,51 @@
 import { Filter } from '@linagora/twake-icons'
 import { Box, Chip, Typography } from '@linagora/twake-mui'
-import type { ReactElement, ReactNode } from 'react'
+import { useId, type ReactElement, type ReactNode } from 'react'
 
 import { Icon } from '@/ds/Icon'
 
 export function FilterCards({
   label,
+  count,
   children
 }: {
   label: string
+  count: number
   children: ReactNode
 }): ReactElement {
+  const headingId = useId()
   return (
-    <Box
-      component="ul"
-      aria-label={label}
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: {
-          xs: '1fr',
-          sm: 'repeat(2, minmax(0, 1fr))',
-          lg: 'repeat(3, minmax(0, 1fr))'
-        },
-        gap: 2,
-        m: 0,
-        p: 0,
-        listStyle: 'none'
-      }}
-    >
-      {children}
+    <Box component="section" aria-labelledby={headingId}>
+      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
+        <Typography
+          id={headingId}
+          variant="subtitle1"
+          component="h2"
+          sx={{ fontWeight: 600 }}
+        >
+          {label}
+        </Typography>
+        <Typography variant="caption" color="textSecondary">
+          {count}
+        </Typography>
+      </Box>
+      <Box
+        component="ul"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, minmax(0, 1fr))',
+            lg: 'repeat(3, minmax(0, 1fr))'
+          },
+          gap: 2,
+          m: 0,
+          p: 0,
+          listStyle: 'none'
+        }}
+      >
+        {children}
+      </Box>
     </Box>
   )
 }
@@ -36,7 +53,7 @@ export function FilterCards({
 /**
  * `title` is a link stretched over the whole card; the controls sit above
  * that stretch. `actions` show on hover or focus, `star` always once
- * `starred`. Each chip reads `hidden` to a screen reader only, before `value`.
+ * `starred`. Each chip reads `name`, muted, before `value`.
  */
 export function FilterCard({
   label,
@@ -55,7 +72,7 @@ export function FilterCard({
   starred: boolean
   actions: ReactNode
   chipsLabel: string
-  chips: { key: string; hidden?: string; value: string }[]
+  chips: { key: string; name?: string; value: string }[]
 }): ReactElement {
   return (
     <Box
@@ -106,7 +123,7 @@ export function FilterCard({
           <Icon icon={Filter} size={18} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body1" component="h2" noWrap>
+          <Typography variant="body1" component="h3" noWrap>
             {title}
           </Typography>
           <Typography variant="caption" color="textSecondary" component="p">
@@ -138,10 +155,13 @@ export function FilterCard({
             key={chip.key}
             size="small"
             sx={{ maxWidth: '100%' }}
+            title={`${chip.name ?? ''}${chip.value}`}
             label={
               <>
-                {chip.hidden && (
-                  <span className="u-visuallyhidden">{chip.hidden}</span>
+                {chip.name && (
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    {chip.name}
+                  </Box>
                 )}
                 {chip.value}
               </>
