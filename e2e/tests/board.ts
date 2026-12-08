@@ -14,9 +14,7 @@ export async function newBoard(page: Page) {
   await dialog.getByLabel('Name').fill(name)
   await dialog.getByLabel('Key prefix').fill(prefix)
   await dialog.getByRole('button', { name: 'Create' }).click()
-  await expect(
-    page.getByRole('heading', { level: 1, name })
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   return { name, prefix }
 }
 
