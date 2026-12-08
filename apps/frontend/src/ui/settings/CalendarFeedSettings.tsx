@@ -24,7 +24,7 @@ import type { CalendarFeedScope } from '@/application/boards'
 import { ClosableTitle } from '@/ds/ClosableTitle'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { Icon } from '@/ds/Icon'
-import { SettingsCard, StatusChip } from '@/ds/SettingsCard'
+import { SettingsSection, StatusChip } from '@/ds/SettingsSection'
 import { SettingsActions, SettingsRow } from '@/ds/SettingsTable'
 import { momentFormat } from '@/ui/boards/dueLabel'
 import { useI18n } from '@/ui/i18n/useI18n'
@@ -45,15 +45,13 @@ export function CalendarFeedSettings(): ReactElement {
   const feed = useCalendarFeed()
 
   return (
-    <SettingsCard
-      id="calendar"
-      icon={Calendar}
+    <SettingsSection
       title={t('calendarFeed.title')}
       hint={t('calendarFeed.hint')}
       aside={feed.data && <StatusChip label={t('calendarFeed.on')} />}
     >
       <CalendarFeedControls />
-    </SettingsCard>
+    </SettingsSection>
   )
 }
 

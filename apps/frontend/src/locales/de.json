@@ -49,6 +49,11 @@
     "loadFailed": "Vorlagen konnten nicht geladen werden.",
     "empty": "Noch keine Vorlagen",
     "emptyHint": "Speichern Sie Aufgaben, die Sie immer wieder anlegen, etwa einen Monatsbericht, und starten Sie sie mit einem Klick.",
+    "quickStarts": {
+      "monthlyReport": "Monatsbericht",
+      "newMember": "Ankunft eines neuen Mitglieds",
+      "meetingPrep": "Besprechungsvorbereitung"
+    },
     "labels": "%{smart_count} Label |||| %{smart_count} Labels",
     "assignees": "%{smart_count} Zuständige(r) |||| %{smart_count} Zuständige",
     "withDescription": "Beschreibung",
@@ -62,7 +67,7 @@
     "deleteFailed": "Die Vorlage konnte nicht gelöscht werden.",
     "schedule": {
       "title": "Automatisch erstellen",
-      "hint": "Jeder Termin legt die Aufgabe von selbst an, im ersten offenen Abschnitt des Boards.",
+      "hint": "Die Aufgabe wird zu jedem Termin von selbst angelegt, ohne dass Sie daran denken müssen.",
       "repeat": "Wiederholen",
       "kinds": {
         "daily": "Täglich",
@@ -76,18 +81,27 @@
         "weekly": "Woche |||| Wochen",
         "monthly": "Monat |||| Monate"
       },
-      "weekdays": "Am",
+      "weekdays": "An diesen Tagen",
+      "businessDays": "Werktage",
+      "allDays": "Alle",
       "weekdaysRequired": "Wählen Sie mindestens einen Tag.",
       "noBoard": "Das Projekt hat kein offenes Board.",
       "monthDay": "Tag des Monats",
       "lastDay": "Letzter Tag",
       "month": "Monat",
       "day": "Tag",
-      "time": "Um",
-      "board": "Auf dem Board",
+      "time": "Erstellungszeit",
+      "board": "Zum Board hinzufügen",
+      "boardHint": "Die Aufgabe landet im ersten offenen Abschnitt des Boards.",
       "workingDays": "Nur Werktage, Montag bis Freitag",
-      "endsOn": "Bis",
-      "endsOnHint": "Leer lassen, um ohne Ende fortzufahren.",
+      "ends": "Ende",
+      "endsKinds": {
+        "never": "Nie",
+        "onDate": "An einem Datum"
+      },
+      "endsOn": "Enddatum",
+      "endsOnRequired": "Wählen Sie das Enddatum.",
+      "advanced": "Erweitert",
       "dueKind": "Fällig",
       "dueKinds": {
         "none": "Ohne Fälligkeit",
@@ -908,6 +922,14 @@
     "inAppOf": "%{kind}, in der App",
     "byEmailOf": "%{kind}, per E-Mail",
     "inAppFirst": "Zuerst in der App einschalten.",
+    "event": "Ereignis",
+    "descriptions": {
+      "assigned": "Wenn Sie einer Aufgabe hinzugefügt oder davon entfernt werden",
+      "mentioned": "Wenn Sie jemand in einem Kommentar erwähnt",
+      "reminder": "An den von Ihnen gewählten Terminen",
+      "changes": "Status, Fälligkeit, Zuweisung…",
+      "comments": "Neue Nachrichten zu diesen Aufgaben"
+    },
     "kinds": {
       "assigned": "Mir zugewiesen oder entzogen",
       "mentioned": "In einem Kommentar erwähnt",

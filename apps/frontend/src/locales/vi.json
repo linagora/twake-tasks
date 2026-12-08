@@ -49,6 +49,11 @@
     "loadFailed": "Không thể tải các mẫu.",
     "empty": "Chưa có mẫu nào",
     "emptyHint": "Lưu những công việc bạn tạo đi tạo lại, như báo cáo hằng tháng, và bắt đầu chúng chỉ với một cú nhấp.",
+    "quickStarts": {
+      "monthlyReport": "Báo cáo hằng tháng",
+      "newMember": "Đón thành viên mới",
+      "meetingPrep": "Chuẩn bị cuộc họp"
+    },
     "labels": "%{smart_count} nhãn",
     "assignees": "%{smart_count} người được giao",
     "withDescription": "Mô tả",
@@ -62,7 +67,7 @@
     "deleteFailed": "Không thể xóa mẫu.",
     "schedule": {
       "title": "Tự động tạo theo lịch",
-      "hint": "Mỗi lần chạy tự thêm công việc vào mục mở đầu tiên của bảng.",
+      "hint": "Công việc tự được thêm vào mỗi lần chạy, bạn không cần phải nhớ.",
       "repeat": "Lặp lại",
       "kinds": {
         "daily": "Hằng ngày",
@@ -76,18 +81,27 @@
         "weekly": "tuần",
         "monthly": "tháng"
       },
-      "weekdays": "Vào",
+      "weekdays": "Vào các ngày",
+      "businessDays": "Ngày làm việc",
+      "allDays": "Tất cả",
       "weekdaysRequired": "Hãy chọn ít nhất một ngày.",
       "noBoard": "Dự án không có bảng nào đang mở.",
       "monthDay": "Ngày trong tháng",
       "lastDay": "Ngày cuối",
       "month": "Tháng",
       "day": "Ngày",
-      "time": "Lúc",
-      "board": "Trên bảng",
+      "time": "Giờ tạo",
+      "board": "Thêm vào bảng",
+      "boardHint": "Công việc xuất hiện ở mục mở đầu tiên của bảng.",
       "workingDays": "Chỉ ngày làm việc, từ thứ Hai đến thứ Sáu",
-      "endsOn": "Đến ngày",
-      "endsOnHint": "Để trống để tiếp tục mãi.",
+      "ends": "Kết thúc",
+      "endsKinds": {
+        "never": "Không bao giờ",
+        "onDate": "Vào một ngày"
+      },
+      "endsOn": "Ngày kết thúc",
+      "endsOnRequired": "Hãy chọn ngày kết thúc.",
+      "advanced": "Nâng cao",
       "dueKind": "Hạn",
       "dueKinds": {
         "none": "Không có hạn",
@@ -908,6 +922,14 @@
     "inAppOf": "%{kind}, trong ứng dụng",
     "byEmailOf": "%{kind}, qua email",
     "inAppFirst": "Hãy bật trong ứng dụng trước.",
+    "event": "Sự kiện",
+    "descriptions": {
+      "assigned": "Khi bạn được thêm vào hoặc bị gỡ khỏi một công việc",
+      "mentioned": "Khi ai đó nhắc đến bạn trong bình luận",
+      "reminder": "Vào những ngày bạn đã chọn",
+      "changes": "Trạng thái, hạn chót, người được giao…",
+      "comments": "Tin nhắn mới trên các công việc này"
+    },
     "kinds": {
       "assigned": "Được giao hoặc bỏ giao việc",
       "mentioned": "Được nhắc đến trong bình luận",

@@ -29,7 +29,7 @@
   },
   "templates": {
     "title": "Templates",
-    "hint": "Shared with everyone in the project.",
+    "hint": "Shared with your project members.",
     "new": "New template",
     "newIn": "New template in %{name}",
     "editTitle": "Edit template",
@@ -47,8 +47,13 @@
     "save": "Save",
     "create": "Create template",
     "loadFailed": "Couldn’t load templates.",
-    "empty": "No templates yet",
-    "emptyHint": "Save the tasks you make again and again, like a monthly report, and start them in one click.",
+    "empty": "No templates for now",
+    "emptyHint": "Save tasks you often repeat and start them again in one click.",
+    "quickStarts": {
+      "monthlyReport": "Monthly report",
+      "newMember": "New member arrival",
+      "meetingPrep": "Meeting preparation"
+    },
     "labels": "%{smart_count} label |||| %{smart_count} labels",
     "assignees": "%{smart_count} assignee |||| %{smart_count} assignees",
     "withDescription": "Description",
@@ -61,14 +66,14 @@
     "deleteHint": "Tasks already made from it stay as they are.",
     "deleteFailed": "Couldn’t delete the template.",
     "schedule": {
-      "title": "Create on a schedule",
-      "hint": "Each run adds the task by itself, in the board’s first open section.",
+      "title": "Automatic creation",
+      "hint": "The task is added by itself on each run, without you having to think about it.",
       "repeat": "Repeat",
       "kinds": {
-        "daily": "Daily",
-        "weekly": "Weekly",
-        "monthly": "Monthly",
-        "yearly": "Yearly"
+        "daily": "Every day",
+        "weekly": "Every week",
+        "monthly": "Every month",
+        "yearly": "Every year"
       },
       "every": "Every",
       "units": {
@@ -76,18 +81,27 @@
         "weekly": "week |||| weeks",
         "monthly": "month |||| months"
       },
-      "weekdays": "On",
+      "weekdays": "On these days",
+      "businessDays": "Business days",
+      "allDays": "All",
       "weekdaysRequired": "Pick at least one day.",
       "noBoard": "The project has no open board.",
       "monthDay": "Day of the month",
       "lastDay": "Last day",
       "month": "Month",
       "day": "Day",
-      "time": "At",
-      "board": "On the board",
+      "time": "Creation time",
+      "board": "Add to board",
+      "boardHint": "The task lands in the board’s first open section.",
       "workingDays": "Working days only, Monday to Friday",
-      "endsOn": "Until",
-      "endsOnHint": "Leave empty to keep going.",
+      "ends": "End",
+      "endsKinds": {
+        "never": "Never",
+        "onDate": "On a date"
+      },
+      "endsOn": "End date",
+      "endsOnRequired": "Pick the end date.",
+      "advanced": "Advanced",
       "dueKind": "Due",
       "dueKinds": {
         "none": "No due date",
@@ -899,26 +913,34 @@
   "notificationSettings": {
     "open": "Notification settings",
     "title": "Notifications",
-    "hint": "For all your projects.",
+    "hint": "Choose where to be notified. Applies to all your projects.",
     "loadFailed": "Couldn’t load your notification settings.",
     "saved": "Saved",
     "saveFailed": "Your settings could not be saved.",
-    "inApp": "App",
+    "event": "Event",
+    "inApp": "In app",
     "byEmail": "Email",
     "inAppOf": "%{kind}, in the app",
     "byEmailOf": "%{kind}, by email",
     "inAppFirst": "Turn on in the app first.",
     "kinds": {
-      "assigned": "Assigned to me or unassigned",
+      "assigned": "Assigned or unassigned",
       "mentioned": "Mentioned in a comment",
       "reminder": "My reminders",
-      "changes": "Changes on tasks I follow",
-      "comments": "Comments on tasks I follow"
+      "changes": "Changes to followed tasks",
+      "comments": "Comments on followed tasks"
+    },
+    "descriptions": {
+      "assigned": "When you are added to or removed from a task",
+      "mentioned": "When someone mentions you in a comment",
+      "reminder": "On the dates you have chosen",
+      "changes": "Status, due date, assignment…",
+      "comments": "New messages on these tasks"
     },
     "frequency": "Email frequency",
     "frequencyHint": "Invitations are always emailed.",
     "frequencies": {
-      "instant": "Right away",
+      "instant": "Immediately",
       "daily": "One daily summary at 8:00",
       "never": "Never"
     }

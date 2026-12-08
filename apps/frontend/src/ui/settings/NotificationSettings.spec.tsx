@@ -8,29 +8,33 @@ const section = async () =>
   within(await screen.findByRole('region', { name: 'Notifications' }))
 
 describe('notification settings', () => {
-  it('starts with every notification on, emailed right away', async () => {
+  it('starts with every notification on, emailed immediately', async () => {
     renderRoute('/settings')
     const settings = await section()
 
     for (const name of [
-      'Changes on tasks I follow, in the app',
-      'Changes on tasks I follow, by email'
+      'Changes to followed tasks, in the app',
+      'Changes to followed tasks, by email'
     ]) {
-      expect(await settings.findByRole('button', { name })).toBePressed()
+      expect(await settings.findByRole('switch', { name })).toBeChecked()
     }
     expect(
+      settings.getByRole('columnheader', { name: 'Event' })
+    ).toBeInTheDocument()
+    expect(settings.getByText('Status, due date, assignment…')).toBeVisible()
+    expect(
       settings.getByRole('combobox', { name: /^Email frequency/ })
-    ).toHaveTextContent('Right away')
+    ).toHaveTextContent('Immediately')
   })
 
   it('turns off the email of a kind and says it is saved', async () => {
     const boardsApi = fakeBoardsApi()
-    renderRoute('/settings', { boardsApi })
+    renderRoute('/settings#notifications', { boardsApi })
     const settings = await section()
 
     fireEvent.click(
-      await settings.findByRole('button', {
-        name: 'Comments on tasks I follow, by email'
+      await settings.findByRole('switch', {
+        name: 'Comments on followed tasks, by email'
       })
     )
 
@@ -45,26 +49,26 @@ describe('notification settings', () => {
   it('turns off the email too when a kind is off in the app', async () => {
     renderRoute('/settings')
     const settings = await section()
-    const inApp = await settings.findByRole('button', {
+    const inApp = await settings.findByRole('switch', {
       name: 'My reminders, in the app'
     })
 
     fireEvent.click(inApp)
 
-    const email = settings.getByRole('button', {
+    const email = settings.getByRole('switch', {
       name: 'My reminders, by email'
     })
     await waitFor(() => {
-      expect(email).not.toBePressed()
+      expect(email).not.toBeChecked()
     })
-    expect(inApp).not.toBePressed()
+    expect(inApp).not.toBeChecked()
     expect(email).toBeDisabled()
     expect(settings.getByText('Turn on in the app first.')).toBeVisible()
 
     fireEvent.click(inApp)
 
     await waitFor(() => {
-      expect(email).toBePressed()
+      expect(email).toBeChecked()
     })
     expect(email).toBeEnabled()
   })
@@ -86,15 +90,15 @@ describe('notification settings', () => {
     })
   })
 
-  it('puts the toggle back when saving fails', async () => {
+  it('puts the switch back when saving fails', async () => {
     const boardsApi = fakeBoardsApi()
     boardsApi.keepNotificationPreferences.mockRejectedValueOnce(
       new Error('offline')
     )
     renderRoute('/settings', { boardsApi })
     const settings = await section()
-    const email = await settings.findByRole('button', {
-      name: 'Changes on tasks I follow, by email'
+    const email = await settings.findByRole('switch', {
+      name: 'Changes to followed tasks, by email'
     })
 
     fireEvent.click(email)
@@ -102,6 +106,6 @@ describe('notification settings', () => {
     expect(
       await screen.findByText('Your settings could not be saved.')
     ).toBeVisible()
-    expect(email).toBePressed()
+    expect(email).toBeChecked()
   })
 })

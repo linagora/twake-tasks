@@ -48,7 +48,12 @@
     "create": "Créer le modèle",
     "loadFailed": "Impossible de charger les modèles.",
     "empty": "Aucun modèle pour l’instant",
-    "emptyHint": "Enregistrez les tâches que vous refaites sans cesse, comme un rapport mensuel, et démarrez-les en un clic.",
+    "emptyHint": "Enregistrez les tâches que vous répétez souvent et relancez-les en un clic.",
+    "quickStarts": {
+      "monthlyReport": "Rapport mensuel",
+      "newMember": "Arrivée d’un nouveau membre",
+      "meetingPrep": "Préparation de réunion"
+    },
     "labels": "%{smart_count} étiquette |||| %{smart_count} étiquettes",
     "assignees": "%{smart_count} responsable |||| %{smart_count} responsables",
     "withDescription": "Description",
@@ -62,7 +67,7 @@
     "deleteFailed": "Impossible de supprimer le modèle.",
     "schedule": {
       "title": "Création automatique",
-      "hint": "Chaque échéance ajoute la tâche toute seule, dans la première section ouverte du tableau.",
+      "hint": "La tâche est ajoutée toute seule à chaque échéance, sans que vous ayez à y penser.",
       "repeat": "Répéter",
       "kinds": {
         "daily": "Chaque jour",
@@ -76,18 +81,27 @@
         "weekly": "semaine |||| semaines",
         "monthly": "mois |||| mois"
       },
-      "weekdays": "Les",
+      "weekdays": "Les jours",
+      "businessDays": "Jours ouvrés",
+      "allDays": "Tous",
       "weekdaysRequired": "Choisissez au moins un jour.",
       "noBoard": "Le projet n’a aucun tableau ouvert.",
       "monthDay": "Jour du mois",
       "lastDay": "Dernier jour",
       "month": "Mois",
       "day": "Jour",
-      "time": "À",
-      "board": "Sur le tableau",
+      "time": "Heure de création",
+      "board": "Ajouter au tableau",
+      "boardHint": "La tâche arrive dans la première section ouverte du tableau.",
       "workingDays": "Jours ouvrés uniquement, du lundi au vendredi",
-      "endsOn": "Jusqu’au",
-      "endsOnHint": "Laissez vide pour continuer sans fin.",
+      "ends": "Fin",
+      "endsKinds": {
+        "never": "Jamais",
+        "onDate": "À une date"
+      },
+      "endsOn": "Date de fin",
+      "endsOnRequired": "Choisissez la date de fin.",
+      "advanced": "Avancé",
       "dueKind": "Échéance",
       "dueKinds": {
         "none": "Sans échéance",
@@ -899,15 +913,23 @@
   "notificationSettings": {
     "open": "Paramètres des notifications",
     "title": "Notifications",
-    "hint": "Pour tous vos projets.",
+    "hint": "Choisissez où être notifié. S’applique à tous vos projets.",
     "loadFailed": "Impossible de charger vos paramètres de notification.",
     "saved": "Enregistré",
     "saveFailed": "Vos paramètres n’ont pas pu être enregistrés.",
-    "inApp": "App",
+    "event": "Événement",
+    "inApp": "Dans l’app",
     "byEmail": "E-mail",
     "inAppOf": "%{kind}, dans l’application",
     "byEmailOf": "%{kind}, par e-mail",
     "inAppFirst": "Activez-le d’abord dans l’application.",
+    "descriptions": {
+      "assigned": "Quand on vous ajoute à une tâche ou vous en retire",
+      "mentioned": "Quand quelqu’un vous mentionne dans un commentaire",
+      "reminder": "Aux dates que vous avez choisies",
+      "changes": "Statut, échéance, assignation…",
+      "comments": "Nouveaux messages sur ces tâches"
+    },
     "kinds": {
       "assigned": "Assigné ou désassigné",
       "mentioned": "Mentionné dans un commentaire",

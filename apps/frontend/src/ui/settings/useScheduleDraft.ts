@@ -27,6 +27,7 @@ export interface ScheduleDraft {
   day: string
   time: string
   workingDays: boolean
+  ends: 'never' | 'onDate'
   endsOn: string
   paused: boolean
   dueKind: DueRule['kind'] | 'none'
@@ -46,7 +47,7 @@ export interface ScheduleFieldsProps {
   missing: Missing | null
 }
 
-type Missing = 'board' | 'weekdays'
+type Missing = 'board' | 'weekdays' | 'endsOn'
 
 function scheduleDraft(schedule: Schedule | null): ScheduleDraft {
   const rule = schedule?.rule
@@ -62,6 +63,7 @@ function scheduleDraft(schedule: Schedule | null): ScheduleDraft {
     day: String(rule?.kind === 'yearly' ? rule.day : 1),
     time: schedule?.time ?? '09:00',
     workingDays: schedule?.workingDays ?? false,
+    ends: schedule?.endsOn ? 'onDate' : 'never',
     endsOn: schedule?.endsOn ?? '',
     // The API reports one that paused by itself as paused too, yet saving it
     // resumes it.
@@ -135,13 +137,14 @@ function scheduleSettings(
   if (!draft.boardId) return 'board'
   const rule = ruleOf(draft)
   if (rule === 'weekdays') return rule
+  if (draft.ends === 'onDate' && !draft.endsOn) return 'endsOn'
   return {
     boardId: draft.boardId,
     rule,
     time: draft.time,
     zone,
     workingDays: draft.workingDays,
-    endsOn: draft.endsOn || null,
+    endsOn: draft.ends === 'onDate' ? draft.endsOn : null,
     paused: draft.paused,
     due: dueOf(draft),
     previous: draft.previous

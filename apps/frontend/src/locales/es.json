@@ -49,6 +49,11 @@
     "loadFailed": "No se pudieron cargar las plantillas.",
     "empty": "Aún no hay plantillas",
     "emptyHint": "Guarda las tareas que creas una y otra vez, como un informe mensual, y empiézalas con un clic.",
+    "quickStarts": {
+      "monthlyReport": "Informe mensual",
+      "newMember": "Llegada de un nuevo miembro",
+      "meetingPrep": "Preparación de reunión"
+    },
     "labels": "%{smart_count} etiqueta |||| %{smart_count} etiquetas",
     "assignees": "%{smart_count} responsable |||| %{smart_count} responsables",
     "withDescription": "Descripción",
@@ -62,7 +67,7 @@
     "deleteFailed": "No se pudo eliminar la plantilla.",
     "schedule": {
       "title": "Crear automáticamente",
-      "hint": "Cada fecha añade la tarea por sí sola, en la primera sección abierta del tablero.",
+      "hint": "La tarea se añade sola en cada fecha, sin que tengas que pensar en ello.",
       "repeat": "Repetir",
       "kinds": {
         "daily": "Cada día",
@@ -76,18 +81,27 @@
         "weekly": "semana |||| semanas",
         "monthly": "mes |||| meses"
       },
-      "weekdays": "Los",
+      "weekdays": "Estos días",
+      "businessDays": "Días laborables",
+      "allDays": "Todos",
       "weekdaysRequired": "Elija al menos un día.",
       "noBoard": "El proyecto no tiene ningún tablero abierto.",
       "monthDay": "Día del mes",
       "lastDay": "Último día",
       "month": "Mes",
       "day": "Día",
-      "time": "A las",
-      "board": "En el tablero",
+      "time": "Hora de creación",
+      "board": "Añadir al tablero",
+      "boardHint": "La tarea llega a la primera sección abierta del tablero.",
       "workingDays": "Solo días laborables, de lunes a viernes",
-      "endsOn": "Hasta",
-      "endsOnHint": "Déjelo vacío para seguir sin fin.",
+      "ends": "Fin",
+      "endsKinds": {
+        "never": "Nunca",
+        "onDate": "En una fecha"
+      },
+      "endsOn": "Fecha de fin",
+      "endsOnRequired": "Elige la fecha de fin.",
+      "advanced": "Avanzado",
       "dueKind": "Vencimiento",
       "dueKinds": {
         "none": "Sin vencimiento",
@@ -908,6 +922,14 @@
     "inAppOf": "%{kind}, en la aplicación",
     "byEmailOf": "%{kind}, por correo",
     "inAppFirst": "Actívalo primero en la aplicación.",
+    "event": "Evento",
+    "descriptions": {
+      "assigned": "Cuando te añaden a una tarea o te quitan de ella",
+      "mentioned": "Cuando alguien te menciona en un comentario",
+      "reminder": "En las fechas que elegiste",
+      "changes": "Estado, vencimiento, asignación…",
+      "comments": "Nuevos mensajes en estas tareas"
+    },
     "kinds": {
       "assigned": "Asignado o desasignado",
       "mentioned": "Mencionado en un comentario",

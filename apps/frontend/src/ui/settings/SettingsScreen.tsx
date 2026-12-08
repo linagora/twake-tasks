@@ -1,9 +1,9 @@
 import {
   Bell,
   Calendar,
-  Copy,
   Dots,
   Gear,
+  Mosaic,
   Pen,
   Plus,
   Trash,
@@ -19,13 +19,15 @@ import {
   Typography
 } from '@linagora/twake-mui'
 import { useId, useState, type ReactElement } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { Icon } from '@/ds/Icon'
 import { IconMenuItem } from '@/ds/IconMenuItem'
 import { Menu } from '@/ds/Menu'
-import { SettingsLayout } from '@/ds/SettingsLayout'
-import { SettingsCard } from '@/ds/SettingsCard'
+import { TonalButton } from '@/ds/NotificationList'
+import { ButtonRow } from '@/ds/ScheduleBox'
+import { SettingsSection, SettingsTabs } from '@/ds/SettingsSection'
 import { RowButton } from '@/ds/TaskList'
 import { CardGroup, NewCard, TemplateCard } from '@/ds/TemplateCards'
 import type { Project } from '@/application/boards'
@@ -41,8 +43,24 @@ import { scheduleSummary } from '@/ui/settings/scheduleSummary'
 import { TemplateDialog } from '@/ui/settings/TemplateDialog'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
+const TABS = [
+  ['notifications', Bell, 'notificationSettings.title'],
+  ['calendar', Calendar, 'calendarFeed.title'],
+  ['templates', Mosaic, 'templates.title']
+] as const
+
+type TabId = (typeof TABS)[number][0]
+
+// The hash names the tab, so the links of the emails open the right one.
+const tabOf = (hash: string): TabId =>
+  TABS.find(([id]) => `#${id}` === hash)?.[0] ?? 'notifications'
+
 export function SettingsScreen(): ReactElement {
   const { t } = useI18n()
+  const tabsId = useId()
+  const { hash } = useLocation()
+  const navigate = useNavigate()
+  const tab = tabOf(hash)
   useDocumentTitle(t('settings.title'))
 
   return (
@@ -51,22 +69,25 @@ export function SettingsScreen(): ReactElement {
         origin={{ icon: Gear, label: t('settings.title'), to: '/settings' }}
         heading
       />
-      <SettingsLayout
+      <SettingsTabs
         label={t('settings.sections')}
-        sections={[
-          {
-            id: 'notifications',
-            icon: Bell,
-            label: t('notificationSettings.title')
-          },
-          { id: 'calendar', icon: Calendar, label: t('calendarFeed.title') },
-          { id: 'templates', icon: Copy, label: t('templates.title') }
-        ]}
+        value={tab}
+        tabs={TABS.map(([id, icon, label]) => ({ id, icon, label: t(label) }))}
+        onChange={next => {
+          void navigate({ hash: next }, { replace: true })
+        }}
+        idOf={id => `${tabsId}-${id}`}
+        panelId={`${tabsId}-panel`}
+      />
+      <div
+        role="tabpanel"
+        id={`${tabsId}-panel`}
+        aria-labelledby={`${tabsId}-${tab}`}
       >
-        <NotificationSettings />
-        <CalendarFeedSettings />
-        <TemplateSettings />
-      </SettingsLayout>
+        {tab === 'notifications' && <NotificationSettings />}
+        {tab === 'calendar' && <CalendarFeedSettings />}
+        {tab === 'templates' && <TemplateSettings />}
+      </div>
     </main>
   )
 }
@@ -78,11 +99,17 @@ interface Group {
   editable: boolean
 }
 
-/** The template to change, else a new one, in one of `projects`. */
+/**
+ * The template to change, else a new one in one of `projects`, starting with
+ * `title`.
+ */
 interface Editing {
   template?: Template
+  title?: string
   projects: Project[]
 }
+
+const QUICK_STARTS = ['monthlyReport', 'newMember', 'meetingPrep'] as const
 
 function TemplateSettings(): ReactElement {
   const { t } = useI18n()
@@ -101,21 +128,19 @@ function TemplateSettings(): ReactElement {
   const loading = templates.isPending || projects.isPending
 
   return (
-    <SettingsCard
-      id="templates"
-      icon={Copy}
+    <SettingsSection
       title={t('templates.title')}
       hint={t('templates.hint')}
       aside={
         editable.length > 0 && (
-          <Button
+          <TonalButton
             startIcon={<Icon icon={Plus} />}
             onClick={() => {
               setEditing({ projects: editable })
             }}
           >
             {t('templates.new')}
-          </Button>
+          </TonalButton>
         )
       }
     >
@@ -140,10 +165,31 @@ function TemplateSettings(): ReactElement {
       {!failed && loading && <ListSkeleton label={t('app.loading')} rows={2} />}
       {!failed && !loading && groups.length === 0 && (
         <EmptyState
-          icon={Copy}
+          icon={Mosaic}
           illustrated
           title={t('templates.empty')}
           text={t('templates.emptyHint')}
+          action={
+            editable.length > 0 && (
+              <ButtonRow align="center">
+                {QUICK_STARTS.map(each => (
+                  <Button
+                    key={each}
+                    variant="secondary"
+                    startIcon={<Icon icon={Plus} />}
+                    onClick={() => {
+                      setEditing({
+                        title: t(`templates.quickStarts.${each}`),
+                        projects: editable
+                      })
+                    }}
+                  >
+                    {t(`templates.quickStarts.${each}`)}
+                  </Button>
+                ))}
+              </ButtonRow>
+            )
+          }
         />
       )}
       {!failed &&
@@ -179,6 +225,7 @@ function TemplateSettings(): ReactElement {
       {editing && (
         <TemplateDialog
           template={editing.template}
+          startTitle={editing.title}
           projects={editing.projects}
           projectName={projectName}
           onClose={() => {
@@ -194,7 +241,7 @@ function TemplateSettings(): ReactElement {
           }}
         />
       )}
-    </SettingsCard>
+    </SettingsSection>
   )
 }
 

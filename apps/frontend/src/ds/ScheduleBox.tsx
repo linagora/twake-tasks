@@ -1,0 +1,315 @@
+import { Bottom } from '@linagora/twake-icons'
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Collapse,
+  Tab,
+  Tabs,
+  TextField,
+  Typography
+} from '@linagora/twake-mui'
+import { useId, type ReactElement, type ReactNode } from 'react'
+
+import { Icon, type IconProps } from '@/ds/Icon'
+import { tonal } from '@/ds/SettingsSection'
+
+/** A framed block of settings, headed by what it turns on. */
+export function ScheduleBox({
+  icon,
+  title,
+  hint,
+  control,
+  children
+}: {
+  icon: IconProps['icon']
+  title: string
+  hint: string
+  /** The switch, given the ids that name and describe it. */
+  control: (titleId: string, hintId: string) => ReactNode
+  children: ReactNode
+}): ReactElement {
+  const titleId = useId()
+  const hintId = useId()
+  return (
+    <Box
+      sx={{
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: '12px',
+        p: 2,
+        display: 'grid',
+        // A row of pills scrolls rather than widen the box.
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 1.5,
+        minWidth: 0
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+        <Box
+          aria-hidden
+          sx={[
+            {
+              width: 32,
+              height: 32,
+              borderRadius: '8px',
+              flexShrink: 0,
+              display: 'grid',
+              placeItems: 'center',
+              color: 'primary.main'
+            },
+            tonal
+          ]}
+        >
+          <Icon icon={icon} size={16} />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography id={titleId} variant="body1">
+            {title}
+          </Typography>
+          <Typography
+            id={hintId}
+            variant="caption"
+            color="textSecondary"
+            component="p"
+          >
+            {hint}
+          </Typography>
+        </Box>
+        {control(titleId, hintId)}
+      </Box>
+      {children}
+    </Box>
+  )
+}
+
+/** A label over the fields that follow, with the choices it names. */
+export function LabelledField({
+  label,
+  group = false,
+  children
+}: {
+  label: string
+  /** The choices are buttons, gathered under the label. */
+  group?: boolean
+  children: (labelId: string) => ReactNode
+}): ReactElement {
+  const labelId = useId()
+  return (
+    <Box
+      role={group ? 'group' : undefined}
+      aria-labelledby={group ? labelId : undefined}
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 1,
+        minWidth: 0
+      }}
+    >
+      <Typography id={labelId} variant="body2" sx={{ fontWeight: 500 }}>
+        {label}
+      </Typography>
+      {children(labelId)}
+    </Box>
+  )
+}
+
+/** One choice among a few, as a row of pills. */
+export function Segmented<T extends string>({
+  labelId,
+  value,
+  options,
+  onChange
+}: {
+  labelId: string
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}): ReactElement {
+  return (
+    <Tabs
+      segmented
+      narrowed
+      value={value}
+      variant="scrollable"
+      scrollButtons={false}
+      aria-labelledby={labelId}
+      onChange={(_event, next: T) => {
+        onChange(next)
+      }}
+      sx={{
+        justifySelf: 'start',
+        maxWidth: '100%',
+        minHeight: 36,
+        '& .MuiTab-root': { minHeight: 36, px: 2 },
+        '&& .MuiTab-root.Mui-selected': { color: 'primary.main' }
+      }}
+    >
+      {options.map(option => (
+        <Tab key={option.value} value={option.value} label={option.label} />
+      ))}
+    </Tabs>
+  )
+}
+
+/** "Every [2] weeks": a number read with the words around it. */
+export function InlineNumber({
+  before,
+  after,
+  value,
+  min,
+  max,
+  onChange
+}: {
+  before: string
+  after: string
+  value: string
+  min: number
+  max: number
+  onChange: (value: string) => void
+}): ReactElement {
+  const beforeId = useId()
+  const afterId = useId()
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Typography id={beforeId} variant="body2">
+        {before}
+      </Typography>
+      <TextField
+        type="number"
+        value={value}
+        onChange={event => {
+          onChange(event.target.value)
+        }}
+        size="small"
+        sx={{ width: 88 }}
+        slotProps={{
+          htmlInput: { min, max, 'aria-labelledby': `${beforeId} ${afterId}` }
+        }}
+      />
+      <Typography id={afterId} variant="body2">
+        {after}
+      </Typography>
+    </Box>
+  )
+}
+
+/** The days of the week side by side, each pressed or not. */
+export function DayToggles({
+  days
+}: {
+  days: {
+    key: number
+    short: string
+    name: string
+    pressed: boolean
+    onToggle: () => void
+  }[]
+}): ReactElement {
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
+        gap: 1
+      }}
+    >
+      {days.map(day => (
+        <ButtonBase
+          key={day.key}
+          aria-label={day.name}
+          aria-pressed={day.pressed}
+          onClick={day.onToggle}
+          sx={[
+            theme => ({
+              ...theme.typography.body2,
+              height: 32,
+              borderRadius: '8px',
+              bgcolor: 'action.hover',
+              color: 'text.secondary',
+              '&:focus-visible': {
+                outline: `2px solid ${theme.vars.palette.primary.main}`
+              }
+            }),
+            day.pressed && { color: 'primary.main', fontWeight: 500 },
+            day.pressed && tonal
+          ]}
+        >
+          {day.short}
+        </ButtonBase>
+      ))}
+    </Box>
+  )
+}
+
+/** Buttons in a wrapping row, centered or at the end of the line. */
+export function ButtonRow({
+  align,
+  children
+}: {
+  align: 'center' | 'end'
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: align === 'center' ? 'center' : 'flex-end',
+        gap: align === 'center' ? 2 : 1,
+        // Centered on a wide screen, the row may grow past the narrow text
+        // above it; narrower, it wraps.
+        ...(align === 'center' && {
+          width: { lg: 'max-content' },
+          ml: { lg: '50%' },
+          transform: { lg: 'translateX(-50%)' }
+        })
+      }}
+    >
+      {children}
+    </Box>
+  )
+}
+
+/** Settings folded away under a button that unfolds them. */
+export function Fold({
+  label,
+  open,
+  onToggle,
+  children
+}: {
+  label: string
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}): ReactElement {
+  const id = useId()
+  return (
+    <Box>
+      <Button
+        variant="text"
+        size="small"
+        aria-expanded={open}
+        aria-controls={id}
+        endIcon={
+          <Box
+            component="span"
+            sx={{
+              display: 'flex',
+              transition: 'transform 150ms',
+              transform: open ? 'rotate(180deg)' : 'none'
+            }}
+          >
+            <Icon icon={Bottom} size={12} />
+          </Box>
+        }
+        onClick={onToggle}
+      >
+        {label}
+      </Button>
+      <Collapse in={open} id={id}>
+        <Box sx={{ display: 'grid', gap: 1.5, pt: 1.5 }}>{children}</Box>
+      </Collapse>
+    </Box>
+  )
+}

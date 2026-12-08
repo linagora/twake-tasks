@@ -1,23 +1,26 @@
 import {
-  Bell,
+  Check,
   Clock,
   Comment,
-  Email,
   History,
   People,
   Reply,
   WarningCircle
 } from '@linagora/twake-icons'
-import { Button, MenuItem, Select, useAlert } from '@linagora/twake-mui'
-import { useId, type ReactElement } from 'react'
+import { Button, MenuItem, Select, Switch, useAlert } from '@linagora/twake-mui'
+import type { ReactElement } from 'react'
 
 import type {
   NotificationKind,
   NotificationPreferences
 } from '@/application/boards'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
-import { SettingsCard, ToggleChip, ToggleChips } from '@/ds/SettingsCard'
-import { SettingsRow } from '@/ds/SettingsTable'
+import {
+  SettingsLine,
+  SettingsSection,
+  SwitchRow,
+  SwitchTable
+} from '@/ds/SettingsSection'
 import { useI18n } from '@/ui/i18n/useI18n'
 import {
   useKeepNotificationPreferences,
@@ -44,7 +47,6 @@ const without = (kinds: NotificationKind[], kind: NotificationKind) =>
 
 export function NotificationSettings(): ReactElement {
   const { t } = useI18n()
-  const frequencyId = useId()
   const preferences = useNotificationPreferences()
   const keep = useKeepNotificationPreferences()
   const { showAlert } = useAlert()
@@ -68,9 +70,7 @@ export function NotificationSettings(): ReactElement {
   }
 
   return (
-    <SettingsCard
-      id="notifications"
-      icon={Bell}
+    <SettingsSection
       title={t('notificationSettings.title')}
       hint={t('notificationSettings.hint')}
     >
@@ -96,77 +96,109 @@ export function NotificationSettings(): ReactElement {
       )}
       {kept && (
         <>
-          {KINDS.map(([kind, icon]) => {
-            const label = t(`notificationSettings.kinds.${kind}`)
-            const inApp = !kept.mutedInApp.includes(kind)
-            const byEmail = inApp && !kept.mutedEmail.includes(kind)
-            return (
-              <SettingsRow
-                key={kind}
-                icon={icon}
-                label={label}
-                hint={!inApp && t('notificationSettings.inAppFirst')}
-              >
-                <ToggleChips>
-                  <ToggleChip
-                    label={t('notificationSettings.inApp')}
-                    name={t('notificationSettings.inAppOf', { kind: label })}
-                    pressed={inApp}
-                    onClick={() => {
-                      save({
-                        ...kept,
-                        mutedInApp: inApp
-                          ? [...kept.mutedInApp, kind]
-                          : without(kept.mutedInApp, kind),
-                        mutedEmail: inApp
-                          ? kept.mutedEmail
-                          : without(kept.mutedEmail, kind)
-                      })
-                    }}
-                  />
-                  <ToggleChip
-                    label={t('notificationSettings.byEmail')}
-                    name={t('notificationSettings.byEmailOf', { kind: label })}
-                    pressed={byEmail}
-                    disabled={!inApp}
-                    onClick={() => {
-                      save({
-                        ...kept,
-                        mutedEmail: byEmail
-                          ? [...kept.mutedEmail, kind]
-                          : without(kept.mutedEmail, kind)
-                      })
-                    }}
-                  />
-                </ToggleChips>
-              </SettingsRow>
-            )
-          })}
-          <SettingsRow
-            icon={Email}
-            label={t('notificationSettings.frequency')}
-            labelId={frequencyId}
-            hint={t('notificationSettings.frequencyHint')}
+          <SwitchTable
+            columns={[
+              t('notificationSettings.event'),
+              t('notificationSettings.inApp'),
+              t('notificationSettings.byEmail')
+            ]}
           >
-            <Select
-              size="small"
-              value={kept.emailFrequency}
-              labelId={frequencyId}
-              onChange={event => {
-                if (isFrequency(event.target.value)) {
-                  save({ ...kept, emailFrequency: event.target.value })
-                }
-              }}
-            >
-              {FREQUENCIES.map(frequency => (
-                <MenuItem key={frequency} value={frequency}>
-                  {t(`notificationSettings.frequencies.${frequency}`)}
-                </MenuItem>
-              ))}
-            </Select>
-          </SettingsRow>
+            {KINDS.map(([kind, icon]) => {
+              const label = t(`notificationSettings.kinds.${kind}`)
+              const inApp = !kept.mutedInApp.includes(kind)
+              const byEmail = inApp && !kept.mutedEmail.includes(kind)
+              return (
+                <SwitchRow
+                  key={kind}
+                  icon={icon}
+                  label={label}
+                  hint={
+                    inApp
+                      ? t(`notificationSettings.descriptions.${kind}`)
+                      : t('notificationSettings.inAppFirst')
+                  }
+                  switches={[
+                    {
+                      key: 'inApp',
+                      control: (
+                        <Switch
+                          icon={Check}
+                          checked={inApp}
+                          slotProps={{
+                            input: {
+                              'aria-label': t('notificationSettings.inAppOf', {
+                                kind: label
+                              })
+                            }
+                          }}
+                          onChange={() => {
+                            save({
+                              ...kept,
+                              mutedInApp: inApp
+                                ? [...kept.mutedInApp, kind]
+                                : without(kept.mutedInApp, kind),
+                              mutedEmail: inApp
+                                ? kept.mutedEmail
+                                : without(kept.mutedEmail, kind)
+                            })
+                          }}
+                        />
+                      )
+                    },
+                    {
+                      key: 'email',
+                      control: (
+                        <Switch
+                          icon={Check}
+                          checked={byEmail}
+                          disabled={!inApp}
+                          slotProps={{
+                            input: {
+                              'aria-label': t(
+                                'notificationSettings.byEmailOf',
+                                { kind: label }
+                              )
+                            }
+                          }}
+                          onChange={() => {
+                            save({
+                              ...kept,
+                              mutedEmail: byEmail
+                                ? [...kept.mutedEmail, kind]
+                                : without(kept.mutedEmail, kind)
+                            })
+                          }}
+                        />
+                      )
+                    }
+                  ]}
+                />
+              )
+            })}
+          </SwitchTable>
+          <SettingsLine
+            title={t('notificationSettings.frequency')}
+            hint={t('notificationSettings.frequencyHint')}
+            control={titleId => (
+              <Select
+                value={kept.emailFrequency}
+                labelId={titleId}
+                onChange={event => {
+                  if (isFrequency(event.target.value)) {
+                    save({ ...kept, emailFrequency: event.target.value })
+                  }
+                }}
+              >
+                {FREQUENCIES.map(frequency => (
+                  <MenuItem key={frequency} value={frequency}>
+                    {t(`notificationSettings.frequencies.${frequency}`)}
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+          />
         </>
       )}
-    </SettingsCard>
+    </SettingsSection>
   )
 }

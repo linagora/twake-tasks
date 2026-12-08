@@ -49,6 +49,11 @@
     "loadFailed": "Impossibile caricare i modelli.",
     "empty": "Ancora nessun modello",
     "emptyHint": "Salva le attività che crei di continuo, come un report mensile, e avviale con un clic.",
+    "quickStarts": {
+      "monthlyReport": "Report mensile",
+      "newMember": "Arrivo di un nuovo membro",
+      "meetingPrep": "Preparazione della riunione"
+    },
     "labels": "%{smart_count} etichetta |||| %{smart_count} etichette",
     "assignees": "%{smart_count} assegnatario |||| %{smart_count} assegnatari",
     "withDescription": "Descrizione",
@@ -62,7 +67,7 @@
     "deleteFailed": "Impossibile eliminare il modello.",
     "schedule": {
       "title": "Crea automaticamente",
-      "hint": "Ogni scadenza aggiunge l’attività da sola, nella prima sezione aperta della bacheca.",
+      "hint": "L’attività viene aggiunta da sola a ogni scadenza, senza che tu ci debba pensare.",
       "repeat": "Ripeti",
       "kinds": {
         "daily": "Ogni giorno",
@@ -76,18 +81,27 @@
         "weekly": "settimana |||| settimane",
         "monthly": "mese |||| mesi"
       },
-      "weekdays": "Di",
+      "weekdays": "In questi giorni",
+      "businessDays": "Giorni lavorativi",
+      "allDays": "Tutti",
       "weekdaysRequired": "Scegli almeno un giorno.",
       "noBoard": "Il progetto non ha bacheche aperte.",
       "monthDay": "Giorno del mese",
       "lastDay": "Ultimo giorno",
       "month": "Mese",
       "day": "Giorno",
-      "time": "Alle",
-      "board": "Sulla bacheca",
+      "time": "Ora di creazione",
+      "board": "Aggiungi alla bacheca",
+      "boardHint": "L’attività arriva nella prima sezione aperta della bacheca.",
       "workingDays": "Solo giorni lavorativi, dal lunedì al venerdì",
-      "endsOn": "Fino al",
-      "endsOnHint": "Lascia vuoto per continuare senza fine.",
+      "ends": "Fine",
+      "endsKinds": {
+        "never": "Mai",
+        "onDate": "In una data"
+      },
+      "endsOn": "Data di fine",
+      "endsOnRequired": "Scegli la data di fine.",
+      "advanced": "Avanzate",
       "dueKind": "Scadenza",
       "dueKinds": {
         "none": "Nessuna scadenza",
@@ -908,6 +922,14 @@
     "inAppOf": "%{kind}, nell’app",
     "byEmailOf": "%{kind}, per email",
     "inAppFirst": "Attivalo prima nell’app.",
+    "event": "Evento",
+    "descriptions": {
+      "assigned": "Quando vieni aggiunto a un’attività o rimosso",
+      "mentioned": "Quando qualcuno ti menziona in un commento",
+      "reminder": "Nelle date che hai scelto",
+      "changes": "Stato, scadenza, assegnazione…",
+      "comments": "Nuovi messaggi su queste attività"
+    },
     "kinds": {
       "assigned": "Assegnato o rimosso da me",
       "mentioned": "Menzionato in un commento",

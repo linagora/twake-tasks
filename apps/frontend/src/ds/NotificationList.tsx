@@ -1,7 +1,7 @@
 import { Box, Button, Typography } from '@linagora/twake-mui'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 
-import { tonal } from '@/ds/SettingsCard'
+import { tonal } from '@/ds/SettingsSection'
 
 export function NotificationList({
   children
