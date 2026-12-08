@@ -4,6 +4,7 @@ import {
   Copy,
   Cross,
   Flag,
+  FolderOutlined,
   Label,
   Mosaic,
   People,
@@ -62,6 +63,7 @@ import {
   type DueDraft
 } from '@/ui/boards/DueFields'
 import {
+  inDays,
   localZone,
   recurrenceLabel,
   shortDay,
@@ -386,6 +388,7 @@ export function NewTaskDialog({
   const sections = board?.sections ?? []
   const section =
     sections.find(each => each.id === pickedSection) ?? defaultSection(sections)
+  const pickable = section && sections.length > 1 ? section : null
 
   // Closed while creating, it would miss the task once created.
   const close = () => {
@@ -472,11 +475,15 @@ export function NewTaskDialog({
     facts.assigneeIds.includes(each.userId)
   )
   const checkedLabels = labels.filter(each => facts.labelIds.includes(each.id))
+  const day = (date: string) =>
+    date === inDays(0)
+      ? t('dates.today')
+      : date === inDays(1)
+        ? t('dates.tomorrow')
+        : shortDay(date, lang)
   const dueSaid = due.dueDate
     ? [
-        due.dueTime
-          ? `${shortDay(due.dueDate, lang)}, ${due.dueTime}`
-          : shortDay(due.dueDate, lang),
+        due.dueTime ? `${day(due.dueDate)}, ${due.dueTime}` : day(due.dueDate),
         ...(due.recurrence ? [recurrenceLabel(t, due.recurrence)] : [])
       ].join(' · ')
     : null
@@ -522,11 +529,12 @@ export function NewTaskDialog({
                   disabled={started !== undefined}
                 />
               )}
-              {/* A choice only when there is one to make. */}
-              {section && sections.length > 1 ? (
+              {/* A choice only when there is one to make, else a row below. */}
+              {pickable && (
                 <ToolbarSelect
                   label={t('newTask.section')}
-                  value={section.id}
+                  icon={<Icon icon={FolderOutlined} size={16} />}
+                  value={pickable.id}
                   options={sections.map(each => ({
                     value: each.id,
                     label: each.name
@@ -537,21 +545,6 @@ export function NewTaskDialog({
                   }}
                   disabled={started !== undefined}
                 />
-              ) : (
-                board && (
-                  <>
-                    <span className="u-visuallyhidden">
-                      {t('newTask.section')}
-                    </span>
-                    <Typography
-                      variant="body2"
-                      className="u-ph-half"
-                      {...(!section && { color: 'textSecondary' })}
-                    >
-                      {section?.name ?? t('board.noSection')}
-                    </Typography>
-                  </>
-                )
               )}
             </>
           }
@@ -588,8 +581,8 @@ export function NewTaskDialog({
                 inputRef={titleInputRef}
                 inputProps={{
                   maxLength: MAX_TITLE,
-                  'aria-label': t('newTask.taskTitle'),
-                  title: t('newTask.taskTitle'),
+                  'aria-label': t('board.taskTitle'),
+                  title: t('board.taskTitle'),
                   'aria-required': true,
                   ...(untitled && { 'aria-describedby': untitledId })
                 }}
@@ -653,6 +646,19 @@ export function NewTaskDialog({
             />
             <BodyDivider />
             <Properties ownWidth>
+              {board && !pickable && (
+                <Property
+                  icon={<Icon icon={FolderOutlined} />}
+                  label={t('newTask.section')}
+                >
+                  <Typography
+                    variant="body2"
+                    {...(!section && { color: 'textSecondary' })}
+                  >
+                    {section?.name ?? t('board.noSection')}
+                  </Typography>
+                </Property>
+              )}
               <Property
                 icon={<Icon icon={People} />}
                 label={t('task.assignees')}
@@ -665,7 +671,9 @@ export function NewTaskDialog({
                       avatar={person.avatar}
                     />
                     <Typography variant="body2">
-                      {displayName(person)}
+                      {person.userId === myId
+                        ? t('newTask.you', { name: displayName(person) })
+                        : displayName(person)}
                     </Typography>
                   </Inline>
                 ))}
@@ -721,8 +729,8 @@ export function NewTaskDialog({
                 </Typography>
                 <IconButton
                   size="small"
-                  aria-label={t('newTask.dueDateOf', {
-                    date: dueSaid ?? t('dates.noDate')
+                  aria-label={t('newTask.datesOf', {
+                    dates: dueSaid ?? t('dates.none')
                   })}
                   aria-haspopup="dialog"
                   onClick={open('due')}
@@ -782,7 +790,12 @@ export function NewTaskDialog({
                 )}
                 <IconButton
                   size="small"
-                  aria-label={t('newTask.setPriority')}
+                  aria-label={t('newTask.priorityOf', {
+                    priority:
+                      facts.priority === null
+                        ? t('task.noPriority')
+                        : t('board.priority', { level: facts.priority })
+                  })}
                   aria-haspopup="menu"
                   onClick={open('priority')}
                 >
@@ -892,7 +905,7 @@ export function NewTaskDialog({
       )}
       {menu?.name === 'due' && (
         <EditorPopover
-          label={t('newTask.dueDate')}
+          label={t('task.dates')}
           anchor={menu.anchor}
           onClose={closeMenu}
           onSubmit={closeMenu}
@@ -915,10 +928,13 @@ export function NewTaskDialog({
         anchorEl={menu?.name === 'priority' ? menu.anchor : null}
         open={menu?.name === 'priority'}
         onClose={closeMenu}
+        slotProps={{ list: { 'aria-label': t('task.priority') } }}
       >
         {[null, ...PRIORITIES].map(level => (
           <MenuItem
             key={level ?? 'none'}
+            role="menuitemradio"
+            aria-checked={facts.priority === level}
             selected={facts.priority === level}
             onClick={() => {
               change({ priority: level })

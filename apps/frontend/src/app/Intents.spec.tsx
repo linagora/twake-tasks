@@ -137,7 +137,7 @@ async function findForm() {
   const dialog = within(
     await screen.findByRole('dialog', { name: 'Create a task' })
   )
-  const title = () => dialog.getByRole('textbox', { name: 'Title' })
+  const title = () => dialog.getByRole('textbox', { name: 'Task title' })
   const create = () => dialog.getByRole('button', { name: 'Create' })
   // Once the board it goes in is known
   await waitFor(() => {
@@ -553,7 +553,7 @@ describe('the intent CREATE com.twake.tasks', () => {
     async (_, button, answer) => {
       const { service, dialog } = await openForm({ data: { title: '' } })
       if (button === 'Create') {
-        fireEvent.change(dialog.getByRole('textbox', { name: 'Title' }), {
+        fireEvent.change(dialog.getByRole('textbox', { name: 'Task title' }), {
           target: { value: TITLE }
         })
       }

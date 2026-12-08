@@ -164,3 +164,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features; the account, search and app switcher stay in reach, the expanded panel stops at the sidebar, and the in-progress count stays visible without an end date. Starting the peek under the top bar, so that the account on the right stays in reach, is the agent's reading, to be confirmed by Khaled Ferjani.
 - Why: the redesign hid the number of active filters, the in-progress count of boards without an end date, and the top bar and sidebar while a task was open.
 - Scope: `AppFrame`, `SidePanel`, `FilterBar`, the board header numbers and the repeat fields of the date picker.
+
+## 2026-12-08, [UI] The New task dialog says what the old summary said, in its rows
+
+- Decision: amends the decision of 2026-12-08, "The New task dialog shows every property at once", which stays in force but for this. Every property shows at once, with no "Add details" step. A section that cannot be picked shows as a Section row with its folder icon, the first of the properties; a section picker in the header carries the same icon. The Dates row says "Today" or "Tomorrow" for those days, and its button, the date popover and the row all say "Dates". The person creating the task reads "(you)" after their name in Assignees. The Priority button says the priority set, and its menu checks it. The title field is named "Task title", as its placeholder reads. The dialog keeps no visible title, as in the designers' frame, and is named "Create a task".
+- Decided by: Khaled Ferjani for every property at once and for keeping every feature of the dialog; agent for where each one now shows, to be confirmed by Khaled Ferjani
+- Why: the redesign improves the dialog without dropping what it said before: the relative due day, that the task is assigned to you, and what the section and priority values are.
+- Scope: `NewTaskDialog`, in the app, the embed and the intents page.
