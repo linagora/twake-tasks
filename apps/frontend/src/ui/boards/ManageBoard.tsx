@@ -22,7 +22,7 @@ import { summedField } from '@/ui/boards/columnAggregate'
 import { formatDay } from '@/ui/boards/dueLabel'
 import { FieldSettings, SaveError } from '@/ui/boards/FieldSettings'
 import { useI18n } from '@/ui/i18n/useI18n'
-import { useBoardChange } from '@/ui/queries/boards'
+import { useSetEndDate } from '@/ui/queries/boards'
 import { useFieldSettings } from '@/ui/queries/fields'
 
 type Section = 'general' | 'fields' | 'columns'
@@ -107,9 +107,7 @@ export function ManageBoardDialog({
 function EndDateSetting({ board }: { board: Board }): ReactElement {
   const { t, lang } = useI18n()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const save = useBoardChange(board.id, (api, endDate: string | null) =>
-    api.setEndDate(board.id, endDate)
-  )
+  const save = useSetEndDate(board.id)
   const shown = board.endDate ? formatDay(board.endDate, lang) : t('dates.none')
   return (
     <>

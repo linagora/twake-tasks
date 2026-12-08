@@ -158,6 +158,9 @@ export const boardsResponse = z.object({
       doneTasks: z.number(),
       totalTasks: z.number(),
       lateTasks: z.number(),
+      /** Open top-level tasks assigned to the reader. */
+      myOpenTasks: z.number(),
+      endDate: z.iso.date().nullable(),
       members: z.array(person),
       memberCount: z.number(),
       ...cover

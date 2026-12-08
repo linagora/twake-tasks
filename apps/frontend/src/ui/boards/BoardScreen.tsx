@@ -19,6 +19,7 @@ import {
   useBoardsOrigin
 } from '@/ui/boards/Crumbs'
 import { useBoardOf, useListedBoard } from '@/ui/queries/boards'
+import { markBoardOpened } from '@/ui/boards/recentBoards'
 import { markBoardSeen } from '@/ui/boards/seenBoards'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -55,7 +56,9 @@ export function BoardScreen({
   useDocumentTitle(shown ? boardName(shown) : null)
   const shownId = shown?.id
   useEffect(() => {
-    if (shownId) markBoardSeen(shownId)
+    if (!shownId) return
+    markBoardSeen(shownId)
+    markBoardOpened(shownId)
   }, [shownId])
 
   return (

@@ -236,3 +236,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (issue [#996](https://github.com/linagora/twake-tasks/issues/996)), applying the designers' Figma frames, to be confirmed by Khaled Ferjani
 - Why: the lists show a sub-task count per row, and My tasks offers "Show completed" with the number of tasks it would add; 30 days bounds that list.
 - Scope: `tasksOf` and `assignedTasks` in `views/store.ts`; the frontend decision of the same day.
+
+## 2026-12-08, [Product] The boards list carries the end date and the open tasks assigned to the reader
+
+- Decision: each board of `GET /boards` carries its `endDate` and `myOpenTasks`, its open top-level tasks, not canceled, assigned to the reader, counted as the other task counts.
+- Decided by: agent (issue [#992](https://github.com/linagora/twake-tasks/issues/992), the designers' Figma file), to be confirmed by Khaled Ferjani
+- Why: a board card shows its progress only against an end date, and a "N for you" chip.
+- Scope: `listBoards` and `taskCountsOf` in `boards/store.ts`, `boardsResponse` in the API contract; the frontend decision of the same day.

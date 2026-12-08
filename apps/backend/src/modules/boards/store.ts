@@ -50,6 +50,7 @@ import {
   projectInvites,
   projectMembers,
   projects,
+  taskAssignees,
   tasks
 } from './schema.ts'
 import { copyBoard, type CopyOptions } from './copy.ts'
@@ -190,6 +191,7 @@ export function createBoardStore(db: Db) {
               ) end`,
             archived: sql<boolean>`${boards.archivedAt} is not null`,
             boardTemplate: boards.boardTemplate,
+            endDate: boards.endDate,
             favorite: sql<boolean>`${boardFavorites.userId} is not null`
           })
           .from(boards)
@@ -221,7 +223,8 @@ export function createBoardStore(db: Db) {
         const counts = await taskCountsOf(
           tx,
           listed.map(board => board.id),
-          today
+          today,
+          identity.userId
         )
         const members = await firstMembersOfProjects(tx, [
           ...new Set(listed.map(board => board.project.id))
@@ -411,12 +414,26 @@ export async function createProject(
   return project.id
 }
 
-const NO_TASKS = { openTasks: 0, doneTasks: 0, totalTasks: 0, lateTasks: 0 }
+const NO_TASKS = {
+  openTasks: 0,
+  doneTasks: 0,
+  totalTasks: 0,
+  lateTasks: 0,
+  myOpenTasks: 0
+}
 
-async function taskCountsOf(tx: Tx, boardIds: string[], today: string) {
+async function taskCountsOf(
+  tx: Tx,
+  boardIds: string[],
+  today: string,
+  userId: string
+) {
   const byBoard = new Map<string, typeof NO_TASKS>()
   if (boardIds.length === 0) return byBoard
   const open = isNull(tasks.completedAt)
+  const mine = sql`exists (select 1 from ${taskAssignees}
+    where ${taskAssignees.taskId} = ${tasks.id}
+    and ${taskAssignees.userId} = ${userId})`
   const rows = await tx
     .select({
       boardId: tasks.boardId,
@@ -429,7 +446,10 @@ async function taskCountsOf(tx: Tx, boardIds: string[], today: string) {
       lateTasks:
         sql`count(*) filter (where ${and(open, lt(tasks.dueDate, today))})`.mapWith(
           Number
-        )
+        ),
+      myOpenTasks: sql`count(*) filter (where ${and(open, mine)})`.mapWith(
+        Number
+      )
     })
     .from(tasks)
     .where(

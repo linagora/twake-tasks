@@ -158,7 +158,8 @@
     "name": "Twake Project",
     "loading": "Đang tải",
     "mainMenu": "Menu chính",
-    "skipToContent": "Chuyển đến nội dung"
+    "skipToContent": "Chuyển đến nội dung",
+    "morePages": "Trang khác"
   },
   "account": {
     "highContrast": "Độ tương phản cao"
@@ -187,8 +188,17 @@
     "backToSignIn": "Quay lại đăng nhập",
     "signOut": "Đăng xuất"
   },
+  "bin": {
+    "title": "Thùng rác",
+    "empty": "Thùng rác trống",
+    "emptyHint": "Các công việc đã xóa từ mọi bảng bạn chỉnh sửa sẽ hiện ở đây."
+  },
   "boards": {
     "title": "Bảng",
+    "subtitle": "Mở một bảng để quản lý công việc. Ghim những bảng bạn dùng thường xuyên nhất.",
+    "create": "Tạo",
+    "recent": "Gần đây",
+    "forYou": "%{smart_count} cho bạn",
     "fold": "Thu gọn các bảng",
     "unfold": "Mở rộng các bảng",
     "favorites": "Yêu thích",
@@ -196,9 +206,9 @@
     "createCard": "Tạo bảng",
     "createHint": "Lên kế hoạch công việc cùng nhóm",
     "archives": "Lưu trữ",
-    "shelves": "Bảng đã lưu trữ",
     "empty": "Chưa có bảng nào",
-    "emptyHint": "Tạo một bảng để lên kế hoạch công việc cùng nhóm.",
+    "emptyTitle": "Tạo bảng đầu tiên của bạn",
+    "emptyHint": "Sắp xếp công việc và cộng tác với nhóm ở cùng một nơi.",
     "createFirst": "Tạo bảng",
     "emptyArchived": "Không có bảng đã lưu trữ",
     "emptyArchivedHint": "Các bảng đã lưu trữ nằm ở đây, chỉ để xem.",

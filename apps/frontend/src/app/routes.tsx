@@ -4,6 +4,7 @@ import { AgendaScreen, FilterScreen } from '@/ui/agenda/AgendaScreen'
 import { FiltersScreen } from '@/ui/agenda/FiltersScreen'
 import { SearchScreen } from '@/ui/agenda/SearchScreen'
 import { ShelfScreen } from '@/ui/boards/Archive'
+import { BinScreen } from '@/ui/boards/Bin'
 import { BoardScreen } from '@/ui/boards/BoardScreen'
 import { BoardsScreen } from '@/ui/boards/BoardsScreen'
 import { NotificationsScreen } from '@/ui/boards/Notifications'
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <BoardsScreen /> },
           { path: '/archives', element: <BoardsScreen shelf="archived" /> },
+          { path: '/bin', element: <BinScreen /> },
           { path: '/boards/:boardId', element: <BoardScreen /> },
           {
             path: '/boards/:boardId/archived',

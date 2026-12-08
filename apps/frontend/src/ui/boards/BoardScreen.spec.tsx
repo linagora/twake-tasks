@@ -900,7 +900,8 @@ describe('BoardScreen', () => {
       await boardsApi.setFavorite(board.id, true)
       renderRoute(`/boards/${board.id}`, { boardsApi })
 
-      // The board is in the sidebar twice: under Boards and in the favorites.
+      // The board is in the sidebar three times: under Boards, in the recent
+      // boards and in the favorites.
       const sidebarLinks = (name: string) =>
         within(screen.getByRole('complementary')).queryAllByRole('link', {
           name
@@ -908,7 +909,7 @@ describe('BoardScreen', () => {
       await heading('Design')
       fireEvent.click(screen.getByRole('button', { name: 'Unfold boards' }))
       await waitFor(() => {
-        expect(sidebarLinks('Design')).toHaveLength(2)
+        expect(sidebarLinks('Design')).toHaveLength(3)
       })
       fireEvent.click(screen.getByRole('button', { name: 'Board options' }))
       fireEvent.click(screen.getByRole('menuitem', { name: 'Rename board' }))
@@ -921,7 +922,7 @@ describe('BoardScreen', () => {
       expect(boardsApi.renameBoard).toHaveBeenCalledWith(board.id, 'Product')
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
       await waitFor(() => {
-        expect(sidebarLinks('Product')).toHaveLength(2)
+        expect(sidebarLinks('Product')).toHaveLength(3)
       })
       expect(sidebarLinks('Design')).toHaveLength(0)
     })

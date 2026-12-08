@@ -158,7 +158,8 @@
     "name": "Twake Project",
     "loading": "Wird geladen",
     "mainMenu": "Hauptmenü",
-    "skipToContent": "Zum Inhalt springen"
+    "skipToContent": "Zum Inhalt springen",
+    "morePages": "Weitere Seiten"
   },
   "account": {
     "highContrast": "Hoher Kontrast"
@@ -187,8 +188,17 @@
     "backToSignIn": "Zurück zur Anmeldung",
     "signOut": "Abmelden"
   },
+  "bin": {
+    "title": "Papierkorb",
+    "empty": "Der Papierkorb ist leer",
+    "emptyHint": "Gelöschte Aufgaben aus allen Boards, die Sie bearbeiten, erscheinen hier."
+  },
   "boards": {
     "title": "Boards",
+    "subtitle": "Öffnen Sie ein Board, um Ihre Aufgaben zu verwalten. Heften Sie die an, die Sie am häufigsten nutzen.",
+    "create": "Erstellen",
+    "recent": "Zuletzt geöffnet",
+    "forYou": "%{smart_count} für Sie",
     "fold": "Boards einklappen",
     "unfold": "Boards ausklappen",
     "favorites": "Favoriten",
@@ -196,9 +206,9 @@
     "createCard": "Board erstellen",
     "createHint": "Planen Sie die Arbeit mit Ihrem Team",
     "archives": "Archiv",
-    "shelves": "Archivierte Boards",
     "empty": "Noch keine Boards",
-    "emptyHint": "Erstellen Sie ein Board, um die Arbeit mit Ihrem Team zu planen.",
+    "emptyTitle": "Erstellen Sie Ihr erstes Board",
+    "emptyHint": "Organisieren Sie Aufgaben und arbeiten Sie mit Ihrem Team an einem Ort zusammen.",
     "createFirst": "Board erstellen",
     "emptyArchived": "Keine archivierten Boards",
     "emptyArchivedHint": "Archivierte Boards bleiben hier, schreibgeschützt.",

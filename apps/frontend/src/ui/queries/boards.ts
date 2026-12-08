@@ -125,6 +125,17 @@ export function useHiddenTasks(
   })
 }
 
+/** The trash of each of these boards, in the same order. */
+export function useTrashes(boardIds: string[]): UseQueryResult<HiddenTask[]>[] {
+  const api = useBoardsApi()
+  return useQueries({
+    queries: boardIds.map(boardId => ({
+      queryKey: keys.shelf(boardId, 'trash'),
+      queryFn: () => api.hiddenTasks(boardId, 'trash')
+    }))
+  })
+}
+
 // Under the board's key, so whatever reloads the board reloads it too.
 export function useCompletions(boardId: string): UseQueryResult<DayCount[]> {
   const api = useBoardsApi()
@@ -304,6 +315,22 @@ export function useBoardChange<T>(
     mutationFn: (input: T) => change(api, input),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: keys.board(boardId) })
+  })
+}
+
+// The boards list shows the end date too.
+export function useSetEndDate(
+  boardId: string
+): UseMutationResult<void, Error, string | null> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (endDate: string | null) => api.setEndDate(boardId, endDate),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.board(boardId) }),
+        queryClient.invalidateQueries({ queryKey: keys.boards(), exact: true })
+      ])
   })
 }
 

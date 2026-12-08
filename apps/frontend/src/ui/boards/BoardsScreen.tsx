@@ -1,13 +1,7 @@
 import { Alert, Button, Link, Tooltip, Typography } from '@linagora/twake-mui'
 import { Archive, Mosaic, Plus } from '@linagora/twake-icons'
-import {
-  useEffect,
-  useId,
-  useState,
-  type ReactElement,
-  type ReactNode
-} from 'react'
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
+import { useId, useState, type ReactElement, type ReactNode } from 'react'
+import { Link as RouterLink, useNavigate } from 'react-router'
 
 import { BoardIcon } from '@/ds/BoardIcon'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
@@ -20,7 +14,7 @@ import {
   type ProjectSummary
 } from '@/domain/board'
 import { listBoards } from '@/domain/boardList'
-import type { LeftBoard } from '@/ui/boards/LeaveBoardDialog'
+import { LeftNotice } from '@/ui/boards/LeaveBoardDialog'
 import { useBoardBackground } from '@/ui/boards/Backgrounds'
 import { BoardCardMenu } from '@/ui/boards/BoardCardMenu'
 import {
@@ -123,7 +117,11 @@ function BoardItem({
           />
         )
       }
-      done={board.totalTasks > 0 ? board.doneTasks / board.totalTasks : null}
+      done={
+        board.endDate !== null && board.totalTasks > 0
+          ? board.doneTasks / board.totalTasks
+          : null
+      }
       doneLabel={t('boards.progress', {
         done: board.doneTasks,
         smart_count: board.totalTasks
@@ -141,6 +139,11 @@ function BoardItem({
           : board.openTasks === 0
             ? t('boards.noOpenTasks')
             : t('boards.openTasks', { smart_count: board.openTasks })
+      }
+      forYou={
+        board.myOpenTasks > 0 && !board.archived
+          ? t('boards.forYou', { smart_count: board.myOpenTasks })
+          : undefined
       }
       members={<BoardMembers board={board} />}
       footerAction={
@@ -229,7 +232,26 @@ export function BoardsScreen({
 
   return (
     <main className="u-ph-2 u-pt-half u-pb-2">
-      <PageCrumbs origin={origin} heading />
+      <PageCrumbs
+        origin={origin}
+        heading
+        actions={
+          !archives && (
+            <Button
+              variant="secondary"
+              startIcon={<Icon icon={Plus} />}
+              onClick={startCreating}
+            >
+              {t('boards.create')}
+            </Button>
+          )
+        }
+      />
+      {!archives && (
+        <Typography color="textSecondary" className="u-mb-1">
+          {t('boards.subtitle')}
+        </Typography>
+      )}
       {boards.isError && (
         <Typography role="alert">{t('boards.loadFailed')}</Typography>
       )}
@@ -239,7 +261,7 @@ export function BoardsScreen({
         (!archives ? (
           <EmptyState
             icon={Mosaic}
-            title={t('boards.empty')}
+            title={t('boards.emptyTitle')}
             text={t('boards.emptyHint')}
             action={
               <Button startIcon={<Icon icon={Plus} />} onClick={startCreating}>
@@ -355,31 +377,5 @@ function BoardSection({
       </Typography>
       <CardGrid label={title}>{children}</CardGrid>
     </section>
-  )
-}
-
-function LeftNotice(): ReactElement | null {
-  const { t } = useI18n()
-  const location = useLocation()
-  const navigate = useNavigate()
-  const arrived = (location.state as LeftBoard | null)?.left
-  const [left, setLeft] = useState(arrived)
-  // Once: back, forward or a reload to this entry must not say it again
-  useEffect(() => {
-    if (arrived) void navigate(location, { replace: true, state: null })
-  }, [arrived, location, navigate])
-  if (!left) return null
-  return (
-    <Toast
-      open
-      autoHideDuration={6000}
-      onClose={(_, reason) => {
-        if (reason !== 'clickaway') setLeft(undefined)
-      }}
-    >
-      <Alert severity="info" role="status">
-        {t('leave.done', { name: left })}
-      </Alert>
-    </Toast>
   )
 }

@@ -10,6 +10,8 @@ interface Summary {
   doneTasks: number
   totalTasks: number
   lateTasks: number
+  myOpenTasks: number
+  endDate: string | null
   members: { email: string }[]
   memberCount: number
 }
@@ -195,6 +197,53 @@ describe('favorite boards', () => {
     expect(await lateIn(zone)).toBe(2)
     // A day or two behind Kiritimati, where the Logo is not late yet.
     expect(await lateIn('Pacific/Pago_Pago')).toBe(1)
+  })
+
+  it('counts the open top-level tasks assigned to the reader', async () => {
+    const alice = aUser()
+    const bob = aUser({ organizationId: alice.organizationId })
+    const design = await aBoard(alice, 'Design', 'DES')
+    await api.as(alice).post(`/boards/${design.id}/invites`, {
+      email: bob.email,
+      role: 'editor'
+    })
+    await listed(bob)
+    const at = `/boards/${design.id}/tasks`
+    const add = async (title: string, userIds: string[], parentId?: string) => {
+      const { id } = (
+        await api
+          .as(alice)
+          .post(at, parentId ? { title, parentId } : { title, sectionId: null })
+      ).json<{ id: string }>()
+      await api.as(alice).put(`${at}/${id}/assignees`, { userIds })
+      return id
+    }
+    const logo = await add('Logo', [alice.userId, bob.userId])
+    await add('Sketch', [alice.userId], logo)
+    await add('Poster', [bob.userId])
+    const banner = await add('Banner', [alice.userId])
+    await api.as(alice).post(`${at}/${banner}/complete`, { state: 'completed' })
+
+    const mineOf = async (user: TestUser) =>
+      (await listed(user)).find(board => board.id === design.id)?.myOpenTasks
+
+    expect(await mineOf(alice)).toBe(1)
+    expect(await mineOf(bob)).toBe(2)
+  })
+
+  it('lists the end date of each board', async () => {
+    const alice = aUser()
+    const design = await aBoard(alice, 'Design', 'DES')
+    await api
+      .as(alice)
+      .put(`/boards/${design.id}/end-date`, { endDate: '2027-03-31' })
+
+    const boards = await listed(alice)
+
+    expect(boards.find(board => board.id === design.id)?.endDate).toBe(
+      '2027-03-31'
+    )
+    expect(boards.find(board => board.name === 'Inbox')?.endDate).toBeNull()
   })
 
   it('keeps favorites personal', async () => {

@@ -42,6 +42,9 @@ export interface BoardSummary {
   totalTasks: number
   /** Open top-level tasks due before today. */
   lateTasks: number
+  /** Open top-level tasks assigned to the person. */
+  myOpenTasks: number
+  endDate: string | null
   /** When the person joined the board's project. */
   joinedAt: string
   /** Who invited the person: null on their own boards and a space's. */
