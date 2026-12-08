@@ -156,4 +156,4 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: framed in Twake Space, the embedded view reports whether its page has left its top, from the window, and reports its top again when it goes away. Space folds its header on a phone while it has.
 - Decided by: agent (issue [#1003](https://github.com/linagora/twake-tasks/issues/1003)), to be confirmed by Khaled Ferjani
 - Why: the embedded view grows the frame's page rather than scrolling in an element of its own, so the window's scroll is the one the person sees.
-- Scope: the embed layout, every embedded page (project, board, task).
+- Scope: the embed layout, its project and board pages. A task panel or a dialog scrolls in its own drawer over the page and is not reported.
