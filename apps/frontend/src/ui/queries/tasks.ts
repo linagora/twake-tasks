@@ -28,7 +28,7 @@ import {
 } from '@/application/newTask'
 import { useBoardsApi } from '@/ui/boards/BoardsApiProvider'
 import { useI18n } from '@/ui/i18n/useI18n'
-import { useBoards } from '@/ui/queries/boards'
+import { readBoard, useBoards } from '@/ui/queries/boards'
 import { keys } from '@/ui/queries/keys'
 
 export function useCreateTask(
@@ -288,13 +288,18 @@ export function useSetFollowing(
 export function useNewTask(): UseMutationResult<
   { boardId: string; key: string },
   Error,
-  { boardId: string; draft: NewTaskDraft; started?: StartedTask | undefined }
+  {
+    boardId: string
+    draft: NewTaskDraft
+    started?: StartedTask | undefined
+    onStarted?: (task: StartedTask) => void
+  }
 > {
   const api = useBoardsApi()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ boardId, draft, started }) =>
-      createTask(api, boardId, draft, started),
+    mutationFn: ({ boardId, draft, started, onStarted }) =>
+      createTask(api, boardId, draft, started, onStarted),
     // The template is gone, or out of reach: the picker drops it once reloaded.
     onError: error =>
       error instanceof ApiError && error.code === 'invalid_template'
@@ -326,6 +331,7 @@ export function useNewTaskBoard(
   boardFailed: boolean
 } {
   const api = useBoardsApi()
+  const queryClient = useQueryClient()
   const targets = useBoards().data?.filter(
     each =>
       isEditable(each) &&
@@ -335,9 +341,12 @@ export function useNewTaskBoard(
     targets &&
     (targets.find(each => each.id === picked) ??
       defaultBoard(targets, inBoardId))
+  // As `useBoard`, whose live version keeps a board on screen fresh: the
+  // dialog reads the cached board instead of all its tasks again.
   const named = useQuery({
     queryKey: keys.board(chosen?.id ?? ''),
-    queryFn: chosen ? () => api.getBoard(chosen.id) : skipToken
+    queryFn: chosen ? readBoard(api, queryClient, chosen.id) : skipToken,
+    staleTime: Infinity
   })
   return { targets, chosen, board: named.data, boardFailed: named.isError }
 }

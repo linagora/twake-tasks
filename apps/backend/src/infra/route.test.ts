@@ -1,3 +1,4 @@
+import { boardTask } from '@twake-tasks/api-contract'
 import { pino } from 'pino'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -162,6 +163,143 @@ describe('a declared route', () => {
     const response = await serverWith(signedIn, null).inject('/things')
 
     expect(response.statusCode).toBe(401)
+  })
+
+  it('writes only what its response schema declares', async () => {
+    const app = createServer({
+      logger: pino({ level: 'silent' }),
+      isReady: () => Promise.resolve(true)
+    })
+    const match = z.union([
+      z.object({ field: z.literal('title') }),
+      z.object({ field: z.literal('comment'), commentId: z.string() })
+    ])
+    registerRoutes(
+      app,
+      { requireIdentity: signedIn, identify: () => alice, refusalStatus },
+      [
+        defineRoute({
+          method: 'GET',
+          url: '/described',
+          access: { on: 'self' },
+          response: z.object({
+            things: z.array(
+              z.object({
+                name: z.string(),
+                doneAt: z.iso.datetime({ offset: true }).nullable(),
+                match: match.nullable()
+              })
+            )
+          }),
+          handler: () =>
+            Promise.resolve({
+              ok: true,
+              value: {
+                things: [
+                  {
+                    name: 'lamp',
+                    doneAt: new Date('2026-11-24T10:00:00Z'),
+                    match: {
+                      field: 'comment',
+                      commentId: 'c1',
+                      secret: 'kept out'
+                    },
+                    secret: 'kept out'
+                  },
+                  { name: 'desk', doneAt: null, match: null }
+                ]
+              }
+            })
+        })
+      ]
+    )
+
+    const response = await app.inject('/described')
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({
+      things: [
+        {
+          name: 'lamp',
+          doneAt: '2026-11-24T10:00:00.000Z',
+          match: { field: 'comment', commentId: 'c1' }
+        },
+        { name: 'desk', doneAt: null, match: null }
+      ]
+    })
+  })
+
+  it('writes the values of custom fields as a typed schema would', async () => {
+    const app = createServer({
+      logger: pino({ level: 'silent' }),
+      isReady: () => Promise.resolve(true)
+    })
+    const task = {
+      id: 't1',
+      key: 'BRD-1',
+      sectionId: null,
+      parentId: null,
+      title: 'With every value',
+      priority: 2,
+      spent: 1.5,
+      estimate: 3,
+      dueDate: null,
+      dueTime: null,
+      dueZone: null,
+      deadline: null,
+      duration: null,
+      recurrence: null,
+      template: null,
+      completedAt: null,
+      canceledAt: null,
+      assignees: [],
+      labels: [],
+      commentCount: 0,
+      fieldValues: {
+        checked: true,
+        unchecked: false,
+        day: '2026-12-07',
+        option: '0b0d4c5e-8f4a-4c1e-9b7e-2f5d1c3a4b6d',
+        options: ['a "quoted" id', 'b'],
+        none: [],
+        number: -12.25,
+        whole: 3
+      },
+      blockers: [],
+      position: 'a0'
+    }
+    const { spent, estimate, fieldValues, ...plain } = task
+    void spent
+    void estimate
+    void fieldValues
+    const tasks = [task, { ...plain, id: 't2' }]
+    // The same schema, but for a values schema of its own, which the
+    // serializer types.
+    const typed = boardTask.extend({
+      fieldValues: z
+        .record(
+          z.string(),
+          z.union([z.boolean(), z.number(), z.string(), z.array(z.string())])
+        )
+        .optional()
+    })
+    const routeFor = (url: string, task: typeof boardTask) =>
+      defineRoute({
+        method: 'GET',
+        url,
+        access: { on: 'self' },
+        response: z.object({ tasks: z.array(task) }),
+        handler: () => Promise.resolve({ ok: true, value: { tasks } })
+      })
+    registerRoutes(
+      app,
+      { requireIdentity: signedIn, identify: () => alice, refusalStatus },
+      [routeFor('/untyped', boardTask), routeFor('/typed', typed)]
+    )
+
+    const untyped = (await app.inject('/untyped')).body
+    expect(untyped).toBe((await app.inject('/typed')).body)
+    expect(JSON.parse(untyped)).toEqual({ tasks })
   })
 
   it('answers a public route without checking the identity', async () => {

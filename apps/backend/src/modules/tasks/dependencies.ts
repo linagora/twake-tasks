@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import {
@@ -7,6 +7,7 @@ import {
   bumpBoard,
   bumpBoards,
   checkRole,
+  lockBoards,
   roleOn,
   sections,
   shownTaskOf,
@@ -48,9 +49,19 @@ async function check(tx: Tx, condition: SQL) {
   return row?.yes === true
 }
 
+// The cycle check reads every link of the organization, so its links are added
+// one at a time. B2C links share one lock: a moved task or board keeps its
+// links, so a cycle can cross projects. Taken before any board lock, so that
+// rolling back the board locks to take them again keeps it.
+async function lockLinkGraph(tx: Tx, identity: Identity) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`task_links:${identity.organizationId ?? ''}`}, 0))`
+  )
+}
+
 // A linked task on a board the person cannot open shows as such, without its
 // key or title. An archived or trashed one is left out until it is restored.
-async function linksOf(tx: Tx, userId: string, taskId: string) {
+export async function linksOf(tx: Tx, userId: string, taskId: string) {
   const accessible = accessibleBoards(tx, userId)
   const otherId = sql<string>`case when ${taskLinks.blockedTaskId} = ${taskId}
     then ${taskLinks.blockingTaskId} else ${taskLinks.blockedTaskId} end`
@@ -111,6 +122,32 @@ async function linksOf(tx: Tx, userId: string, taskId: string) {
   }
 }
 
+async function boardOf(tx: Tx, taskId: string) {
+  const [task] = await tx
+    .select({ boardId: tasks.boardId })
+    .from(tasks)
+    .where(eq(tasks.id, taskId))
+  return task?.boardId
+}
+
+// The other task can move to a third board while this waits for the lock on
+// its old one, and locking the third one then would break the id order. Rolling
+// back to the savepoint releases the locks taken, to take them again in order.
+async function lockBothBoards(tx: Tx, boardId: string, otherId: string) {
+  let otherBoardId = await boardOf(tx, otherId)
+  for (;;) {
+    await tx.execute(sql`savepoint link_boards`)
+    await lockBoards(tx, inArray(boards.id, [boardId, otherBoardId ?? boardId]))
+    const now = await boardOf(tx, otherId)
+    if (now === otherBoardId) {
+      await tx.execute(sql`release savepoint link_boards`)
+      return otherBoardId
+    }
+    await tx.execute(sql`rollback to savepoint link_boards`)
+    otherBoardId = now
+  }
+}
+
 export function createDependencyStore(db: Db) {
   return {
     listLinks(identity: Identity, boardId: string, taskId: string) {
@@ -131,6 +168,8 @@ export function createDependencyStore(db: Db) {
     ) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
+        await lockLinkGraph(tx, identity)
+        await lockBothBoards(tx, boardId, link.taskId)
         const board = await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)
         if (link.taskId === taskId) throw new Refused('invalid_link')
@@ -161,9 +200,14 @@ export function createDependencyStore(db: Db) {
         }
         const [blocking, blocked] =
           link.kind === 'blockedBy' ? [other.id, taskId] : [taskId, other.id]
-        if (await check(tx, blocksInTurn(blocked, blocking))) {
-          throw new Refused('link_cycle')
-        }
+        await tx.execute(
+          sql`select set_config('app.link_cycle_check', 'on', true)`
+        )
+        const cycle = await check(tx, blocksInTurn(blocked, blocking))
+        await tx.execute(
+          sql`select set_config('app.link_cycle_check', '', true)`
+        )
+        if (cycle) throw new Refused('link_cycle')
         await tx
           .insert(taskLinks)
           .values({
@@ -187,6 +231,7 @@ export function createDependencyStore(db: Db) {
     ) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
+        const otherBoardId = await lockBothBoards(tx, boardId, otherId)
         await bumpBoard(tx, boardId)
         await shownTaskOf(tx, boardId, taskId)
         const removed = await tx
@@ -205,12 +250,8 @@ export function createDependencyStore(db: Db) {
           )
           .returning({ id: taskLinks.blockedTaskId })
         if (removed.length === 0) throw new Refused('not_found')
-        const [other] = await tx
-          .select({ boardId: tasks.boardId })
-          .from(tasks)
-          .where(eq(tasks.id, otherId))
-        if (other && other.boardId !== boardId) {
-          await bumpBoards(tx, eq(boards.id, other.boardId))
+        if (otherBoardId && otherBoardId !== boardId) {
+          await bumpBoards(tx, eq(boards.id, otherBoardId))
         }
         return null
       })

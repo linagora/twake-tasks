@@ -2,7 +2,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/application/boards'
-import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import {
+  aBoard,
+  aTask,
+  fakeBoardsApi,
+  boardReadsOf
+} from '@/testing/fakeBoardsApi'
 import { renderRoute } from '@/testing/renderWithProviders'
 import { typeRichText } from '@/testing/richText'
 
@@ -266,9 +271,10 @@ describe('TaskPanel', () => {
     renderRoute(`/boards/${board.id}`, { boardsApi })
 
     const panel = await openLogo()
-    fireEvent.keyDown(panel.getByRole('button', { name: 'Edit description' }), {
-      key: 'Escape'
-    })
+    fireEvent.keyDown(
+      await panel.findByRole('button', { name: 'Edit description' }),
+      { key: 'Escape' }
+    )
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'DES-1 Logo' })).toBeNull()
@@ -305,6 +311,73 @@ describe('TaskPanel', () => {
       expect(boardsApi.editTask).toHaveBeenCalledWith(board.id, logo.id, {
         priority: 2
       })
+    })
+  })
+
+  it('shows a new priority without reading the board again', async () => {
+    const { board, boardsApi } = logoBoard()
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const panel = await openLogo()
+    const reads = boardReadsOf(boardsApi)
+    const priority = panel.getByRole('combobox', { name: 'Priority' })
+    fireEvent.mouseDown(priority)
+    fireEvent.click(await screen.findByRole('option', { name: 'Priority 2' }))
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveResolved()
+    })
+    await act(() => Promise.resolve())
+
+    expect(
+      within(priority).getByRole('img', { name: 'Priority 2' })
+    ).toBeVisible()
+    expect(boardsApi.getBoard).toHaveBeenCalledTimes(reads)
+  })
+
+  it('reads again only the history of a task given a new priority', async () => {
+    const { board, boardsApi } = logoBoard()
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const panel = await openLogo()
+    fireEvent.click(panel.getByRole('tab', { name: 'History' }))
+    await waitFor(() => {
+      expect(boardsApi.listHistory).toHaveResolved()
+    })
+    await act(() => Promise.resolve())
+    const history = boardsApi.listHistory.mock.calls.length
+    const reads = [
+      boardsApi.getDescription,
+      boardsApi.listComments,
+      boardsApi.listLinks,
+      boardsApi.listReminders,
+      boardsApi.following
+    ].map(read => [read, read.mock.calls.length] as const)
+    fireEvent.mouseDown(panel.getByRole('combobox', { name: 'Priority' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Priority 2' }))
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveResolved()
+    })
+    await waitFor(() => {
+      expect(boardsApi.listHistory).toHaveBeenCalledTimes(history + 1)
+    })
+
+    for (const [read, count] of reads) {
+      expect(read).toHaveBeenCalledTimes(count)
+    }
+  })
+
+  it('reads the board again when it changed since it was read', async () => {
+    const { board, boardsApi } = logoBoard()
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const panel = await openLogo()
+    const reads = boardsApi.getBoard.mock.calls.length
+    board.version += 1
+    fireEvent.mouseDown(panel.getByRole('combobox', { name: 'Priority' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Priority 2' }))
+
+    await waitFor(() => {
+      expect(boardReadsOf(boardsApi)).toBe(reads + 1)
     })
   })
 
@@ -652,6 +725,25 @@ describe('TaskPanel', () => {
       })
     })
 
+    it('closes on Escape with the focus on the body or the sidebar', async () => {
+      const { board, boardsApi } = logoBoard()
+      const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      await openLogo()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'DES-1 Logo' })).toBeNull()
+      })
+
+      await openLogo()
+      fireEvent.keyDown(screen.getByRole('link', { name: 'My tasks' }), {
+        key: 'Escape'
+      })
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('')
+      })
+    })
+
     it('asks before another task takes the place of an unsaved one', async () => {
       const { board, boardsApi } = logoBoard()
       board.tasks.push(
@@ -778,6 +870,41 @@ describe('TaskPanel', () => {
           'bob'
         ])
       })
+    })
+
+    it('assigns its reader a task nobody is assigned, in one click', async () => {
+      const { board, logo, boardsApi } = logoBoard()
+      board.members = [
+        { userId: 'alice', email: 'Alice@example.com', name: 'Alice Martin' }
+      ]
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const panel = await openLogo()
+      fireEvent.click(panel.getByRole('button', { name: 'assign yourself' }))
+
+      await waitFor(() => {
+        expect(boardsApi.setAssignees).toHaveBeenCalledWith(board.id, logo.id, [
+          'alice'
+        ])
+      })
+      expect(
+        await panel.findByRole('button', { name: 'Unassign Alice Martin' })
+      ).toBeVisible()
+      expect(
+        panel.queryByRole('button', { name: 'assign yourself' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('offers to assign yourself only to a member of the board', async () => {
+      const { board, boardsApi } = logoBoard()
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const panel = await openLogo()
+
+      expect(panel.getByText('Nobody')).toBeVisible()
+      expect(
+        panel.queryByRole('button', { name: 'assign yourself' })
+      ).not.toBeInTheDocument()
     })
 
     it('copies the link of the task and says so', async () => {

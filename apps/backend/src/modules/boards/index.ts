@@ -1,28 +1,37 @@
 export {
+  accessChecks,
   accessibleBoards,
   checkBoardAccess,
-  checkProjectAccess,
   checkRole,
   liveBoards,
   looksOn,
   memberLooks,
   memberNames,
   membersOf,
+  membersOfProjects,
   roleIn,
   roleOn,
   settingsOfMember,
+  type LooksOf,
   type Role
 } from './access.ts'
-export { describeTasks, shown } from './describe.ts'
+export {
+  describedColumns,
+  describeTasks,
+  describeTasksOf,
+  shown
+} from './describe.ts'
+export { followFieldValues } from './fieldCopies.ts'
 export { freeKeyPrefix } from './keyPrefixes.ts'
-export { labelsOn } from './labels.ts'
+export { labelsOn, labelsOnProjects } from './labels.ts'
 export {
   endAccess,
   endAccessOutside,
   eraseOrganization,
   forgetPerson,
   forgetReadNotifications,
-  leaveTemplatesOutside
+  leaveTemplatesOutside,
+  NOTIFICATIONS_LISTED
 } from './lifecycle.ts'
 export {
   APP_NAME,
@@ -58,6 +67,8 @@ export {
   taskAssignees,
   taskFollowers,
   taskHistory,
+  taskFieldOptions,
+  taskFieldValues,
   taskLabels,
   taskLinks,
   taskReminders,
@@ -72,9 +83,15 @@ export { addDefaultSections } from './store.ts'
 export {
   completionFor,
   inSection,
-  positionBetween,
   sectionOf,
   shownTaskOf,
-  taskOf
+  taskOf,
+  taskPositionIn
 } from './taskRows.ts'
-export { bumpBoard, bumpBoards, bumpProjects } from './versions.ts'
+export {
+  bumpBoard,
+  bumpBoards,
+  bumpProjects,
+  lockBoards,
+  shareBoard
+} from './versions.ts'

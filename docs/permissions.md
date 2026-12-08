@@ -34,6 +34,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `POST /api/notifications/:notificationId/read`
 - `POST /api/notifications/read`
 - `GET /api/notifications/unread`
+- `GET /api/notifications/unread-count`
 - `GET /api/people`
 - `GET /api/projects`
 - `GET /api/search`
@@ -48,6 +49,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `GET /api/boards/:boardId`
 - `GET /api/boards/:boardId/archived`
 - `GET /api/boards/:boardId/background/:imageId`
+- `GET /api/boards/:boardId/changes`
 - `GET /api/boards/:boardId/events`
 - `GET /api/boards/:boardId/export`
 - `DELETE /api/boards/:boardId/favorite`
@@ -62,6 +64,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `DELETE /api/boards/:boardId/tasks/:taskId/comments/:commentId/reactions/:emoji`
 - `PUT /api/boards/:boardId/tasks/:taskId/comments/:commentId/reactions/:emoji`
 - `GET /api/boards/:boardId/tasks/:taskId/description`
+- `GET /api/boards/:boardId/tasks/:taskId/details`
 - `DELETE /api/boards/:boardId/tasks/:taskId/follow`
 - `GET /api/boards/:boardId/tasks/:taskId/follow`
 - `PUT /api/boards/:boardId/tasks/:taskId/follow`
@@ -86,6 +89,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `POST /api/boards/:boardId/tasks/:taskId/complete`
 - `PUT /api/boards/:boardId/tasks/:taskId/description`
 - `POST /api/boards/:boardId/tasks/:taskId/duplicate`
+- `PUT /api/boards/:boardId/tasks/:taskId/fields/:fieldId`
 - `PUT /api/boards/:boardId/tasks/:taskId/labels`
 - `POST /api/boards/:boardId/tasks/:taskId/links`
 - `DELETE /api/boards/:boardId/tasks/:taskId/links/:otherId`
@@ -104,7 +108,12 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `PUT /api/boards/:boardId/background/image`
 - `DELETE /api/boards/:boardId/board-template`
 - `PUT /api/boards/:boardId/board-template`
+- `POST /api/boards/:boardId/custom-fields`
+- `DELETE /api/boards/:boardId/custom-fields/:fieldId`
+- `PATCH /api/boards/:boardId/custom-fields/:fieldId`
+- `GET /api/boards/:boardId/custom-fields/:fieldId/usage`
 - `PUT /api/boards/:boardId/default-layout`
+- `PATCH /api/boards/:boardId/fields`
 - `POST /api/boards/:boardId/invites`, refused on a managed project
 - `DELETE /api/boards/:boardId/invites/:inviteId`, refused on a managed project
 - `DELETE /api/boards/:boardId/members/:userId`, or any member on themselves, refused on a managed project

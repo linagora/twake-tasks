@@ -9,6 +9,9 @@ DECLARE
 BEGIN
   IF NEW.field = 'created' THEN
     PERFORM follow_task(NEW.task_id, NEW.actor_id);
+  ELSIF NEW.field IN ('spent', 'estimate') THEN
+    -- Logging time stays in the history but pings no follower.
+    NULL;
   ELSIF current_setting('app.importing', true) = 'on' THEN
     -- An import notifies no one, one notification per imported task would
     -- bury the rest.

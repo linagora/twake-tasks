@@ -1,10 +1,23 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
 import { findEmptyState } from '@/testing/emptyState'
 import { renderRoute } from '@/testing/renderWithProviders'
 import { formatDay, localToday, localZone } from '@/ui/boards/dueLabel'
+
+// Each render of a row highlights its title once.
+const titleRenders = vi.hoisted(() => new Map<string, number>())
+vi.mock(import('@/ds/Highlight'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    Highlight: (props: Parameters<typeof actual.Highlight>[0]) => {
+      titleRenders.set(props.text, (titleRenders.get(props.text) ?? 0) + 1)
+      return actual.Highlight(props)
+    }
+  }
+})
 
 const day = (offset: number) => {
   const date = new Date(`${localToday()}T00:00:00Z`)
@@ -133,6 +146,76 @@ describe('AgendaScreen', () => {
     expect(screen.getByRole('button', { name: 'Poster' })).toHaveFocus()
   })
 
+  it('closes a sub-task listed without its parent back to the list', async () => {
+    const { design, boardsApi } = boards()
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Sketch',
+        dueDate: day(0),
+        parentId: design.tasks[2]?.id ?? null
+      })
+    )
+    const { router } = renderRoute('/today', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sketch' }))
+    const sketch = within(
+      await screen.findByRole('dialog', { name: /^DES-4 Sketch/ })
+    )
+    await sketch.findByRole('link', { name: 'Design' })
+    fireEvent.click(sketch.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('')
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens a sub-task listed with its parent once, over its parent', async () => {
+    const { design, boardsApi } = boards()
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Sketch',
+        dueDate: day(0),
+        parentId: design.tasks[0]?.id ?? null
+      })
+    )
+    renderRoute('/today', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sketch' }))
+    await screen.findByRole('dialog', { name: /^DES-1 Logo/ })
+    // A second panel of it would match twice.
+    const sketch = await screen.findByRole('dialog', { name: /^DES-4 Sketch/ })
+    fireEvent.click(within(sketch).getByRole('button', { name: 'Close' }))
+
+    await screen.findByRole('dialog', { name: /^DES-1 Logo/ })
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /^DES-4 Sketch/ })
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  it('opens a sub-task once over its parent listed in another group', async () => {
+    const { design, boardsApi } = boards()
+    design.tasks.push(
+      aTask(null, {
+        key: 'DES-4',
+        title: 'Sketch',
+        dueDate: day(0),
+        parentId: design.tasks[1]?.id ?? null
+      })
+    )
+    renderRoute('/today', { boardsApi })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sketch' }))
+    await screen.findByRole('dialog', { name: /^DES-2 Poster/ })
+    expect(
+      await screen.findByRole('dialog', { name: /^DES-4 Sketch/ })
+    ).toBeVisible()
+  })
+
   it('refreshes Today once the task opened over it closes', async () => {
     const { boardsApi } = boards()
     renderRoute('/today', { boardsApi })
@@ -157,6 +240,25 @@ describe('AgendaScreen', () => {
     await waitFor(() => {
       expect(boardsApi.agenda).toHaveBeenCalledTimes(2)
     })
+  })
+
+  it('does not render the other rows again when a task opens and closes', async () => {
+    const { boardsApi } = boards()
+    renderRoute('/today', { boardsApi })
+
+    await screen.findByRole('button', { name: 'Logo' })
+    const before = titleRenders.get('Logo')
+    fireEvent.click(screen.getByRole('button', { name: 'Poster' }))
+    const panel = within(
+      await screen.findByRole('dialog', { name: /^DES-2 Poster/ })
+    )
+    await panel.findAllByRole('term')
+    fireEvent.click(panel.getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(titleRenders.get('Logo')).toBe(before)
   })
 
   it('keeps Today as it is when the open task is clicked again', async () => {
@@ -355,6 +457,182 @@ describe('AgendaScreen', () => {
       await screen.findByRole('dialog', { name: 'Create a task' })
     ).toBeVisible()
     expect(router.state.location.search).toBe('?new=task&assign=me')
+  })
+
+  describe('quick actions of My tasks', () => {
+    const me = { userId: 'me', email: 'me@example.com', name: null }
+    const rowOf = async (name: string) =>
+      within(await screen.findByRole('listitem', { name }))
+
+    it('moves a late task to today, or a day after its due date', async () => {
+      const design = aBoard({ keyPrefix: 'DES' })
+      const [toDo] = design.sections
+      design.tasks = [
+        aTask(toDo ?? null, {
+          key: 'DES-1',
+          title: 'Poster',
+          dueDate: day(-2),
+          deadline: day(-1),
+          assignees: [me]
+        }),
+        aTask(null, {
+          key: 'DES-2',
+          title: 'Flyer',
+          dueDate: day(3),
+          assignees: [me]
+        })
+      ]
+      const boardsApi = fakeBoardsApi([design])
+      renderRoute('/mine', { boardsApi })
+
+      const flyer = await rowOf('DES-2 Flyer')
+      expect(
+        flyer.queryByRole('button', { name: 'Move to today' })
+      ).not.toBeInTheDocument()
+      fireEvent.click(flyer.getByRole('button', { name: 'Push by a day' }))
+      await waitFor(() => {
+        expect(boardsApi.editTask).toHaveBeenCalledWith(
+          design.id,
+          design.tasks[1]?.id,
+          { dueDate: day(4) }
+        )
+      })
+
+      const poster = await rowOf('DES-1 Poster')
+      fireEvent.click(poster.getByRole('button', { name: 'Move to today' }))
+      expect(
+        within(await screen.findByRole('region', { name: 'Today' })).getByText(
+          'Poster'
+        )
+      ).toBeVisible()
+      // The deadline keeps its gap to the due date.
+      expect(boardsApi.editTask).toHaveBeenLastCalledWith(
+        design.id,
+        design.tasks[0]?.id,
+        { dueDate: day(0), deadline: day(1) }
+      )
+    })
+
+    it('marks a task done, in its board’s Done section when it has sections', async () => {
+      const design = aBoard({ keyPrefix: 'DES' })
+      const [toDo, , done] = design.sections
+      const posterTask = aTask(toDo ?? null, {
+        key: 'DES-1',
+        title: 'Poster',
+        assignees: [me]
+      })
+      const flyerTask = aTask(null, {
+        key: 'DES-2',
+        title: 'Flyer',
+        assignees: [me]
+      })
+      design.tasks = [posterTask, flyerTask]
+      const boardsApi = fakeBoardsApi([design])
+      renderRoute('/mine', { boardsApi })
+      const boardReads = boardsApi.getBoard.mock.calls.length
+
+      const poster = await rowOf('DES-1 Poster')
+      expect(
+        poster.queryByRole('button', { name: 'Push by a day' })
+      ).not.toBeInTheDocument()
+      fireEvent.click(poster.getByRole('button', { name: 'Mark as done' }))
+      await waitFor(() => {
+        expect(screen.queryByText('Poster')).not.toBeInTheDocument()
+      })
+      // The server picks the Done section: the board is not read for it.
+      expect(boardsApi.completeTask).toHaveBeenCalledWith(
+        design.id,
+        posterTask.id,
+        'completed'
+      )
+      expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads)
+      expect(posterTask.sectionId).toBe(done?.id)
+
+      fireEvent.click(
+        (await rowOf('DES-2 Flyer')).getByRole('button', {
+          name: 'Mark as done'
+        })
+      )
+      await waitFor(() => {
+        expect(screen.queryByText('Flyer')).not.toBeInTheDocument()
+      })
+      expect(boardsApi.completeTask).toHaveBeenCalledWith(
+        design.id,
+        flyerTask.id,
+        'completed'
+      )
+    })
+
+    it('says a task marked done is still blocked', async () => {
+      const design = aBoard({ keyPrefix: 'DES' })
+      design.tasks = [
+        aTask(null, {
+          key: 'DES-2',
+          title: 'Flyer',
+          assignees: [me],
+          blockers: [{ key: 'DES-1', title: 'Poster' }]
+        })
+      ]
+      renderRoute('/mine', { boardsApi: fakeBoardsApi([design]) })
+
+      fireEvent.click(
+        (await rowOf('DES-2 Flyer')).getByRole('button', {
+          name: 'Mark as done'
+        })
+      )
+      expect(
+        await screen.findByText('DES-2 is still blocked by DES-1.')
+      ).toBeVisible()
+    })
+
+    it('says when the board has no Done section to complete the task in', async () => {
+      const design = aBoard({ name: 'Design', keyPrefix: 'DES' })
+      design.sections = design.sections.filter(
+        section => section.category !== 'completed'
+      )
+      design.tasks = [
+        aTask(design.sections[0] ?? null, {
+          key: 'DES-1',
+          title: 'Poster',
+          assignees: [me]
+        })
+      ]
+      const boardsApi = fakeBoardsApi([design])
+      renderRoute('/mine', { boardsApi })
+
+      fireEvent.click(
+        (await rowOf('DES-1 Poster')).getByRole('button', {
+          name: 'Mark as done'
+        })
+      )
+      expect(
+        await screen.findByText(
+          'Design has no Done section to move the task to.'
+        )
+      ).toBeVisible()
+      expect(boardsApi.moveTask).not.toHaveBeenCalled()
+      expect(design.tasks[0]?.completedAt).toBeNull()
+    })
+
+    it('offers none on a board I only view', async () => {
+      const design = aBoard({ keyPrefix: 'DES', role: 'viewer' })
+      design.tasks = [
+        aTask(null, { key: 'DES-1', title: 'Poster', assignees: [me] })
+      ]
+      const web = aBoard({ name: 'Web', keyPrefix: 'WEB' })
+      web.tasks = [
+        aTask(null, { key: 'WEB-1', title: 'Landing', assignees: [me] })
+      ]
+      renderRoute('/mine', { boardsApi: fakeBoardsApi([design, web]) })
+
+      expect(
+        await (
+          await rowOf('WEB-1 Landing')
+        ).findByRole('button', { name: 'Mark as done' })
+      ).toBeVisible()
+      const poster = await rowOf('DES-1 Poster')
+      expect(poster.queryByRole('button', { name: 'Mark as done' })).toBeNull()
+    })
   })
 
   it('shows placeholders while the tasks load', async () => {

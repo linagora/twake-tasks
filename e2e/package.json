@@ -1,13 +1,14 @@
 {
   "name": "@twake-tasks/e2e",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "stack:up": "./stack.sh up",
     "stack:down": "./stack.sh down",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint": "rs lint -c ../rstack.config.mjs",
+    "format": "rs fmt -c ../rstack.config.mjs",
+    "format:check": "rs fmt --check -c ../rstack.config.mjs",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run format:check && npm run typecheck",
     "test": "playwright test"

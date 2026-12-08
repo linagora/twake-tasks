@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Task } from '@/domain/board'
 import { aBoard, aTask } from '@/testing/fakeBoardsApi'
 import {
   NO_FILTER,
   criteriaCount,
+  fitFilter,
   readFilter,
   savedCriteria,
   taskMatches,
@@ -27,7 +29,10 @@ const matches = (
 
 describe('taskMatches', () => {
   it('finds the text in the title or the key, ignoring case and accents', () => {
-    const task = aTask(todo ?? null, { key: 'EVT-12', title: 'Book the Vénue' })
+    const task = aTask(todo ?? null, {
+      key: 'EVT-12',
+      title: 'Book the Vénue'
+    })
     expect(matches({ text: 'venue' }, task)).toBe(true)
     expect(matches({ text: 'evt-12' }, task)).toBe(true)
     expect(matches({ text: 'book venue' }, task)).toBe(true)
@@ -76,7 +81,8 @@ describe('the filter in the URL', () => {
       assignee: ['me', 'bob'],
       label: ['Urgent'],
       priority: [1],
-      due: ['overdue']
+      due: ['overdue'],
+      fields: { f1: ['checked'], f2: ['o1', 'o2'] }
     }
     const params = writeFilter(
       new URLSearchParams('task=EVT-1&due=2026-11-05'),
@@ -85,14 +91,90 @@ describe('the filter in the URL', () => {
     expect(params.get('task')).toBe('EVT-1')
     expect(params.get('due')).toBe('2026-11-05')
     expect(readFilter(params)).toEqual(filter)
-    expect(criteriaCount(filter)).toBe(5)
+    expect(params.getAll('field')).toEqual(['f1:checked', 'f2:o1', 'f2:o2'])
+    expect(criteriaCount(filter)).toBe(7)
     expect(readFilter(writeFilter(params, NO_FILTER))).toEqual(NO_FILTER)
   })
 
   it('drops values it does not know', () => {
-    expect(readFilter(new URLSearchParams('priority=9&when=later'))).toEqual(
-      NO_FILTER
+    expect(
+      readFilter(new URLSearchParams('priority=9&when=later&field=x&field=:y'))
+    ).toEqual(NO_FILTER)
+  })
+})
+
+describe('fitFilter', () => {
+  const fielded = aBoard({
+    customFields: [
+      {
+        id: 'stage',
+        name: 'Stage',
+        type: 'select',
+        display: 'detail',
+        options: [{ id: 'draft', name: 'Draft', color: null }],
+        unit: null
+      },
+      {
+        id: 'secret',
+        name: 'Secret',
+        type: 'checkbox',
+        display: 'hidden',
+        options: [],
+        unit: null
+      }
+    ]
+  })
+
+  it('drops the fields and options the board no longer has, or hides', () => {
+    fielded.fields.priority = 'hidden'
+    expect(
+      fitFilter(
+        {
+          ...NO_FILTER,
+          priority: [1],
+          label: ['Urgent'],
+          fields: {
+            stage: ['draft', 'gone', 'checked'],
+            secret: ['checked'],
+            deleted: ['set']
+          }
+        },
+        fielded
+      )
+    ).toEqual({
+      ...NO_FILTER,
+      label: ['Urgent'],
+      fields: { stage: ['draft'] }
+    })
+  })
+})
+
+describe('taskMatches on custom fields', () => {
+  const fieldMatches = (
+    fields: BoardFilter['fields'],
+    values: Task['fieldValues']
+  ) =>
+    taskMatches(
+      aTask(null, { fieldValues: values }),
+      { ...NO_FILTER, fields },
+      {
+        myEmail: null,
+        today: '2026-11-04',
+        sections: []
+      }
     )
+
+  it('matches any of the values of each field', () => {
+    expect(fieldMatches({ f: ['checked'] }, { f: true })).toBe(true)
+    expect(fieldMatches({ f: ['unchecked'] }, {})).toBe(true)
+    expect(fieldMatches({ f: ['unchecked'] }, { f: true })).toBe(false)
+    expect(fieldMatches({ f: ['a', 'b'] }, { f: 'b' })).toBe(true)
+    expect(fieldMatches({ f: ['a'] }, { f: ['c', 'a'] })).toBe(true)
+    expect(fieldMatches({ f: ['a'] }, { f: ['c'] })).toBe(false)
+    expect(fieldMatches({ f: ['set'] }, { f: 0 })).toBe(true)
+    expect(fieldMatches({ f: ['empty'] }, { f: 0 })).toBe(false)
+    expect(fieldMatches({ f: ['empty'] }, {})).toBe(true)
+    expect(fieldMatches({ f: ['set'], g: ['checked'] }, { f: 2 })).toBe(false)
   })
 })
 

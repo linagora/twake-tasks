@@ -1,3 +1,10 @@
+import type {
+  ColumnAggregate,
+  CustomField,
+  FieldDisplays,
+  FieldValue
+} from '@/domain/fields'
+
 export const ROLES = ['viewer', 'editor', 'admin'] as const
 export type Role = (typeof ROLES)[number]
 
@@ -76,6 +83,9 @@ export interface Task {
   parentId: string | null
   title: string
   priority: Priority | null
+  /** Days spent and estimated, at most two decimals. */
+  spent: number | null
+  estimate: number | null
   dueDate: string | null
   /** `HH:MM`, the same wall clock time everywhere unless `dueZone` is set. */
   dueTime: string | null
@@ -90,8 +100,12 @@ export interface Task {
   assignees: Person[]
   labels: Label[]
   commentCount: number
+  /** The values of the custom fields of its board, by field id. */
+  fieldValues: Record<string, FieldValue>
   /** The open tasks blocking it, null for one the person cannot open. */
   blockers: ({ key: string; title: string } | null)[]
+  /** Its place in its board's order, as the board's read gives it. */
+  position?: string
 }
 
 /**
@@ -117,7 +131,24 @@ export type ScheduleRule =
   | { kind: 'monthly'; every: number; day: number | 'last' }
   | { kind: 'yearly'; month: number; day: number }
 
-/** When a template makes its task by itself, on `boardId`. */
+/**
+ * Counted from the day of the run: `after` days, months or quarters later.
+ * Without a `time` (HH:mm, in the schedule's zone), the task is due all day.
+ */
+export type DueRule =
+  | { kind: 'days'; after: number; time: string | null }
+  | {
+      kind: 'monthDay'
+      after: number
+      day: number | 'last'
+      time: string | null
+    }
+  | { kind: 'quarterEnd'; after: number; time: string | null }
+
+/**
+ * When a template makes its task by itself, on `boardId`. With `previous`
+ * set to overwrite, a run cancels the open tasks of earlier runs.
+ */
 export interface ScheduleSettings {
   boardId: string
   rule: ScheduleRule
@@ -127,6 +158,8 @@ export interface ScheduleSettings {
   workingDays: boolean
   endsOn: string | null
   paused: boolean
+  due: DueRule | null
+  previous: 'keep' | 'overwrite'
 }
 
 /**
@@ -172,6 +205,7 @@ export function labelName(text: string): string {
     .normalize('NFKC')
     .replace(invisible, (_, kept: string | undefined) => kept ?? '')
     .normalize('NFKC')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -291,8 +325,81 @@ export interface Board {
   /** The emails invited to it, members once they sign in. Admins only. */
   invited: string[]
   labels: Label[]
+  /** How the board shows the built-in fields of its tasks. */
+  fields: FieldDisplays
+  columnAggregate: ColumnAggregate
+  /** The number field the column heads sum, with `columnAggregate` `field`. */
+  columnAggregateField: string | null
+  customFields: CustomField[]
   sections: Section[]
   tasks: Task[]
+}
+
+/**
+ * A board's own fields, its tasks changed since a version, and the ids of the
+ * tasks changed since that it no longer shows.
+ */
+export type BoardChanges = Board & { removed: string[] }
+
+const byPlace = (a: Task, b: Task): number =>
+  a.position === b.position
+    ? a.id < b.id
+      ? -1
+      : 1
+    : (a.position ?? '') < (b.position ?? '')
+      ? -1
+      : 1
+
+const sameIds = <T>(a: T[], b: T[], id: (item: T) => string): boolean =>
+  a.length === b.length && a.map(id).sort().join() === b.map(id).sort().join()
+
+/**
+ * The board read again from what changed since its version: its own fields
+ * from `changes`, the changed tasks in their place, the removed ones dropped.
+ * Undefined when only a whole read can tell: the keys of its tasks change
+ * with its prefix, a member or label that comes back shows again on tasks
+ * unchanged, and a task without its place cannot be placed.
+ */
+export function withChanges(
+  board: Board,
+  changes: BoardChanges
+): Board | undefined {
+  const { removed, ...fields } = changes
+  if (
+    fields.keyPrefix !== board.keyPrefix ||
+    !sameIds(fields.members, board.members, member => member.userId) ||
+    !sameIds(fields.labels, board.labels, label => label.id) ||
+    board.tasks.some(task => task.position === undefined) ||
+    fields.tasks.some(task => task.position === undefined)
+  ) {
+    return undefined
+  }
+  const changed = new Set([...removed, ...fields.tasks.map(task => task.id)])
+  // A renamed member or label shows renamed on the tasks unchanged too.
+  const people = new Map(fields.members.map(member => [member.userId, member]))
+  const named = new Map(fields.labels.map(label => [label.id, label]))
+  const renamed =
+    JSON.stringify(fields.members) !== JSON.stringify(board.members) ||
+    JSON.stringify(fields.labels) !== JSON.stringify(board.labels)
+  // Nothing changed: the same tasks, which the views need not render again.
+  if (changed.size === 0 && !renamed) return { ...fields, tasks: board.tasks }
+  const kept = board.tasks
+    .filter(task => !changed.has(task.id))
+    .map(task =>
+      renamed
+        ? {
+            ...task,
+            assignees: task.assignees.map(
+              person => people.get(person.userId) ?? person
+            ),
+            labels: task.labels.map(label => named.get(label.id) ?? label)
+          }
+        : task
+    )
+  return {
+    ...fields,
+    tasks: changed.size === 0 ? kept : [...kept, ...fields.tasks].sort(byPlace)
+  }
 }
 
 /**

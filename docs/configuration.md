@@ -7,7 +7,7 @@ Read from the environment, and from `apps/backend/.env` in development. The back
 Required:
 
 - `DATABASE_URL`: a `postgres://` URL, with a role that is not a superuser.
-- `RABBITMQ_URL`: an `amqp://` or `amqps://` URL.
+- `RABBITMQ_URL`: an `amqp://` or `amqps://` URL. Its `heartbeat` query parameter (`10`) is the AMQP heartbeat in seconds; see [dependencies](dependencies.md#rabbitmq).
 - `APP_URL`: the public URL of the frontend, used in the links of the emails.
 - `OIDC_ISSUER`: the SSO's `https://` URL.
 - `OIDC_CLIENT_SECRET`: the secret of the backend's client.
@@ -54,6 +54,7 @@ Retention, applied once a day by the `retention` job (see [data lifecycle](data-
 
 - `RETENTION_PROCESSED_EVENTS_DAYS` (`30`): how long the id of a consumed event is kept, so a redelivery of it is ignored. Keep it longer than any redelivery.
 - `RETENTION_READ_NOTIFICATIONS_DAYS` (`180`): how long a notification is kept once it is read.
+- `RETENTION_REVOKED_SESSIONS_DAYS` (`90`): how long a back-channel logout keeps its session refused. Keep it at least as long as the SSO's longest session or refresh token lifetime, or a token of that session is accepted again once its revocation is gone.
 
 RabbitMQ:
 
@@ -75,6 +76,7 @@ Database:
 
 - `DATABASE_POOL_MAX` (`20`): how many connections each replica keeps at most for requests, events and jobs. Each replica also keeps one more connection, which answers `/health/ready`, so a busy pool never fails the probe.
 - `DATABASE_STATEMENT_TIMEOUT_MS` (`5000`): how long a statement of a request may run before Postgres cancels it. The request then gets 503. Jobs, RabbitMQ events and migrations have no such limit. `0` turns it off.
+- `DATABASE_CONNECT_TIMEOUT_MS` (`3000`): how long a connection to Postgres may take to open, and how long a request may wait for one, including behind a busy pool. The request then gets 503, so it answers fast while Postgres is down. Jobs and RabbitMQ events wait behind a busy pool as long as it takes, but each connection the pool opens for them still gives up after this timeout. The pool ignores `PGCONNECT_TIMEOUT` and a `connect_timeout` in `DATABASE_URL`. Migrations still read them.
 - `MIGRATE_ON_START` (`true`): whether each replica migrates the database before it serves. Set it to `false` when the migrate command runs before the replicas (see [deployment](deployment.md#migrations)).
 - `DATABASE_MIGRATION_URL` (`DATABASE_URL`): the `postgres://` URL migrations run through, with the role that owns the tables (see [dependencies](dependencies.md#postgresql)). Each migration grants the role of `DATABASE_URL` the right to read and write every table, and nothing more. It must reach Postgres directly, not through a pooler in transaction mode, since the migration lock belongs to the session.
 
@@ -153,6 +155,7 @@ Security headers. The image builds the Content Security Policy itself, adding th
 
 - `TWAKE_SPACE_ORIGIN`: the TwakeSpace of this deployment, such as `https://space.example.com`: the page the embedded view talks to.
 - `CSP_FRAME_ANCESTORS`: the hosts allowed to frame the [embedded pages](modes.md#embedded-in-twakespace), such as TwakeSpace.
+- `CSP_INTENT_FRAME_ANCESTORS`: the hosts allowed to frame the [intents page](modes.md#cozy-stack-intents), `/intents`, such as Twake Chat. Unset, any host may (`*`), and the page refuses those the intent does not allow. Set, only these and the frontend itself.
 - `CSP_IMG_SRC`: the hosts people's pictures come from, on Twake Workplace.
 - `CSP_CONNECT_SRC`, `CSP_FRAME_SRC`: any other source.
 - `PERMISSIONS_POLICY`: replaces the default policy, which turns off the accelerometer, geolocation, gyroscope, magnetometer, payment and USB.
@@ -164,6 +167,8 @@ Search:
 - `SEARCH_MIN_LENGTH` (`2`): the fewest characters the search screen searches for. Give it the backend's `SEARCH_MIN_LENGTH`.
 
 Error reporting: `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_FEEDBACK_ENABLED`. See [error reporting](error-reporting.md).
+
+Cozy-stack intents: no setting turns the [intents page](modes.md#cozy-stack-intents) on. It calls the stack of each workplace, so it needs `workplaceFqdn` in `SSO_SCOPE` and the workplace origins in `CSP_CONNECT_SRC`.
 
 Twake Drive:
 

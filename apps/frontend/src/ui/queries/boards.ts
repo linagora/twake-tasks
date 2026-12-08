@@ -1,12 +1,14 @@
 import {
   skipToken,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import {
   ApiError,
@@ -19,19 +21,96 @@ import {
   type KeyPrefixCheck,
   type NewBoard,
   type Project,
-  type Shelf
+  type Shelf,
+  type TaskChanges
 } from '@/application/boards'
-import { type Board, type BoardSummary, type Layout } from '@/domain/board'
+import {
+  type Board,
+  type BoardSummary,
+  type Layout,
+  type Task,
+  withChanges
+} from '@/domain/board'
 import { useBoardsApi } from '@/ui/boards/BoardsApiProvider'
 import { localZone } from '@/ui/boards/dueLabel'
 import { keys } from '@/ui/queries/keys'
 
 export const POLL_MS = 60_000
+// Any write marks the boards and agendas stale at once (makeQueryClient), so
+// this only delays changes made by someone else.
+export const LIST_STALE_MS = 30_000
+
+const taskEditKey = (boardId: string) => ['taskEdit', boardId] as const
+
+/**
+ * Reads a board whole the first time, then only what changed on it since the
+ * version it has: after a write or a live version, a few tasks instead of all
+ * of them. Every query of a board runs it, since a query runs the function of
+ * the observer that rendered last.
+ */
+export function readBoard(
+  api: BoardsApi,
+  queryClient: QueryClient,
+  boardId: string
+): () => Promise<Board> {
+  const queryKey = keys.board(boardId)
+  return async () => {
+    const shown = queryClient.getQueryData<Board>(queryKey)
+    if (shown) {
+      const changes = await api.getBoardChanges(boardId, shown.version)
+      // Edits applied to the cache meanwhile stay, unless they changed.
+      const now = queryClient.getQueryData<Board>(queryKey) ?? shown
+      const read = withChanges(now, changes)
+      if (read) return read
+    }
+    return api.getBoard(boardId)
+  }
+}
+
+// Disabled rather than given `skipToken`: the query runs the function of the
+// observer that rendered last, so a `skipToken` there fails the next reload.
+function useCachedBoardOf<T>(
+  boardId: string,
+  select: (board: Board) => T
+): T | undefined {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: keys.board(boardId),
+    queryFn: readBoard(api, queryClient, boardId),
+    enabled: false,
+    select
+  }).data
+}
+
+const whole = (board: Board) => board
 
 /** The board as last fetched, without fetching it. */
 export function useCachedBoard(boardId: string): Board | undefined {
-  return useQuery<Board>({ queryKey: keys.board(boardId), queryFn: skipToken })
-    .data
+  return useCachedBoardOf(boardId, whole)
+}
+
+/** The tasks of these boards as last fetched, without fetching them. */
+export function useCachedTasks(boardIds: string[]): Task[] {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  return useQueries({
+    queries: boardIds.map(boardId => ({
+      queryKey: keys.board(boardId),
+      queryFn: readBoard(api, queryClient, boardId),
+      enabled: false
+    })),
+    combine: results => results.flatMap(result => result.data?.tasks ?? [])
+  })
+}
+
+/** The task's sub-tasks as last fetched: renders again only when they change. */
+export function useSubtasks(boardId: string, parentId: string): Task[] {
+  const select = useCallback(
+    (board: Board) => board.tasks.filter(task => task.parentId === parentId),
+    [parentId]
+  )
+  return useCachedBoardOf(boardId, select) ?? []
 }
 
 export function useHiddenTasks(
@@ -76,6 +155,7 @@ export function useBoards({
   return useQuery({
     queryKey: keys.boards(),
     queryFn: () => api.listBoards(localZone()),
+    staleTime: LIST_STALE_MS,
     refetchInterval: poll ? POLL_MS : false
   })
 }
@@ -90,10 +170,57 @@ export function useListedBoard(boardId: string): BoardSummary | null {
   )
 }
 
+type OnVersion = (version: number) => void
+
+interface Stream {
+  listeners: Set<OnVersion>
+  latest: number | undefined
+  stop: () => void
+}
+
+// One stream per board however many of its views are mounted, since each
+// stream counts against the person's open streams. A view that joins gets
+// the last version, as a stream of its own would have sent it.
+const streams = new WeakMap<BoardsApi, Map<string, Stream>>()
+
+function watchShared(
+  api: BoardsApi,
+  boardId: string,
+  onVersion: OnVersion
+): () => void {
+  const byBoard = streams.get(api) ?? new Map<string, Stream>()
+  streams.set(api, byBoard)
+  const open = byBoard.get(boardId)
+  const stream: Stream = open ?? {
+    listeners: new Set(),
+    latest: undefined,
+    stop: () => undefined
+  }
+  stream.listeners.add(onVersion)
+  if (open) {
+    if (open.latest !== undefined) onVersion(open.latest)
+  } else {
+    byBoard.set(boardId, stream)
+    stream.stop = api.watchBoard(boardId, version => {
+      stream.latest = version
+      for (const listener of stream.listeners) listener(version)
+    })
+  }
+  return () => {
+    if (!stream.listeners.delete(onVersion) || stream.listeners.size > 0) {
+      return
+    }
+    stream.stop()
+    byBoard.delete(boardId)
+  }
+}
+
 // Reloads on a newer version: a change made elsewhere, or one missed while
-// the stream was reconnecting. Every view of the board watches it and reads
-// count against the person's budget, so a read already under way may bring
-// the version and is awaited before reading again.
+// the stream was reconnecting or closed. The stream opens with the current
+// version, so a view that mounts does not read the board itself. Every view
+// of the board watches it and reads count against the person's budget, so a
+// read already under way may bring the version and is awaited before reading
+// again.
 export function useBoard(boardId: string): UseQueryResult<Board> {
   const api = useBoardsApi()
   const queryClient = useQueryClient()
@@ -117,12 +244,24 @@ export function useBoard(boardId: string): UseQueryResult<Board> {
           })
         return
       }
+      // The version of this person's own edit may come before its answer,
+      // which brings that version without a read.
+      const editing = () =>
+        queryClient.isMutating({ mutationKey: taskEditKey(boardId) }) > 0
+      if (editing()) {
+        const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+          if (editing()) return
+          unsubscribe()
+          onVersion(version)
+        })
+        return
+      }
       const shown = query?.state.data
       if (shown && version > shown.version) {
         void queryClient.invalidateQueries({ queryKey })
       }
     }
-    const unwatch = api.watchBoard(boardId, onVersion)
+    const unwatch = watchShared(api, boardId, onVersion)
     return () => {
       stopped = true
       unwatch()
@@ -130,7 +269,8 @@ export function useBoard(boardId: string): UseQueryResult<Board> {
   }, [api, boardId, queryClient])
   return useQuery({
     queryKey: keys.board(boardId),
-    queryFn: () => api.getBoard(boardId)
+    queryFn: readBoard(api, queryClient, boardId),
+    staleTime: Infinity
   })
 }
 
@@ -164,6 +304,77 @@ export function useBoardChange<T>(
     mutationFn: (input: T) => change(api, input),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: keys.board(boardId) })
+  })
+}
+
+// Only fields the server stores as sent: a date change moves others with it.
+type PlainChanges = Pick<
+  TaskChanges,
+  'title' | 'priority' | 'spent' | 'estimate'
+>
+
+// The board is read again only when a write made elsewhere came between its
+// last read and this one, which the answer's version tells.
+export function useTaskEdit(
+  boardId: string,
+  taskId: string
+): UseMutationResult<{ version: number }, Error, PlainChanges> {
+  const api = useBoardsApi()
+  const queryClient = useQueryClient()
+  const queryKey = keys.board(boardId)
+  // A rename shows in the blockers of the tasks it blocks too.
+  const applied = (board: Board, changes: PlainChanges): Board => {
+    const key = board.tasks.find(task => task.id === taskId)?.key
+    const { title } = changes
+    return Object.assign({}, board, {
+      tasks: board.tasks.map(task =>
+        task.id === taskId
+          ? { ...task, ...changes }
+          : title === undefined
+            ? task
+            : {
+                ...task,
+                blockers: task.blockers.map(blocker =>
+                  blocker?.key === key ? { ...blocker, title } : blocker
+                )
+              }
+      )
+    })
+  }
+  return useMutation({
+    mutationKey: taskEditKey(boardId),
+    mutationFn: changes => api.editTask(boardId, taskId, changes),
+    onMutate: async changes => {
+      await queryClient.cancelQueries({ queryKey, exact: true })
+      const shown = queryClient.getQueryData<Board>(queryKey)
+      if (shown) queryClient.setQueryData(queryKey, applied(shown, changes))
+      return { shown }
+    },
+    onSuccess: ({ version }, changes) => {
+      const board = queryClient.getQueryData<Board>(queryKey)
+      if (board && version === board.version + 1) {
+        queryClient.setQueryData(queryKey, {
+          ...applied(board, changes),
+          version
+        })
+      } else if (!board || version > board.version) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
+    },
+    onError: (_error, _changes, context) => {
+      if (context?.shown) queryClient.setQueryData(queryKey, context.shown)
+      void queryClient.invalidateQueries({ queryKey })
+    },
+    // What hangs under the board reads again, the other tasks' links among
+    // them; the board itself only when `onSuccess` says so. Of the task's own
+    // reads only its history can change.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey,
+        predicate: ({ queryKey: key }) =>
+          key.length > queryKey.length &&
+          (key[2] !== 'tasks' || key[3] !== taskId || key[4] === 'history')
+      })
   })
 }
 
@@ -202,16 +413,20 @@ export function useSetLayout(
     onMutate: ({ layout, everyone }) => {
       queryClient.setQueryData<Board>(
         keys.board(boardId),
-        board =>
-          board && {
-            ...board,
+        cached =>
+          cached && {
+            ...cached,
             layout,
-            defaultLayout: everyone ? layout : board.defaultLayout
+            defaultLayout: everyone ? layout : cached.defaultLayout
           }
       )
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: keys.board(boardId) })
+    // One's own layout is outside the board's version: once kept, the cache
+    // already holds what the server has.
+    onSettled: (_result, error, { everyone }) =>
+      error || everyone
+        ? queryClient.invalidateQueries({ queryKey: keys.board(boardId) })
+        : undefined
   })
 }
 

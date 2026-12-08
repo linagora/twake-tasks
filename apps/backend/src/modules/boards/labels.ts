@@ -1,11 +1,11 @@
-import { and, asc, eq, ne, notInArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne, notInArray } from 'drizzle-orm'
 import { isUniqueViolation, type Db, type Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import { Refused, writeOrRefuse, type Result } from '../kernel/index.ts'
 import { checkRole } from './access.ts'
 import { boards, labels, taskLabels } from './schema.ts'
 import { shownTaskOf } from './taskRows.ts'
-import { bumpBoard, bumpBoards } from './versions.ts'
+import { bumpBoard, bumpBoards, lockBoards } from './versions.ts'
 
 const shape = { id: labels.id, name: labels.name, color: labels.color }
 
@@ -15,6 +15,24 @@ export function labelsOn(tx: Tx, board: { projectId: string }) {
     .from(labels)
     .where(eq(labels.projectId, board.projectId))
     .orderBy(asc(labels.name))
+}
+
+export async function labelsOnProjects(tx: Tx, projectIds: string[]) {
+  const rows = await tx
+    .select({ projectId: labels.projectId, ...shape })
+    .from(labels)
+    .where(inArray(labels.projectId, projectIds))
+    .orderBy(asc(labels.name))
+  const byProject = new Map<
+    string,
+    Omit<(typeof rows)[number], 'projectId'>[]
+  >()
+  for (const { projectId, ...label } of rows) {
+    const onProject = byProject.get(projectId)
+    if (onProject) onProject.push(label)
+    else byProject.set(projectId, [label])
+  }
+  return byProject
 }
 
 export function createLabelStore(db: Db) {
@@ -36,12 +54,7 @@ export function createLabelStore(db: Db) {
         .from(boards)
         .where(eq(boards.id, boardId))
       if (!owner) throw new Refused('not_found')
-      await tx
-        .select({ id: boards.id })
-        .from(boards)
-        .where(eq(boards.projectId, owner.projectId))
-        .orderBy(asc(boards.id))
-        .for('update')
+      await lockBoards(tx, eq(boards.projectId, owner.projectId))
       const board = await bumpBoard(tx, boardId)
       const done = await work(tx, board.projectId)
       await bumpBoards(

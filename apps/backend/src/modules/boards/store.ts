@@ -3,12 +3,14 @@ import {
   asc,
   desc,
   eq,
+  inArray,
   isNotNull,
   isNull,
   lt,
   ne,
   notExists,
-  sql
+  sql,
+  type SQL
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { generateNKeysBetween } from 'fractional-indexing'
@@ -21,30 +23,39 @@ import {
 import type { Identity } from '../auth/index.ts'
 import { Refused, writeOrRefuse, type Result } from '../kernel/index.ts'
 import { userSettings } from '../settings/index.ts'
-import { describeTasks, shown } from './describe.ts'
+import {
+  describedColumns,
+  describeRead,
+  extrasOf,
+  fieldValuesOf,
+  shown,
+  shownOnBoard,
+  type FieldValues
+} from './describe.ts'
 import {
   accessibleBoards,
   checkRole,
   claimInvites,
-  invitedTo,
   firstMembersOfProjects,
-  membersOf,
+  memberLooks,
   roleIn,
-  roleOn
+  roleOn,
+  settingsOfMember,
+  type Member
 } from './access.ts'
 import {
   sections,
   boardFavorites,
-  boardLayouts,
   boards,
+  projectInvites,
   projectMembers,
   projects,
   tasks
 } from './schema.ts'
 import { copyBoard, type CopyOptions } from './copy.ts'
+import { customFieldsOf, displaysOf, type CustomField } from './fields.ts'
 import { bumpBoard, bumpBoards } from './versions.ts'
 import { freeKeyPrefix, INBOX_KEY_PREFIX } from './keyPrefixes.ts'
-import { labelsOn } from './labels.ts'
 import { languageOf, type Language } from './mailLayout.ts'
 import { todayIn } from './recurrence.ts'
 
@@ -146,19 +157,7 @@ export function createBoardStore(db: Db) {
     listBoards(identity: Identity, zone: string | null = null) {
       const today = todayIn(zone)
       return inTenant(db, identity, async tx => {
-        await ensureInbox(tx, identity)
-        await claimInvites(tx)
-        if (identity.name !== null) {
-          await tx
-            .update(projectMembers)
-            .set({ name: identity.name })
-            .where(
-              and(
-                eq(projectMembers.userId, identity.userId),
-                sql`${projectMembers.name} is distinct from ${identity.name}`
-              )
-            )
-        }
+        await settleSignIn(tx, identity)
         const accessible = accessibleBoards(tx, identity.userId)
         const inviter = alias(projectMembers, 'inviter')
         const inviterSettings = alias(userSettings, 'inviter_settings')
@@ -182,47 +181,7 @@ export function createBoardStore(db: Db) {
               ) end`,
             archived: sql<boolean>`${boards.archivedAt} is not null`,
             boardTemplate: boards.boardTemplate,
-            favorite: sql<boolean>`${boardFavorites.userId} is not null`,
-            openTasks: tx.$count(
-              tasks,
-              and(
-                eq(tasks.boardId, boards.id),
-                isNull(tasks.parentId),
-                isNull(tasks.completedAt),
-                isNull(tasks.canceledAt),
-                shown
-              )
-            ),
-            doneTasks: tx.$count(
-              tasks,
-              and(
-                eq(tasks.boardId, boards.id),
-                isNull(tasks.parentId),
-                isNotNull(tasks.completedAt),
-                isNull(tasks.canceledAt),
-                shown
-              )
-            ),
-            totalTasks: tx.$count(
-              tasks,
-              and(
-                eq(tasks.boardId, boards.id),
-                isNull(tasks.parentId),
-                isNull(tasks.canceledAt),
-                shown
-              )
-            ),
-            lateTasks: tx.$count(
-              tasks,
-              and(
-                eq(tasks.boardId, boards.id),
-                isNull(tasks.parentId),
-                isNull(tasks.completedAt),
-                isNull(tasks.canceledAt),
-                lt(tasks.dueDate, today),
-                shown
-              )
-            )
+            favorite: sql<boolean>`${boardFavorites.userId} is not null`
           })
           .from(boards)
           .innerJoin(accessible, eq(accessible.boardId, boards.id))
@@ -250,11 +209,17 @@ export function createBoardStore(db: Db) {
             sql`${boardFavorites.userId} is null`,
             asc(boards.name)
           )
+        const counts = await taskCountsOf(
+          tx,
+          listed.map(board => board.id),
+          today
+        )
         const members = await firstMembersOfProjects(tx, [
           ...new Set(listed.map(board => board.project.id))
         ])
         return listed.map(board => ({
           ...board,
+          ...(counts.get(board.id) ?? NO_TASKS),
           ...(members.get(board.project.id) ?? { members: [], memberCount: 0 })
         }))
       })
@@ -314,9 +279,9 @@ export function createBoardStore(db: Db) {
         language?: string | undefined
         copyOf?: CopyOptions | undefined
       }
-    ): Promise<Result<NonNullable<Awaited<ReturnType<typeof loadBoard>>>>> {
+    ): Promise<Result<ReturnType<typeof describeBoard>>> {
       try {
-        return await writeOrRefuse(db, identity, async tx => {
+        const created = await writeOrRefuse(db, identity, async tx => {
           const source =
             input.copyOf &&
             (await copySource(tx, identity, input.copyOf.boardId))
@@ -342,10 +307,13 @@ export function createBoardStore(db: Db) {
           if (source && input.copyOf) {
             await copyBoard(tx, identity, source, board, input.copyOf)
           } else await addDefaultSections(tx, board, input.language)
-          const loaded = await loadBoard(tx, board.id, identity.userId)
-          if (!loaded) throw new Error('new board is not visible')
-          return loaded
+          const read = await readBoard(tx, board.id, identity.userId)
+          if (!read) throw new Error('new board is not visible')
+          return read
         })
+        return created.ok
+          ? { ok: true, value: describeBoard(created.value) }
+          : created
       } catch (error) {
         if (isUniqueViolation(error)) {
           return { ok: false, error: 'key_prefix_taken' }
@@ -354,11 +322,18 @@ export function createBoardStore(db: Db) {
       }
     },
 
-    getBoard(identity: Identity, boardId: string) {
-      return inTenant(db, identity, async tx => {
-        await claimInvites(tx)
-        return loadBoard(tx, boardId, identity.userId)
-      })
+    async getBoard(identity: Identity, boardId: string) {
+      const read = await inTenant(db, identity, tx =>
+        readBoard(tx, boardId, identity.userId)
+      )
+      return read && describeBoard(read)
+    },
+
+    async getBoardChanges(identity: Identity, boardId: string, since: number) {
+      const read = await inTenant(db, identity, tx =>
+        readBoard(tx, boardId, identity.userId, since)
+      )
+      return read && describeChanges(read)
     }
   }
 }
@@ -427,6 +402,76 @@ export async function createProject(
   return project.id
 }
 
+const NO_TASKS = { openTasks: 0, doneTasks: 0, totalTasks: 0, lateTasks: 0 }
+
+async function taskCountsOf(tx: Tx, boardIds: string[], today: string) {
+  const byBoard = new Map<string, typeof NO_TASKS>()
+  if (boardIds.length === 0) return byBoard
+  const open = isNull(tasks.completedAt)
+  const rows = await tx
+    .select({
+      boardId: tasks.boardId,
+      openTasks: sql`count(*) filter (where ${open})`.mapWith(Number),
+      doneTasks:
+        sql`count(*) filter (where ${isNotNull(tasks.completedAt)})`.mapWith(
+          Number
+        ),
+      totalTasks: sql`count(*)`.mapWith(Number),
+      lateTasks:
+        sql`count(*) filter (where ${and(open, lt(tasks.dueDate, today))})`.mapWith(
+          Number
+        )
+    })
+    .from(tasks)
+    .where(
+      and(
+        inArray(tasks.boardId, boardIds),
+        isNull(tasks.parentId),
+        isNull(tasks.canceledAt),
+        shown
+      )
+    )
+    .groupBy(tasks.boardId)
+  for (const { boardId, ...counts } of rows) byBoard.set(boardId, counts)
+  return byBoard
+}
+
+// The boards list is polled, so one read finds which of the sign-in writes
+// are owed and the others are skipped.
+async function settleSignIn(tx: Tx, identity: Identity) {
+  const renamed =
+    identity.name === null
+      ? sql`false`
+      : sql`exists (select 1 from ${projectMembers}
+          where ${projectMembers.userId} = ${identity.userId}
+          and ${projectMembers.name} is distinct from ${identity.name})`
+  const [owed] = await tx.execute<{
+    inbox: boolean
+    invites: boolean
+    renamed: boolean
+  }>(sql`select
+    not exists (select 1 from ${projects}
+      where ${projects.personal} and ${projects.createdBy} = ${identity.userId}
+      and ${projects.organizationId} is not distinct from ${identity.organizationId}) as "inbox",
+    exists (select 1 from ${projectInvites}
+      where ${projectInvites.email} = lower(${identity.email})) as "invites",
+    ${renamed} as "renamed"`)
+  if (owed?.inbox) await ensureInbox(tx, identity)
+  if (owed?.invites) await claimInvites(tx)
+  // A claimed invite becomes a membership with no name.
+  if ((owed?.renamed || owed?.invites) && identity.name !== null) {
+    await tx
+      .update(projectMembers)
+      .set({ name: identity.name })
+      .where(
+        and(
+          eq(projectMembers.userId, identity.userId),
+          sql`${projectMembers.name} is distinct from ${identity.name}`
+        )
+      )
+  }
+}
+
 // The personal project holds the Inbox. The Inbox has no sections: its tasks
 // show under "No section". A unique conflict means both already exist.
 async function ensureInbox(tx: Tx, identity: Identity) {
@@ -459,41 +504,124 @@ async function ensureInbox(tx: Tx, identity: Identity) {
   })
 }
 
-async function loadBoard(tx: Tx, boardId: string, userId: string) {
-  const role = await roleOn(tx, userId, boardId)
-  if (!role) return null
+const me = alias(projectMembers, 'me')
+
+type SectionCategory = (typeof sections.$inferSelect)['category']
+type Layout = (typeof boards.$inferSelect)['layout']
+
+// Two statements, the board then its tasks: each statement is a round trip,
+// and a board is opened more than any other page. A board with custom fields
+// reads them, and their values, in a third. The role is the one `standingOn`
+// reads.
+// With `since`, the tasks changed after that version of the board instead of
+// all of them, and the ids of those changed, shown or not.
+async function readBoard(
+  tx: Tx,
+  boardId: string,
+  userId: string,
+  since?: number
+) {
+  const changedIds =
+    since === undefined
+      ? undefined
+      : sql`select c.task_id from task_changes c
+          where c.board_id = ${boardId} and c.version > ${since}`
+  const of =
+    changedIds === undefined
+      ? shownOnBoard(boardId)
+      : (taskId: SQL) => sql`${taskId} in (${changedIds})`
   const [found] = await tx
-    .select({ board: boards, project: projectSummary })
+    .select({
+      board: boards,
+      project: projectSummary,
+      role: me.role,
+      sections: sql<{ id: string; name: string; category: SectionCategory }[]>`
+        coalesce((select json_agg(json_build_object(
+          'id', s.id, 'name', s.name, 'category', s.category
+        ) order by s.position) from sections s
+        where s.board_id = ${boards.id}), '[]')`,
+      members: sql<Member[]>`coalesce((select json_agg(json_build_object(
+          'userId', ${projectMembers.userId},
+          'email', ${projectMembers.email},
+          'name', ${memberLooks.name},
+          'avatar', ${memberLooks.avatar}
+        ) order by ${projectMembers.email})
+        from ${projectMembers} left join ${userSettings} on ${settingsOfMember}
+        where ${projectMembers.projectId} = ${boards.projectId}), '[]')`,
+      invited: sql<string[]>`case when ${me.role} = 'admin' then coalesce((
+          select json_agg(i.email order by i.email) from project_invites i
+          where i.project_id = ${boards.projectId}), '[]')
+        else '[]' end`,
+      labels: sql<{ id: string; name: string; color: string | null }[]>`
+        coalesce((select json_agg(json_build_object(
+          'id', l.id, 'name', l.name, 'color', l.color
+        ) order by l.name) from labels l
+        where l.project_id = ${boards.projectId}), '[]')`,
+      hasFields: sql<boolean>`exists (select 1 from custom_fields f
+        where f.board_id = ${boards.id})`,
+      picked: sql<Layout | null>`(select bl.layout from board_layouts bl
+        where bl.board_id = ${boards.id} and bl.user_id = ${userId})`,
+      extras: extrasOf(of),
+      changed: sql<string[] | null>`${
+        changedIds === undefined
+          ? sql`null`
+          : sql`coalesce((select json_agg(x.task_id) from (${changedIds}) x), '[]')`
+      }`
+    })
     .from(boards)
-    .innerJoin(projects, eq(projects.id, boards.projectId))
+    .innerJoin(
+      projects,
+      and(eq(projects.id, boards.projectId), isNull(projects.deletedAt))
+    )
+    .innerJoin(me, and(eq(me.projectId, projects.id), eq(me.userId, userId)))
     .where(eq(boards.id, boardId))
   if (!found) return null
-  const { board, project } = found
-  const sectionRows = await tx
-    .select({
-      id: sections.id,
-      name: sections.name,
-      category: sections.category
-    })
-    .from(sections)
-    .where(eq(sections.boardId, boardId))
-    .orderBy(asc(sections.position))
   const rows = await tx
-    .select()
+    .select({ ...describedColumns, position: tasks.position })
     .from(tasks)
-    .where(and(eq(tasks.boardId, boardId), shown))
-    .orderBy(asc(tasks.position))
-  const members = await membersOf(tx, board)
-  const invited = role === 'admin' ? await invitedTo(tx, board.projectId) : []
-  const boardLabels = await labelsOn(tx, board)
-  const [picked] = await tx
-    .select({ layout: boardLayouts.layout })
-    .from(boardLayouts)
     .where(
-      and(eq(boardLayouts.boardId, boardId), eq(boardLayouts.userId, userId))
+      and(
+        eq(tasks.boardId, boardId),
+        shown,
+        changedIds && sql`${tasks.id} in (${changedIds})`
+      )
     )
+    // Positions are unique within a section or a parent only: the id settles
+    // the order, which a reader then sorts the same.
+    .orderBy(asc(tasks.position), asc(tasks.id))
+  const fielded = found.hasFields ? await readFields(tx, boardId, of) : null
   return {
-    layout: picked?.layout ?? board.layout,
+    found: {
+      ...found,
+      customFields: fielded?.customFields ?? [],
+      extras: { ...found.extras, fieldValues: fielded?.fieldValues ?? null }
+    },
+    rows
+  }
+}
+
+// A statement of its own, for the boards that have custom fields only: their
+// subqueries and policies took a board without any a sixth more time to plan.
+async function readFields(tx: Tx, boardId: string, of: (taskId: SQL) => SQL) {
+  const [read] = await tx.execute<{
+    customFields: CustomField[]
+    fieldValues: Record<string, FieldValues> | null
+  }>(
+    sql`select ${customFieldsOf(boardId)} as "customFields",
+      ${fieldValuesOf(of)} as "fieldValues"`
+  )
+  return read
+}
+
+// Run once the transaction committed, so its connection goes back to the pool
+// before the pass over every task.
+function describeBoard({
+  found,
+  rows
+}: NonNullable<Awaited<ReturnType<typeof readBoard>>>) {
+  const { board, project, role, members, invited, picked } = found
+  return {
+    layout: picked ?? board.layout,
     defaultLayout: board.layout,
     id: board.id,
     name: board.name,
@@ -509,8 +637,25 @@ async function loadBoard(tx: Tx, boardId: string, userId: string) {
     role,
     members,
     invited,
-    labels: boardLabels,
-    sections: sectionRows,
-    tasks: await describeTasks(tx, board, rows, members, boardLabels)
+    labels: found.labels,
+    fields: displaysOf(board.fieldDisplays),
+    columnAggregate: board.columnAggregate,
+    columnAggregateField: board.columnAggregateField,
+    customFields: found.customFields,
+    sections: found.sections,
+    tasks: describeRead(board, rows, found.extras, members, found.labels)
+  }
+}
+
+// The board's own fields as `describeBoard`, its tasks changed since the
+// version asked, and the ids of the changed tasks it no longer shows.
+function describeChanges(
+  read: NonNullable<Awaited<ReturnType<typeof readBoard>>>
+) {
+  const board = describeBoard(read)
+  const shownIds = new Set(read.rows.map(row => row.id))
+  return {
+    ...board,
+    removed: (read.found.changed ?? []).filter(id => !shownIds.has(id))
   }
 }

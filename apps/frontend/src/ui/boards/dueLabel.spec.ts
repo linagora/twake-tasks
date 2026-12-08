@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { followZone, localToday, relativeMoment } from '@/ui/boards/dueLabel'
+import {
+  followZone,
+  localToday,
+  relativeMoment,
+  timeLabel
+} from '@/ui/boards/dueLabel'
 import type { I18nApi } from '@/ui/i18n/useI18n'
 
 describe('relativeMoment', () => {
@@ -65,5 +70,22 @@ describe('localToday', () => {
     expect(localToday()).toBe('2026-10-14')
     followZone('America/New_York')
     expect(localToday()).toBe('2026-10-13')
+  })
+})
+
+describe('timeLabel', () => {
+  afterEach(() => {
+    followZone(null)
+  })
+
+  it('leaves out the zone when it is the reader zone under another name', () => {
+    followZone('Asia/Calcutta')
+
+    expect(timeLabel({ dueTime: '09:30', dueZone: 'Asia/Kolkata' })).toBe(
+      '09:30'
+    )
+    expect(timeLabel({ dueTime: '09:30', dueZone: 'Europe/Paris' })).toBe(
+      '09:30 Europe/Paris'
+    )
   })
 })

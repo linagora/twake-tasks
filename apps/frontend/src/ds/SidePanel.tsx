@@ -113,7 +113,8 @@ function inPeekPanel(target: EventTarget | null): boolean {
 
 /**
  * The page beside a peek stays in use: a click there closes the peek, unless
- * it hits a control (a task there opens in its place), and so does Escape.
+ * it hits a control (a task there opens in its place), and so does Escape
+ * anywhere out of a field.
  * Unsaved changes stop the click, and the peek asks before it goes. Only the
  * top one of a sub-task's stack listens.
  */
@@ -146,10 +147,12 @@ function usePageBesidePeek(
       if (!inField(document.activeElement)) onClose()
     }
     page.addEventListener('click', click, true)
-    page.addEventListener('keydown', key)
+    // The document, not the page: with the focus on the body or the sidebar,
+    // the key never passes through the page.
+    document.addEventListener('keydown', key)
     return () => {
       page.removeEventListener('click', click, true)
-      page.removeEventListener('keydown', key)
+      document.removeEventListener('keydown', key)
     }
   }, [page, panel, onClose, unsaved])
 }
@@ -187,7 +190,7 @@ export function SidePanel(props: Parameters<typeof Panel>[0]): ReactElement {
   // Opened from a link, a sub-task's panel mounts with its parent's and would
   // portal in first, under it. Waiting one commit puts it on top, focused.
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the second render is the point
+    // eslint-disable-next-line react-compiler/set-state-in-effect -- the second render is the point
     setPlaced(true)
   }, [])
   return <InPanelContext value>{placed && <Panel {...props} />}</InPanelContext>

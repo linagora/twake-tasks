@@ -13,6 +13,7 @@ import {
   type LinkedTask,
   type Notification,
   type NotificationPreferences,
+  type OptionDraft,
   type Reminder,
   type SavedFilter,
   type Sharing,
@@ -32,6 +33,12 @@ import type {
   Task,
   Template
 } from '@/domain/board'
+import {
+  DEFAULT_FIELD_DISPLAYS,
+  hasOptions,
+  MAX_CUSTOM_FIELDS,
+  type CustomField
+} from '@/domain/fields'
 
 let counter = 0
 const nextId = () => {
@@ -70,6 +77,10 @@ export function aBoard(overrides: Partial<Board> = {}): Board {
     members: [],
     invited: [],
     labels: [],
+    fields: { ...DEFAULT_FIELD_DISPLAYS },
+    columnAggregate: 'count',
+    columnAggregateField: null,
+    customFields: [],
     sections: [
       { id: nextId(), name: 'To do', category: 'unstarted' },
       { id: nextId(), name: 'In progress', category: 'started' },
@@ -88,6 +99,8 @@ export function aTask(section: Section | null, overrides: Partial<Task> = {}) {
     parentId: null,
     title: 'Logo',
     priority: null,
+    spent: null,
+    estimate: null,
     dueDate: null,
     dueTime: null,
     dueZone: null,
@@ -100,6 +113,7 @@ export function aTask(section: Section | null, overrides: Partial<Task> = {}) {
     assignees: [],
     labels: [],
     commentCount: 0,
+    fieldValues: {},
     blockers: [],
     ...overrides
   } satisfies Task
@@ -163,11 +177,39 @@ function summaryOf(
   }
 }
 
+function customFieldOf(board: Board, fieldId: string) {
+  const field = board.customFields.find(each => each.id === fieldId)
+  if (!field) throw new ApiError(404, 'not_found')
+  return field
+}
+
+function fieldNameFree(board: Board, name: string, fieldId?: string) {
+  if (
+    board.customFields.some(
+      field =>
+        field.id !== fieldId && field.name.toLowerCase() === name.toLowerCase()
+    )
+  ) {
+    throw new ApiError(409, 'field_name_taken')
+  }
+}
+
+const withoutValue = (values: Task['fieldValues'], fieldId: string) =>
+  Object.fromEntries(Object.entries(values).filter(([id]) => id !== fieldId))
+
+const optionsOf = (drafts: OptionDraft[]) =>
+  drafts.map(({ id, name, color }) => ({ id: id ?? nextId(), name, color }))
+
 function sectionOf(board: Board, sectionId: string) {
   const section = board.sections.find(candidate => candidate.id === sectionId)
   if (!section) throw new ApiError(404, 'not_found')
   return section
 }
+
+/** The reads of its boards: whole first, then of their changes. */
+export const boardReadsOf = (boardsApi: ReturnType<typeof fakeBoardsApi>) =>
+  boardsApi.getBoard.mock.calls.length +
+  boardsApi.getBoardChanges.mock.calls.length
 
 export function fakeBoardsApi(boards: Board[] = []) {
   const store = new Map(boards.map(board => [board.id, board]))
@@ -256,6 +298,19 @@ export function fakeBoardsApi(boards: Board[] = []) {
   }
   let calendarFeed: CalendarFeed | null = null
   let calendarLinks = 0
+  // The ids each board's reads served, so that a read of its changes can say
+  // which tasks are gone since.
+  const seen = new Map<string, Set<string>>()
+  // As the server: each task with its place in the board's order.
+  const placed = (boardId: string): Board => {
+    const board = structuredClone(find(boardId))
+    board.tasks = board.tasks.map((task, index) => ({
+      ...task,
+      position: `a${index.toString(36).padStart(6, '0')}`
+    }))
+    seen.set(boardId, new Set(board.tasks.map(task => task.id)))
+    return board
+  }
   const findTask = (boardId: string, taskId: string) => {
     const task = find(boardId).tasks.find(candidate => candidate.id === taskId)
     if (!task) throw new ApiError(404, 'not_found')
@@ -755,6 +810,10 @@ export function fakeBoardsApi(boards: Board[] = []) {
                   !task.canceledAt
               )
               .map(task => agendaTask(board, task))
+              .filter(
+                task =>
+                  task.category !== 'completed' && task.category !== 'canceled'
+              )
           )
           .sort((a, b) =>
             (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
@@ -861,7 +920,20 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve(new Blob(['picture'], { type: 'image/jpeg' }))
     ),
     getBoard: vi.fn((boardId: string) =>
-      Promise.resolve().then(() => structuredClone(find(boardId)))
+      Promise.resolve().then(() => placed(boardId))
+    ),
+    // Every task as changed, and the ones served before and gone as removed.
+    getBoardChanges: vi.fn<BoardsApi['getBoardChanges']>(boardId =>
+      Promise.resolve().then(() => {
+        const served = new Set(seen.get(boardId))
+        const board = placed(boardId)
+        return {
+          ...board,
+          removed: [...served].filter(
+            id => !board.tasks.some(task => task.id === id)
+          )
+        }
+      })
     ),
     watchBoard: vi.fn<BoardsApi['watchBoard']>((boardId, onVersion) => {
       const listeners = watchers.get(boardId) ?? new Set()
@@ -1028,6 +1100,21 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         const task = findTask(boardId, taskId)
         const now = new Date().toISOString()
+        // As the server: a task in a section goes to the first completed one.
+        if (task.sectionId !== null) {
+          if (state !== 'completed') throw new ApiError(400, 'invalid_section')
+          const board = find(boardId)
+          const done = board.sections.find(
+            each => each.category === 'completed'
+          )
+          if (!done) throw new ApiError(409, 'no_done_section')
+          board.tasks = [
+            ...board.tasks.filter(candidate => candidate !== task),
+            task
+          ]
+          task.sectionId = done.id
+          board.version += 1
+        }
         task.completedAt = state === 'completed' ? now : null
         task.canceledAt = state === 'canceled' ? now : null
       })
@@ -1051,6 +1138,9 @@ export function fakeBoardsApi(boards: Board[] = []) {
     editTask: vi.fn<BoardsApi['editTask']>((boardId, taskId, changes) =>
       Promise.resolve().then(() => {
         Object.assign(findTask(boardId, taskId), changes)
+        const board = find(boardId)
+        board.version += 1
+        return { version: board.version }
       })
     ),
     getDescription: vi.fn<BoardsApi['getDescription']>((boardId, taskId) =>
@@ -1112,7 +1202,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
     ),
     listLinks: vi.fn<BoardsApi['listLinks']>((boardId, taskId) =>
       Promise.resolve().then(() => {
-        findTask(boardId, taskId)
+        if (!hidden.has(taskId)) findTask(boardId, taskId)
         return {
           blockedBy: links
             .filter(link => link.blocked === taskId)
@@ -1173,6 +1263,12 @@ export function fakeBoardsApi(boards: Board[] = []) {
     ),
     listNotifications: vi.fn<BoardsApi['listNotifications']>(() =>
       Promise.resolve(structuredClone(notifications))
+    ),
+    unreadCount: vi.fn<BoardsApi['unreadCount']>(() =>
+      Promise.resolve(
+        notifications.filter(notification => notification.readAt === null)
+          .length
+      )
     ),
     unreadByProject: vi.fn<BoardsApi['unreadByProject']>(() =>
       Promise.resolve().then(() => {
@@ -1366,6 +1462,151 @@ export function fakeBoardsApi(boards: Board[] = []) {
         )
       })
     ),
+    setFieldSettings: vi.fn<BoardsApi['setFieldSettings']>(
+      (boardId, settings) =>
+        Promise.resolve().then(() => {
+          const board = find(boardId)
+          if (
+            settings.columnAggregateField &&
+            !board.customFields.some(
+              field =>
+                field.id === settings.columnAggregateField &&
+                field.type === 'number'
+            )
+          ) {
+            throw new ApiError(400, 'invalid_field_value')
+          }
+          board.fields = { ...board.fields, ...settings.fields }
+          const aggregate = settings.columnAggregate ?? board.columnAggregate
+          const summed =
+            settings.columnAggregateField === undefined
+              ? board.columnAggregateField
+              : settings.columnAggregateField
+          board.columnAggregate =
+            aggregate === 'field' && !summed ? 'count' : aggregate
+          board.columnAggregateField = aggregate === 'field' ? summed : null
+          board.version += 1
+        })
+    ),
+    createCustomField: vi.fn<BoardsApi['createCustomField']>((boardId, input) =>
+      Promise.resolve().then(() => {
+        const board = find(boardId)
+        fieldNameFree(board, input.name)
+        if (board.customFields.length >= MAX_CUSTOM_FIELDS) {
+          throw new ApiError(409, 'too_many_fields')
+        }
+        const field: CustomField = {
+          id: nextId(),
+          name: input.name,
+          type: input.type,
+          display: input.display ?? 'detail',
+          options: optionsOf(input.options ?? []),
+          unit: input.type === 'number' ? (input.unit ?? null) : null
+        }
+        board.customFields.push(field)
+        board.version += 1
+        return structuredClone(field)
+      })
+    ),
+    editCustomField: vi.fn<BoardsApi['editCustomField']>(
+      (boardId, fieldId, changes) =>
+        Promise.resolve().then(() => {
+          const board = find(boardId)
+          const field = customFieldOf(board, fieldId)
+          if (
+            (changes.options && !hasOptions(field.type)) ||
+            (changes.unit && field.type !== 'number')
+          ) {
+            throw new ApiError(400, 'invalid_field_value')
+          }
+          if (changes.name !== undefined) {
+            fieldNameFree(board, changes.name, fieldId)
+            field.name = changes.name
+          }
+          if (changes.display) field.display = changes.display
+          if (changes.unit !== undefined)
+            field.unit = changes.unit === '' ? null : changes.unit
+          if (changes.options) {
+            field.options = optionsOf(changes.options)
+            const kept = new Set(field.options.map(option => option.id))
+            for (const task of board.tasks) {
+              const value = task.fieldValues[fieldId]
+              const rest = withoutValue(task.fieldValues, fieldId)
+              if (typeof value === 'string' && !kept.has(value)) {
+                task.fieldValues = rest
+              }
+              if (Array.isArray(value)) {
+                const left = value.filter(id => kept.has(id))
+                task.fieldValues =
+                  left.length > 0 ? { ...rest, [fieldId]: left } : rest
+              }
+            }
+          }
+          board.version += 1
+          return structuredClone(field)
+        })
+    ),
+    deleteCustomField: vi.fn<BoardsApi['deleteCustomField']>(
+      (boardId, fieldId) =>
+        Promise.resolve().then(() => {
+          const board = find(boardId)
+          customFieldOf(board, fieldId)
+          board.customFields = board.customFields.filter(
+            field => field.id !== fieldId
+          )
+          for (const task of board.tasks) {
+            task.fieldValues = withoutValue(task.fieldValues, fieldId)
+          }
+          // Its column heads count the tasks again.
+          if (board.columnAggregateField === fieldId) {
+            board.columnAggregate = 'count'
+            board.columnAggregateField = null
+          }
+          board.version += 1
+        })
+    ),
+    customFieldUsage: vi.fn<BoardsApi['customFieldUsage']>((boardId, fieldId) =>
+      Promise.resolve().then(() => {
+        const board = find(boardId)
+        customFieldOf(board, fieldId)
+        return board.tasks.filter(task => fieldId in task.fieldValues).length
+      })
+    ),
+    setFieldValue: vi.fn<BoardsApi['setFieldValue']>(
+      (boardId, taskId, fieldId, value) =>
+        Promise.resolve().then(() => {
+          const board = find(boardId)
+          const field = customFieldOf(board, fieldId)
+          const task = findTask(boardId, taskId)
+          const isOption = (id: unknown) =>
+            field.options.some(option => option.id === id)
+          const valid =
+            value === null ||
+            (field.type === 'checkbox'
+              ? typeof value === 'boolean'
+              : field.type === 'date'
+                ? typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+                : field.type === 'number'
+                  ? typeof value === 'number' &&
+                    Number(value.toFixed(2)) === value
+                  : field.type === 'multiselect'
+                    ? Array.isArray(value) && value.every(isOption)
+                    : isOption(value))
+          if (!valid) throw new ApiError(400, 'invalid_field_value')
+          const rest = withoutValue(task.fieldValues, fieldId)
+          // Kept in the options' order, as the server does.
+          const kept = Array.isArray(value)
+            ? field.options
+                .map(option => option.id)
+                .filter(id => value.includes(id))
+            : value
+          task.fieldValues =
+            kept === null || (Array.isArray(kept) && kept.length === 0)
+              ? rest
+              : { ...rest, [fieldId]: kept }
+          board.version += 1
+        })
+    ),
     createSection: vi.fn<BoardsApi['createSection']>(
       (boardId, { name, category, afterId }) =>
         Promise.resolve().then(() => {
@@ -1443,6 +1684,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
         listener(board.version)
       }
     },
+    openWatches: (boardId: string) => watchers.get(boardId)?.size ?? 0,
     shares,
     descriptions,
     notifications,

@@ -5,7 +5,8 @@
     "crash": "Algo salió mal",
     "crashHint": "Esta pantalla tuvo un problema. Recargar suele solucionarlo.",
     "reload": "Recargar",
-    "tooManyRequests": "Demasiadas solicitudes. Espere un momento y vuelva a intentarlo."
+    "tooManyRequests": "Demasiadas solicitudes. Espere un momento y vuelva a intentarlo.",
+    "offline": "No tiene conexión. Mantenga esta página abierta: sus cambios se enviarán cuando vuelva la conexión."
   },
   "drag": {
     "card": "tarea arrastrable",
@@ -87,6 +88,29 @@
       "workingDays": "Solo días laborables, de lunes a viernes",
       "endsOn": "Hasta",
       "endsOnHint": "Déjelo vacío para seguir sin fin.",
+      "dueKind": "Vencimiento",
+      "dueKinds": {
+        "none": "Sin vencimiento",
+        "days": "Unos días después",
+        "monthDay": "Un día del mes",
+        "quarterEnd": "Al final del trimestre"
+      },
+      "dueAfter": "Después de",
+      "dueUnits": {
+        "days": "día |||| días",
+        "monthDay": "mes |||| meses",
+        "quarterEnd": "trimestre |||| trimestres"
+      },
+      "dueTime": "Vence a las",
+      "previous": "Si la tarea anterior sigue abierta",
+      "previousKinds": {
+        "keep": "Mantenerla",
+        "overwrite": "Cancelarla"
+      },
+      "previousHints": {
+        "keep": "Cada nueva tarea se suma a las anteriores.",
+        "overwrite": "La anterior pasa a la sección cancelada del tablero, o se archiva si el tablero no tiene ninguna."
+      },
       "paused": "En pausa",
       "pausedByAuthor": "En pausa: su autor ya no puede añadir tareas al proyecto. Guarde para reanudarla en su nombre.",
       "pausedByBoard": "En pausa: su tablero se archivó o salió del proyecto. Elija un tablero y guarde para reanudarla.",
@@ -100,7 +124,19 @@
         "monthlyLast": "El último día de cada mes a las %{time} |||| El último día cada %{smart_count} meses a las %{time}",
         "yearly": "Cada año el %{date} a las %{time}",
         "workingBefore": "%{summary}, o el día laborable anterior",
-        "until": "%{summary}, hasta el %{date}"
+        "until": "%{summary}, hasta el %{date}",
+        "withDue": "%{summary}, %{due}",
+        "due": {
+          "sameDay": "vence el mismo día",
+          "days": "vence %{smart_count} día después |||| vence %{smart_count} días después",
+          "monthDay": "vence el día %{day} del mes",
+          "monthDayLater": "vence el día %{day}, %{smart_count} mes después |||| vence el día %{day}, %{smart_count} meses después",
+          "monthLast": "vence el último día del mes",
+          "monthLastLater": "vence el último día del mes, %{smart_count} mes después |||| vence el último día del mes, %{smart_count} meses después",
+          "quarterEnd": "vence al final del trimestre",
+          "quarterEndLater": "vence al final del trimestre, %{smart_count} trimestre después |||| vence al final del trimestre, %{smart_count} trimestres después",
+          "at": "%{due} a las %{time}"
+        }
       }
     }
   },
@@ -358,6 +394,7 @@
     "addLabels": "Añadir etiquetas",
     "removeLabel": "Quitar la etiqueta %{name}",
     "addAssignees": "Añadir responsables",
+    "assignYourself": "asignártela",
     "unassign": "Quitar a %{name}",
     "breadcrumb": "Ubicación de la tarea",
     "reactions": "Reacciones",
@@ -409,6 +446,10 @@
     "title": "%{actor} la renombró de %{from} a %{to}",
     "priority": "%{actor} fijó la prioridad en P%{level}",
     "priorityCleared": "%{actor} quitó la prioridad",
+    "spent": "%{actor} fijó el tiempo dedicado en %{days}",
+    "spentCleared": "%{actor} quitó el tiempo dedicado",
+    "estimate": "%{actor} fijó la estimación en %{days}",
+    "estimateCleared": "%{actor} quitó la estimación",
     "dueDate": "%{actor} fijó la fecha de vencimiento el %{date}",
     "dueDateCleared": "%{actor} quitó la fecha de vencimiento",
     "deadline": "%{actor} fijó la fecha límite el %{date}",
@@ -549,6 +590,11 @@
     "blockedTip": "Bloqueada por %{tasks}",
     "stillBlocked": "%{key} sigue bloqueada por %{blockers}."
   },
+  "intent": {
+    "loading": "Cargando…",
+    "failed": "No se puede crear la tarea aquí",
+    "failedHint": "Cierra esta ventana y crea la tarea en Twake Project."
+  },
   "newTask": {
     "useTemplate": "Plantilla",
     "noTemplates": "No hay plantillas para este tablero",
@@ -575,6 +621,7 @@
     "create": "Crear",
     "failed": "No se pudo crear la tarea.",
     "unfinished": "La tarea se creó, pero algunos de sus detalles no se guardaron. Guarde de nuevo para añadirlos.",
+    "pastReminder": "Un recordatorio quedaría en el pasado. Quítelo o cambie la fecha de vencimiento.",
     "save": "Guardar",
     "destination": "En %{board} · %{section}",
     "destinationBoard": "En %{board}",
@@ -988,7 +1035,13 @@
     "count": "%{shown} de %{total}",
     "noMatch": "Ninguna tarea de este tablero coincide con estos filtros.",
     "clearAll": "Borrar filtros",
-    "shortcut": "Filtrar el tablero"
+    "shortcut": "Filtrar el tablero",
+    "values": {
+      "checked": "Marcada",
+      "unchecked": "Sin marcar",
+      "set": "Tiene un valor",
+      "empty": "Vacío"
+    }
   },
   "agenda": {
     "subtaskOf": "Subtarea de %{title}",
@@ -1005,7 +1058,12 @@
     "days": "%{smart_count} día |||| %{smart_count} días",
     "filterEmpty": "Ninguna tarea coincide con este filtro",
     "loadFailed": "No se pudieron cargar tus tareas.",
-    "mineEmpty": "No tienes nada asignado"
+    "mineEmpty": "No tienes nada asignado",
+    "complete": "Marcar como terminada",
+    "postpone": "Aplazar un día",
+    "toToday": "Pasar a hoy",
+    "noDoneSection": "%{board} no tiene una sección de terminadas donde mover la tarea.",
+    "quickFailed": "No se pudo cambiar la tarea."
   },
   "members": {
     "count": "%{smart_count} miembro |||| %{smart_count} miembros",
@@ -1101,5 +1159,115 @@
   },
   "page": {
     "breadcrumb": "Ubicación de la página"
+  },
+  "manage": {
+    "button": "Gestionar",
+    "title": "Gestionar %{name}",
+    "close": "Cerrar",
+    "sections": "Ajustes del tablero",
+    "general": "General",
+    "fields": "Campos",
+    "columns": "Columnas",
+    "cover": "Portada",
+    "builtIn": "Campos de las tareas",
+    "custom": "Campos personalizados",
+    "customHint": "Campos propios en las tareas de este tablero, %{max} como máximo.",
+    "aggregate": "Los encabezados de columna muestran",
+    "aggregateHint": "En la vista Kanban, junto al nombre de cada columna.",
+    "failed": "No se pudo guardar el cambio."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Responsables",
+      "labels": "Etiquetas",
+      "priority": "Prioridad",
+      "dates": "Fechas",
+      "timeTracking": "Control de tiempo",
+      "dependencies": "Dependencias",
+      "reminders": "Recordatorios"
+    },
+    "displays": {
+      "hidden": "Oculto",
+      "detail": "Detalles de la tarea",
+      "card": "Detalles y tarjeta"
+    },
+    "types": {
+      "checkbox": "Casilla",
+      "date": "Fecha",
+      "number": "Número",
+      "select": "Opción única",
+      "multiselect": "Opción múltiple"
+    },
+    "aggregates": {
+      "count": "Número de tareas",
+      "estimate": "Estimación total",
+      "spent": "Tiempo dedicado total",
+      "field": "Total de %{name}",
+      "none": "Nada"
+    },
+    "new": "Nuevo campo",
+    "newTitle": "Nuevo campo",
+    "editTitle": "Editar campo",
+    "create": "Crear",
+    "edit": "Editar %{name}",
+    "delete": "Eliminar %{name}",
+    "name": "Nombre",
+    "type": "Tipo",
+    "typeFixed": "El tipo de un campo no se puede cambiar.",
+    "unit": "Unidad",
+    "unitHint": "Opcional, se muestra tras los números, como «pts».",
+    "options": "Opciones",
+    "optionNumber": "Opción %{number}",
+    "optionColor": "Color de %{name}",
+    "addOption": "Añadir una opción",
+    "removeOption": "Quitar %{name}",
+    "moveUp": "Subir %{name}",
+    "moveDown": "Bajar %{name}",
+    "removedOptions": "Una opción quitada se borra de las tareas que la tienen.",
+    "duplicateOption": "Dos opciones tienen el mismo nombre.",
+    "unnamedOption": "Pon nombre a cada opción o quítala con su botón.",
+    "limit": "Un tablero tiene como máximo %{max} campos personalizados.",
+    "nameTaken": "El tablero ya tiene un campo llamado «%{name}».",
+    "saveFailed": "No se pudo guardar el campo.",
+    "deleteTitle": "¿Eliminar «%{name}»?",
+    "deleteText": "Se pierden sus valores en %{smart_count} tarea. |||| Se pierden sus valores en %{smart_count} tareas.",
+    "counting": "Contando las tareas que tienen un valor…",
+    "deleteUncounted": "Se pierden sus valores en las tareas.",
+    "confirmDelete": "Eliminar",
+    "deleteFailed": "No se pudo eliminar el campo.",
+    "none": "Ninguno",
+    "pickDay": "Elegir %{name}, ahora %{day}",
+    "chooseOptions": "Elegir %{name}, ahora %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "También %{names}",
+    "numberRefused": {
+      "invalid": "Escribe un número.",
+      "decimals": "Dos decimales como máximo.",
+      "tooLarge": "Número demasiado grande."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Total de %{name}: %{amount}",
+    "valueFailed": "No se pudo guardar el valor."
+  },
+  "timeTracking": {
+    "label": "Control de tiempo",
+    "spent": "Dedicado",
+    "estimate": "Estimación",
+    "unit": "d",
+    "days": "%{amount} día |||| %{amount} días",
+    "none": "ninguno",
+    "refused": {
+      "invalid": "Escribe un número de días.",
+      "negative": "No puede ser negativo.",
+      "decimals": "Dos decimales como máximo.",
+      "tooLarge": "Demasiados días."
+    },
+    "chip": "%{spent} / %{estimate} d",
+    "chipLabel": "Tiempo dedicado %{spent}, estimado %{estimate}",
+    "sum": "Σ %{amount} d",
+    "estimateTotal": "Estimación total: %{amount} día |||| Estimación total: %{amount} días",
+    "spentTotal": "Tiempo dedicado total: %{amount} día |||| Tiempo dedicado total: %{amount} días",
+    "columnTotal": "%{section}, %{total}"
   }
 }

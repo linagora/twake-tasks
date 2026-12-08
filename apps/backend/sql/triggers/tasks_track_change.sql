@@ -1,0 +1,1 @@
+CREATE OR REPLACE TRIGGER tasks_track_change AFTER INSERT OR DELETE OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION track_task_change();

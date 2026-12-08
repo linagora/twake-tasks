@@ -99,7 +99,8 @@ export function ColumnsSkeleton({ label }: { label: string }): ReactElement {
 
 export interface ColumnProps {
   title: string
-  count: number | string
+  /** What the header counts or sums; nothing shows for null. */
+  count: ReactNode
   actions?: ReactNode
   children: ReactNode
 }
@@ -184,13 +185,17 @@ export function Column({
             title
           )}
         </Typography>
-        <Typography
-          variant="caption"
-          color="textSecondary"
-          aria-hidden={handle ? true : undefined}
-        >
-          {count}
-        </Typography>
+        {count !== null && (
+          <Typography
+            variant="caption"
+            color="textSecondary"
+            aria-hidden={handle ? true : undefined}
+            // A total keeps its amount and unit together beside a long name.
+            sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            {count}
+          </Typography>
+        )}
         {actions}
       </Box>
       {children}
@@ -258,6 +263,9 @@ export function Card({
         bgcolor: 'background.paper',
         border: 1,
         borderColor: 'divider',
+        // A board can hold hundreds of cards: the ones off screen are not painted on every scroll or hover frame.
+        contentVisibility: 'auto',
+        containIntrinsicSize: 'auto 96px',
         transition: 'box-shadow 120ms, border-color 120ms',
         '&:hover': { boxShadow: 2, borderColor: 'transparent' },
         '&:focus-visible': {

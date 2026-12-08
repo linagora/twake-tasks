@@ -1,8 +1,13 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/application/boards'
-import { aBoard, aTask, fakeBoardsApi } from '@/testing/fakeBoardsApi'
+import {
+  aBoard,
+  aTask,
+  boardReadsOf,
+  fakeBoardsApi
+} from '@/testing/fakeBoardsApi'
 import { renderRoute } from '@/testing/renderWithProviders'
 import { typeRichText } from '@/testing/richText'
 
@@ -30,10 +35,22 @@ async function openLogo() {
   return {
     board,
     boardsApi,
-    boardReads: boardsApi.getBoard.mock.calls.length,
+    boardReads: boardReadsOf(boardsApi),
     commentReads: boardsApi.listComments.mock.calls.length,
     send
   }
+}
+
+async function openDesign() {
+  const board = aBoard({ name: 'Design', keyPrefix: 'DES' })
+  board.tasks = [
+    aTask(board.sections[0] ?? null, { key: 'DES-1', title: 'Logo' })
+  ]
+  const boardsApi = fakeBoardsApi([board])
+  const { router } = renderRoute(`/boards/${board.id}`, { boardsApi })
+  await screen.findByRole('heading', { name: 'Design' })
+  await settle()
+  return { board, boardsApi, router }
 }
 
 describe('a board open in two places', () => {
@@ -96,6 +113,41 @@ describe('a board open in two places', () => {
     ).toBeInTheDocument()
   })
 
+  it('watches the board once with one of its tasks open', async () => {
+    const { board, boardsApi } = await openLogo()
+
+    expect(boardsApi.openWatches(board.id)).toBe(1)
+  })
+
+  it('stops watching the board once it leaves the screen', async () => {
+    const { board, boardsApi } = await openLogo()
+
+    cleanup()
+
+    expect(boardsApi.openWatches(board.id)).toBe(0)
+  })
+
+  it('still shows a change made elsewhere once the task closes', async () => {
+    const { board, boardsApi } = await openLogo()
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' })
+    )
+    await settle()
+
+    act(() => {
+      boardsApi.changeElsewhere(board.id, changed => {
+        changed.tasks.push(
+          aTask(changed.sections[0] ?? null, { key: 'DES-2', title: 'Font' })
+        )
+      })
+    })
+
+    expect(
+      await screen.findByRole('button', { name: 'Font' })
+    ).toBeInTheDocument()
+    expect(boardsApi.openWatches(board.id)).toBe(1)
+  })
+
   it('reads the board and the open comments once per change', async () => {
     const { board, boardsApi, boardReads, commentReads } = await openLogo()
 
@@ -104,32 +156,32 @@ describe('a board open in two places', () => {
     })
     await settle()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads + 1)
+    expect(boardReadsOf(boardsApi)).toBe(boardReads + 1)
     expect(boardsApi.listComments).toHaveBeenCalledTimes(commentReads + 1)
   })
 
   it('does not read the board again for the version it is already reading', async () => {
     const { boardsApi, boardReads, commentReads, send } = await openLogo()
-    const read = boardsApi.getBoard.getMockImplementation()
-    boardsApi.getBoard.mockImplementationOnce(async boardId => {
+    const read = boardsApi.getBoardChanges.getMockImplementation()
+    boardsApi.getBoardChanges.mockImplementationOnce(async (boardId, since) => {
       await Promise.resolve()
       act(() => {
         boardsApi.changeElsewhere(boardId, () => undefined)
       })
-      return read?.(boardId) ?? Promise.reject(new Error('no board'))
+      return read?.(boardId, since) ?? Promise.reject(new Error('no board'))
     })
 
     await send()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads + 1)
+    expect(boardReadsOf(boardsApi)).toBe(boardReads + 1)
     expect(boardsApi.listComments).toHaveBeenCalledTimes(commentReads + 1)
   })
 
   it('reads the board once more when the read under way brings an older version', async () => {
     const { boardsApi, boardReads, send } = await openLogo()
-    const read = boardsApi.getBoard.getMockImplementation()
-    boardsApi.getBoard.mockImplementationOnce(async boardId => {
-      const before = await (read?.(boardId) ??
+    const read = boardsApi.getBoardChanges.getMockImplementation()
+    boardsApi.getBoardChanges.mockImplementationOnce(async (boardId, since) => {
+      const before = await (read?.(boardId, since) ??
         Promise.reject(new Error('no board')))
       act(() => {
         boardsApi.changeElsewhere(boardId, () => undefined)
@@ -139,7 +191,39 @@ describe('a board open in two places', () => {
 
     await send()
 
-    expect(boardsApi.getBoard).toHaveBeenCalledTimes(boardReads + 2)
+    expect(boardReadsOf(boardsApi)).toBe(boardReads + 2)
+  })
+
+  it('does not read the board again when a view of it mounts and its version has not moved', async () => {
+    const { board, boardsApi, router } = await openDesign()
+    const reads = boardReadsOf(boardsApi)
+
+    await act(() => router.navigate(`/boards/${board.id}?task=DES-1`))
+    await screen.findByRole('dialog', { name: 'DES-1 Logo' })
+    await act(() => router.navigate(`/boards/${board.id}/trash`))
+    await screen.findByRole('heading', { name: 'Trash' })
+    await act(() => router.navigate(`/boards/${board.id}`))
+    await screen.findByRole('heading', { name: 'Design' })
+    await settle()
+
+    expect(boardReadsOf(boardsApi)).toBe(reads)
+  })
+
+  it('reads the board again on its next view when it changed while nobody watched it', async () => {
+    const { board, boardsApi, router } = await openDesign()
+    await act(() => router.navigate('/boards'))
+    await settle()
+
+    boardsApi.changeElsewhere(board.id, changed => {
+      changed.tasks.push(
+        aTask(changed.sections[0] ?? null, { key: 'DES-2', title: 'Icon' })
+      )
+    })
+    await act(() => router.navigate(`/boards/${board.id}`))
+
+    expect(
+      await screen.findByRole('button', { name: 'Icon' })
+    ).toBeInTheDocument()
   })
 
   it.each([
@@ -157,6 +241,9 @@ describe('a board open in two places', () => {
       await screen.findByRole(role, { name })
 
       boardsApi.getBoard.mockRejectedValue(new ApiError(404, 'not_found'))
+      boardsApi.getBoardChanges.mockRejectedValue(
+        new ApiError(404, 'not_found')
+      )
       act(() => {
         boardsApi.changeElsewhere(board.id, () => undefined)
       })

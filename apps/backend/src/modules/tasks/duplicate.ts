@@ -8,18 +8,37 @@ import {
   completionFor,
   inSection,
   membersOf,
-  positionBetween,
   sectionOf,
   shown,
   shownTaskOf,
   taskAssignees,
+  taskFieldOptions,
+  taskFieldValues,
   taskHistory,
   taskLabels,
+  taskPositionIn,
   tasks
 } from '../boards/index.ts'
 import { writeOrRefuse } from '../kernel/index.ts'
 
 type TaskRow = typeof tasks.$inferSelect
+
+const FIELD_VALUE = {
+  taskId: taskFieldValues.taskId,
+  fieldId: taskFieldValues.fieldId,
+  organizationId: taskFieldValues.organizationId,
+  checked: taskFieldValues.checked,
+  day: taskFieldValues.day,
+  optionId: taskFieldValues.optionId,
+  number: taskFieldValues.number
+}
+
+const FIELD_OPTION = {
+  taskId: taskFieldOptions.taskId,
+  fieldId: taskFieldOptions.fieldId,
+  organizationId: taskFieldOptions.organizationId,
+  optionId: taskFieldOptions.optionId
+}
 
 // The copy sits right after the original, under a new number, with its open
 // and done sub-tasks open again, unless the copy lands done. Comments,
@@ -36,6 +55,9 @@ export function createDuplicateStore(db: Db) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
         const board = await bumpBoard(tx, boardId)
+        // Again once the bump waited out a removal in flight, or the copy
+        // would make its author follow a task they no longer see.
+        await checkRole(tx, identity, boardId, 'editor')
         const original = await shownTaskOf(tx, boardId, taskId)
         const levels = await subtreeOf(tx, original)
         const copied = levels.flat()
@@ -48,19 +70,17 @@ export function createDuplicateStore(db: Db) {
         const first = counted.last - copied.length + 1
         const numbers = new Map(copied.map((row, at) => [row.id, first + at]))
         const section = await sectionOf(tx, boardId, original.sectionId)
-        const siblings = await tx
-          .select({ id: tasks.id, position: tasks.position })
-          .from(tasks)
-          .where(
-            original.parentId === null
-              ? inSection(boardId, original.sectionId)
-              : and(
-                  eq(tasks.boardId, boardId),
-                  eq(tasks.parentId, original.parentId)
-                )
-          )
-          .orderBy(asc(tasks.position))
-        const position = positionBetween(siblings, original.id, undefined)
+        const position = await taskPositionIn(
+          tx,
+          original.parentId === null
+            ? inSection(boardId, original.sectionId)
+            : and(
+                eq(tasks.boardId, boardId),
+                eq(tasks.parentId, original.parentId)
+              ),
+          original.id,
+          undefined
+        )
         // Sub-tasks complete with their parent, as moving it to such a section
         // would do.
         const completion = completionFor(section?.category ?? null)
@@ -86,6 +106,7 @@ export function createDuplicateStore(db: Db) {
                   description: row.description,
                   descriptionText: row.descriptionText,
                   priority: row.priority,
+                  estimate: row.estimate,
                   dueDate: row.dueDate,
                   dueTime: row.dueTime,
                   dueZone: row.dueZone,
@@ -143,6 +164,29 @@ export function createDuplicateStore(db: Db) {
             : []
         })
         if (labelings.length > 0) await tx.insert(taskLabels).values(labelings)
+
+        const values = (
+          await tx
+            .select(FIELD_VALUE)
+            .from(taskFieldValues)
+            .where(inArray(taskFieldValues.taskId, sources))
+        ).flatMap(row => {
+          const id = newIds.get(row.taskId)
+          return id ? [{ ...row, taskId: id }] : []
+        })
+        if (values.length > 0) await tx.insert(taskFieldValues).values(values)
+        const picked = (
+          await tx
+            .select(FIELD_OPTION)
+            .from(taskFieldOptions)
+            .where(inArray(taskFieldOptions.taskId, sources))
+        ).flatMap(row => {
+          const id = newIds.get(row.taskId)
+          return id ? [{ ...row, taskId: id }] : []
+        })
+        if (picked.length > 0) {
+          await tx.insert(taskFieldOptions).values(picked)
+        }
 
         const members = new Set(
           (await membersOf(tx, board)).map(member => member.userId)

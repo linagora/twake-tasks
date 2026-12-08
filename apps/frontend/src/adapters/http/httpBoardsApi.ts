@@ -3,11 +3,58 @@ import type { z } from 'zod'
 
 import { ApiError, PROGRESS_DAYS, type BoardsApi } from '@/application/boards'
 import { noReporting, type Reporting } from '@/application/reporting'
+import {
+  BUILT_IN_FIELDS,
+  COLUMN_AGGREGATES,
+  CUSTOM_FIELD_TYPES,
+  FIELD_DISPLAYS,
+  MAX_CUSTOM_FIELDS,
+  MAX_FIELD_OPTIONS,
+  OPTION_FIELD_TYPES,
+  type FieldValue
+} from '@/domain/fields'
 
 export type Send = (request: Request) => Promise<Response>
 
 // tsc fails when the span the backend counts drifts from the one drawn.
 PROGRESS_DAYS satisfies typeof wire.PROGRESS_DAYS
+// and when the fields offered drift from the ones the backend takes.
+FIELD_DISPLAYS satisfies typeof wire.FIELD_DISPLAYS
+BUILT_IN_FIELDS satisfies typeof wire.BUILT_IN_FIELDS
+COLUMN_AGGREGATES satisfies typeof wire.COLUMN_AGGREGATES
+CUSTOM_FIELD_TYPES satisfies typeof wire.CUSTOM_FIELD_TYPES
+MAX_CUSTOM_FIELDS satisfies typeof wire.MAX_CUSTOM_FIELDS
+MAX_FIELD_OPTIONS satisfies typeof wire.MAX_FIELD_OPTIONS
+OPTION_FIELD_TYPES satisfies typeof wire.OPTION_FIELD_TYPES
+
+/** What the backend leaves out of a task when it is empty. */
+interface Sparse {
+  spent?: number | undefined
+  estimate?: number | undefined
+  fieldValues?: Record<string, FieldValue> | undefined
+}
+
+type Filled<T extends Sparse> = Omit<T, keyof Sparse> & {
+  spent: number | null
+  estimate: number | null
+  fieldValues: Record<string, FieldValue>
+}
+
+/** A task as the app holds it: what was left out is there, empty. */
+const filled = <T extends Sparse>(task: T): Filled<T> => ({
+  ...task,
+  spent: task.spent ?? null,
+  estimate: task.estimate ?? null,
+  fieldValues: task.fieldValues ?? {}
+})
+
+const allFilled = <T extends { tasks: Sparse[] }>(
+  answer: T
+): Omit<T, 'tasks'> & { tasks: Filled<T['tasks'][number]>[] } => ({
+  ...answer,
+  // A list drifted away is used as an empty one.
+  tasks: (Array.isArray(answer.tasks) ? answer.tasks : []).map(filled)
+})
 
 // What the backend's schema accepts, so tsc fails when a request drifts.
 type Body<K extends keyof typeof wire> = (typeof wire)[K] extends z.ZodType
@@ -30,6 +77,7 @@ async function errorCode(response: Response): Promise<string | null> {
 
 const RETRY_MS = 1000
 const MAX_RETRY_MS = 30_000
+const READ_DEADLINE_MS = 15_000
 
 // Ids come from the address bar. Encoding keeps "..%2F" from reaching another
 // API path; "." and ".." are refused because URLs resolve them even encoded.
@@ -86,16 +134,31 @@ export function httpBoardsApi(
     body?: object,
     keepalive = false
   ) {
+    // Only reads: a write that timed out may still have been applied.
+    const deadline = method === 'GET' ? new AbortController() : null
+    const timer =
+      deadline &&
+      setTimeout(() => {
+        deadline.abort()
+      }, READ_DEADLINE_MS)
     const response = await send(
       new Request(new URL(`/api${path}`, baseUrl), {
         method,
         keepalive,
+        ...(deadline && { signal: deadline.signal }),
         ...(body && {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body)
         })
       })
     )
+      .catch((error: unknown) => {
+        throw deadline?.signal.aborted ? new ApiError(504, 'timeout') : error
+      })
+      // Once answered, an abort would only cut the body short as a 502.
+      .finally(() => {
+        if (timer) clearTimeout(timer)
+      })
     if (!response.ok) {
       throw new ApiError(response.status, await errorCode(response))
     }
@@ -233,13 +296,15 @@ export function httpBoardsApi(
         'POST',
         `/settings/notifications/unsubscribe?${new URLSearchParams({ token, kind }).toString()}`
       ),
-    agenda: (zone, days) => {
+    agenda: async (zone, days) => {
       const query = { zone, days } satisfies z.output<typeof wire.agendaQuery>
-      return parsed(
-        'agenda',
-        wire.agendaResponse,
-        'GET',
-        `/agenda?${new URLSearchParams({ ...query, days: String(days) }).toString()}`
+      return allFilled(
+        await parsed(
+          'agenda',
+          wire.agendaResponse,
+          'GET',
+          `/agenda?${new URLSearchParams({ ...query, days: String(days) }).toString()}`
+        )
       )
     },
     listFilters: async () =>
@@ -270,7 +335,7 @@ export function httpBoardsApi(
     people: async () =>
       (await parsed('people', wire.peopleResponse, 'GET', '/people')).people,
     filteredTasks: async (filterId, zone) =>
-      (
+      allFilled(
         await parsed(
           'filtered tasks',
           wire.tasksResponse,
@@ -289,7 +354,7 @@ export function httpBoardsApi(
         )
       ).sections,
     search: async (text, scope = {}) =>
-      (
+      allFilled(
         await parsed(
           'search',
           wire.searchResponse,
@@ -302,7 +367,9 @@ export function httpBoardsApi(
         )
       ).tasks,
     myTasks: async () =>
-      (await parsed('my tasks', wire.tasksResponse, 'GET', '/my-tasks')).tasks,
+      allFilled(
+        await parsed('my tasks', wire.tasksResponse, 'GET', '/my-tasks')
+      ).tasks,
     listBoards: async zone =>
       (
         await parsed(
@@ -314,17 +381,35 @@ export function httpBoardsApi(
             : '/boards'
         )
       ).boards,
-    getBoard: boardId =>
-      parsed('board', wire.boardResponse, 'GET', route`/boards/${boardId}`),
+    getBoard: async boardId =>
+      allFilled(
+        await parsed(
+          'board',
+          wire.boardResponse,
+          'GET',
+          route`/boards/${boardId}`
+        )
+      ),
+    getBoardChanges: async (boardId, since) =>
+      allFilled(
+        await parsed(
+          'board changes',
+          wire.boardChangesResponse,
+          'GET',
+          `${route`/boards/${boardId}/changes`}?${new URLSearchParams({ since: String(since) } satisfies Body<'boardChangesQuery'>).toString()}`
+        )
+      ),
     watchBoard: (boardId, onVersion) =>
       watch(route`/boards/${boardId}/events`, onVersion),
-    createBoard: board =>
-      parsed(
-        'board',
-        wire.boardResponse,
-        'POST',
-        '/boards',
-        board satisfies Body<'newBoard'>
+    createBoard: async board =>
+      allFilled(
+        await parsed(
+          'board',
+          wire.boardResponse,
+          'POST',
+          '/boards',
+          board satisfies Body<'newBoard'>
+        )
       ),
     checkKeyPrefix: keyPrefix =>
       parsed(
@@ -375,7 +460,7 @@ export function httpBoardsApi(
       call('DELETE', route`/boards/${boardId}/trash/${taskId}`),
     emptyTrash: boardId => call('DELETE', route`/boards/${boardId}/trash`),
     hiddenTasks: async (boardId, shelf) =>
-      (
+      allFilled(
         await parsed(
           'hidden tasks',
           wire.hiddenTasksResponse,
@@ -384,7 +469,7 @@ export function httpBoardsApi(
         )
       ).tasks,
     exportTasks: async (boardId, archived) =>
-      (
+      allFilled(
         await parsed(
           'export',
           wire.exportResponse,
@@ -554,7 +639,9 @@ export function httpBoardsApi(
         state
       } satisfies Body<'completion'>),
     editTask: (boardId, taskId, changes) =>
-      call(
+      parsed(
+        'edited task',
+        wire.editedTaskResponse,
         'PATCH',
         route`/boards/${boardId}/tasks/${taskId}`,
         changes satisfies Body<'taskChanges'>
@@ -691,6 +778,15 @@ export function httpBoardsApi(
           '/notifications'
         )
       ).notifications,
+    unreadCount: async () =>
+      (
+        await parsed(
+          'unread notifications count',
+          wire.unreadCountResponse,
+          'GET',
+          '/notifications/unread-count'
+        )
+      ).count,
     unreadByProject: async () =>
       (
         await parsed(
@@ -734,6 +830,43 @@ export function httpBoardsApi(
       call('PUT', route`/boards/${boardId}/tasks/${taskId}/labels`, {
         labelIds
       } satisfies Body<'labeling'>),
+    setFieldSettings: (boardId, settings) =>
+      call(
+        'PATCH',
+        route`/boards/${boardId}/fields`,
+        settings satisfies Body<'boardFieldSettings'>
+      ),
+    createCustomField: (boardId, field) =>
+      parsed(
+        'custom field',
+        wire.customField,
+        'POST',
+        route`/boards/${boardId}/custom-fields`,
+        field satisfies Body<'newCustomField'>
+      ),
+    editCustomField: (boardId, fieldId, changes) =>
+      parsed(
+        'custom field',
+        wire.customField,
+        'PATCH',
+        route`/boards/${boardId}/custom-fields/${fieldId}`,
+        changes satisfies Body<'customFieldChanges'>
+      ),
+    deleteCustomField: (boardId, fieldId) =>
+      call('DELETE', route`/boards/${boardId}/custom-fields/${fieldId}`),
+    customFieldUsage: async (boardId, fieldId) =>
+      (
+        await parsed(
+          'custom field usage',
+          wire.fieldUsageResponse,
+          'GET',
+          route`/boards/${boardId}/custom-fields/${fieldId}/usage`
+        )
+      ).tasks,
+    setFieldValue: (boardId, taskId, fieldId, value) =>
+      call('PUT', route`/boards/${boardId}/tasks/${taskId}/fields/${fieldId}`, {
+        value
+      } satisfies Body<'fieldValueChange'>),
     createSection: (boardId, section) =>
       parsed(
         'section',

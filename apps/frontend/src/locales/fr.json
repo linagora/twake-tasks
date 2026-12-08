@@ -5,7 +5,8 @@
     "crash": "Un problème est survenu",
     "crashHint": "Cet écran a rencontré un problème. Recharger la page suffit en général.",
     "reload": "Recharger",
-    "tooManyRequests": "Trop de requêtes. Patientez un instant, puis réessayez."
+    "tooManyRequests": "Trop de requêtes. Patientez un instant, puis réessayez.",
+    "offline": "Vous êtes hors ligne. Gardez cette page ouverte : vos modifications seront envoyées au retour de la connexion."
   },
   "drag": {
     "card": "tâche déplaçable",
@@ -87,6 +88,29 @@
       "workingDays": "Jours ouvrés uniquement, du lundi au vendredi",
       "endsOn": "Jusqu’au",
       "endsOnHint": "Laissez vide pour continuer sans fin.",
+      "dueKind": "Échéance",
+      "dueKinds": {
+        "none": "Sans échéance",
+        "days": "Quelques jours après",
+        "monthDay": "Un jour du mois",
+        "quarterEnd": "En fin de trimestre"
+      },
+      "dueAfter": "Après",
+      "dueUnits": {
+        "days": "jour |||| jours",
+        "monthDay": "mois |||| mois",
+        "quarterEnd": "trimestre |||| trimestres"
+      },
+      "dueTime": "Échéance à",
+      "previous": "Si la tâche précédente est encore ouverte",
+      "previousKinds": {
+        "keep": "La garder",
+        "overwrite": "L’annuler"
+      },
+      "previousHints": {
+        "keep": "Chaque nouvelle tâche s’ajoute aux précédentes.",
+        "overwrite": "La précédente passe dans la section annulée du tableau, ou est archivée si le tableau n’en a pas."
+      },
       "paused": "En pause",
       "pausedByAuthor": "En pause : son auteur ne peut plus ajouter de tâches au projet. Enregistrez pour la reprendre en votre nom.",
       "pausedByBoard": "En pause : son tableau a été archivé ou a quitté le projet. Choisissez un tableau et enregistrez pour la reprendre.",
@@ -100,7 +124,19 @@
         "monthlyLast": "Le dernier jour de chaque mois à %{time} |||| Le dernier jour tous les %{smart_count} mois à %{time}",
         "yearly": "Chaque année le %{date} à %{time}",
         "workingBefore": "%{summary}, ou le jour ouvré d’avant",
-        "until": "%{summary}, jusqu’au %{date}"
+        "until": "%{summary}, jusqu’au %{date}",
+        "withDue": "%{summary}, %{due}",
+        "due": {
+          "sameDay": "échéance le jour même",
+          "days": "échéance %{smart_count} jour après |||| échéance %{smart_count} jours après",
+          "monthDay": "échéance le %{day} du mois",
+          "monthDayLater": "échéance le %{day}, %{smart_count} mois après |||| échéance le %{day}, %{smart_count} mois après",
+          "monthLast": "échéance le dernier jour du mois",
+          "monthLastLater": "échéance le dernier jour du mois, %{smart_count} mois après |||| échéance le dernier jour du mois, %{smart_count} mois après",
+          "quarterEnd": "échéance en fin de trimestre",
+          "quarterEndLater": "échéance en fin de trimestre, %{smart_count} trimestre après |||| échéance en fin de trimestre, %{smart_count} trimestres après",
+          "at": "%{due} à %{time}"
+        }
       }
     }
   },
@@ -358,6 +394,7 @@
     "addLabels": "Ajouter des étiquettes",
     "removeLabel": "Retirer l’étiquette %{name}",
     "addAssignees": "Ajouter des responsables",
+    "assignYourself": "vous l’assigner",
     "unassign": "Retirer %{name}",
     "breadcrumb": "Emplacement de la tâche",
     "reactions": "Réactions",
@@ -409,6 +446,10 @@
     "title": "%{actor} l'a renommée de %{from} en %{to}",
     "priority": "%{actor} a mis la priorité à P%{level}",
     "priorityCleared": "%{actor} a retiré la priorité",
+    "spent": "%{actor} a fixé le temps passé à %{days}",
+    "spentCleared": "%{actor} a retiré le temps passé",
+    "estimate": "%{actor} a fixé l'estimation à %{days}",
+    "estimateCleared": "%{actor} a retiré l'estimation",
     "dueDate": "%{actor} a fixé l'échéance au %{date}",
     "dueDateCleared": "%{actor} a retiré l'échéance",
     "deadline": "%{actor} a fixé la date limite au %{date}",
@@ -549,6 +590,11 @@
     "blockedTip": "Bloquée par %{tasks}",
     "stillBlocked": "%{key} est encore bloquée par %{blockers}."
   },
+  "intent": {
+    "loading": "Chargement…",
+    "failed": "Impossible de créer la tâche ici",
+    "failedHint": "Fermez cette fenêtre et créez la tâche dans Twake Project."
+  },
   "newTask": {
     "useTemplate": "Modèle",
     "noTemplates": "Aucun modèle pour ce tableau",
@@ -575,6 +621,7 @@
     "create": "Créer",
     "failed": "La tâche n'a pas pu être créée.",
     "unfinished": "La tâche a été créée, mais certains de ses détails n'ont pas été enregistrés. Enregistrez à nouveau pour les ajouter.",
+    "pastReminder": "Un rappel tomberait dans le passé. Supprimez-le ou changez l'échéance.",
     "save": "Enregistrer",
     "destination": "Dans %{board} · %{section}",
     "destinationBoard": "Dans %{board}",
@@ -988,7 +1035,13 @@
     "count": "%{shown} sur %{total}",
     "noMatch": "Aucune tâche de ce tableau ne correspond à ces filtres.",
     "clearAll": "Effacer les filtres",
-    "shortcut": "Filtrer le tableau"
+    "shortcut": "Filtrer le tableau",
+    "values": {
+      "checked": "Coché",
+      "unchecked": "Non coché",
+      "set": "Renseigné",
+      "empty": "Vide"
+    }
   },
   "agenda": {
     "subtaskOf": "Sous-tâche de %{title}",
@@ -1005,7 +1058,12 @@
     "days": "%{smart_count} jour |||| %{smart_count} jours",
     "filterEmpty": "Aucune tâche ne correspond à ce filtre",
     "loadFailed": "Vos tâches n'ont pas pu être chargées.",
-    "mineEmpty": "Rien ne vous est assigné"
+    "mineEmpty": "Rien ne vous est assigné",
+    "complete": "Marquer comme terminée",
+    "postpone": "Décaler d'un jour",
+    "toToday": "Remettre à aujourd'hui",
+    "noDoneSection": "%{board} n'a pas de section terminée où ranger la tâche.",
+    "quickFailed": "La tâche n'a pas pu être modifiée."
   },
   "members": {
     "count": "%{smart_count} membre |||| %{smart_count} membres",
@@ -1101,5 +1159,115 @@
   },
   "page": {
     "breadcrumb": "Emplacement de la page"
+  },
+  "manage": {
+    "button": "Gérer",
+    "title": "Gérer %{name}",
+    "close": "Fermer",
+    "sections": "Réglages du tableau",
+    "general": "Général",
+    "fields": "Champs",
+    "columns": "Colonnes",
+    "cover": "Couverture",
+    "builtIn": "Champs des tâches",
+    "custom": "Champs personnalisés",
+    "customHint": "Vos propres champs sur les tâches de ce tableau, %{max} au plus.",
+    "aggregate": "Les en-têtes de colonne affichent",
+    "aggregateHint": "Dans la vue Kanban, à côté du nom de chaque colonne.",
+    "failed": "La modification n'a pas pu être enregistrée."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Responsables",
+      "labels": "Étiquettes",
+      "priority": "Priorité",
+      "dates": "Dates",
+      "timeTracking": "Suivi du temps",
+      "dependencies": "Dépendances",
+      "reminders": "Rappels"
+    },
+    "displays": {
+      "hidden": "Masqué",
+      "detail": "Détails de la tâche",
+      "card": "Détails et carte"
+    },
+    "types": {
+      "checkbox": "Case à cocher",
+      "date": "Date",
+      "number": "Nombre",
+      "select": "Choix unique",
+      "multiselect": "Choix multiple"
+    },
+    "aggregates": {
+      "count": "Nombre de tâches",
+      "estimate": "Estimation totale",
+      "spent": "Temps passé total",
+      "field": "Total %{name}",
+      "none": "Rien"
+    },
+    "new": "Nouveau champ",
+    "newTitle": "Nouveau champ",
+    "editTitle": "Modifier le champ",
+    "create": "Créer",
+    "edit": "Modifier %{name}",
+    "delete": "Supprimer %{name}",
+    "name": "Nom",
+    "type": "Type",
+    "typeFixed": "Le type d'un champ ne peut pas être changé.",
+    "unit": "Unité",
+    "unitHint": "Facultative, affichée après les nombres, comme « pts ».",
+    "options": "Options",
+    "optionNumber": "Option %{number}",
+    "optionColor": "Couleur de %{name}",
+    "addOption": "Ajouter une option",
+    "removeOption": "Retirer %{name}",
+    "moveUp": "Monter %{name}",
+    "moveDown": "Descendre %{name}",
+    "removedOptions": "Une option retirée est effacée des tâches qui l’ont.",
+    "duplicateOption": "Deux options ont le même nom.",
+    "unnamedOption": "Nommez chaque option, ou retirez-la avec son bouton.",
+    "limit": "Un tableau a au plus %{max} champs personnalisés.",
+    "nameTaken": "Le tableau a déjà un champ nommé « %{name} ».",
+    "saveFailed": "Le champ n'a pas pu être enregistré.",
+    "deleteTitle": "Supprimer « %{name} » ?",
+    "deleteText": "Ses valeurs sur %{smart_count} tâche sont perdues. |||| Ses valeurs sur %{smart_count} tâches sont perdues.",
+    "counting": "Décompte des tâches qui ont une valeur…",
+    "deleteUncounted": "Ses valeurs sur les tâches sont perdues.",
+    "confirmDelete": "Supprimer",
+    "deleteFailed": "Le champ n'a pas pu être supprimé.",
+    "none": "Aucun",
+    "pickDay": "Choisir %{name}, actuellement %{day}",
+    "chooseOptions": "Choisir %{name}, actuellement %{value}",
+    "chip": "%{name} : %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Aussi %{names}",
+    "numberRefused": {
+      "invalid": "Saisissez un nombre.",
+      "decimals": "Deux décimales au plus.",
+      "tooLarge": "Nombre trop grand."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Total %{name} : %{amount}",
+    "valueFailed": "La valeur n'a pas pu être enregistrée."
+  },
+  "timeTracking": {
+    "label": "Suivi du temps",
+    "spent": "Passé",
+    "estimate": "Estimation",
+    "unit": "j",
+    "days": "%{amount} jour |||| %{amount} jours",
+    "none": "aucun",
+    "refused": {
+      "invalid": "Saisissez un nombre de jours.",
+      "negative": "Ne peut pas être négatif.",
+      "decimals": "Deux décimales au plus.",
+      "tooLarge": "Trop de jours."
+    },
+    "chip": "%{spent} / %{estimate} j",
+    "chipLabel": "Temps passé %{spent}, estimé %{estimate}",
+    "sum": "Σ %{amount} j",
+    "estimateTotal": "Estimation totale : %{amount} jour |||| Estimation totale : %{amount} jours",
+    "spentTotal": "Temps passé total : %{amount} jour |||| Temps passé total : %{amount} jours",
+    "columnTotal": "%{section}, %{total}"
   }
 }

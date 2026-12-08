@@ -55,6 +55,22 @@ describe('NewTaskDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('reads the board shown from the cache instead of again', async () => {
+    const design = aBoard({ name: 'Product Design', keyPrefix: 'DES' })
+    const boardsApi = fakeBoardsApi([design])
+    renderRoute(`/boards/${design.id}`, { boardsApi })
+    const button = await screen.findByRole('button', { name: 'Create task' })
+    await waitFor(() => {
+      expect(boardsApi.getBoard).toHaveBeenCalledWith(design.id)
+    })
+    const reads = boardsApi.getBoard.mock.calls.length
+
+    fireEvent.click(button)
+    await screen.findByRole('dialog', { name: 'Create a task' })
+
+    expect(boardsApi.getBoard).toHaveBeenCalledTimes(reads)
+  })
+
   it('says the task was created, with a link to it in its board', async () => {
     const { dialog, title, create } = await openNewTask()
     fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
@@ -279,7 +295,7 @@ describe('NewTaskDialog', () => {
     fireEvent.click(
       within(await screen.findByRole('dialog', { name: 'Due date' })).getByRole(
         'button',
-        { name: 'Today' }
+        { name: 'Tomorrow' }
       )
     )
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'Due date' }), {
@@ -319,6 +335,55 @@ describe('NewTaskDialog', () => {
     expect(await reminder.findByRole('alert')).toHaveTextContent(
       'Pick a time in the future.'
     )
+  })
+
+  it('refuses a reminder before a due time already past', async () => {
+    const { dialog, title, create, boardsApi } = await openNewTask()
+    fireEvent.change(title(), { target: { value: 'Standup' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add details' }))
+    const dueOn = async (day: string) => {
+      fireEvent.click(
+        await dialog.findByRole('button', { name: /^Due date: / })
+      )
+      const due = within(
+        await screen.findByRole('dialog', { name: 'Due date' })
+      )
+      fireEvent.click(due.getByRole('button', { name: day }))
+      fireEvent.change(
+        within(due.getByRole('group', { name: 'Time' })).getByDisplayValue(
+          /^$|00:00/
+        ),
+        { target: { value: '00:00' } }
+      )
+      fireEvent.click(due.getByRole('button', { name: 'Done' }))
+    }
+    const addReminder = async () => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Add reminder' }))
+      const reminder = within(
+        await screen.findByRole('dialog', { name: 'Add reminder' })
+      )
+      fireEvent.click(reminder.getByRole('button', { name: 'Save reminder' }))
+      return reminder
+    }
+
+    await dueOn('Today')
+    expect(await (await addReminder()).findByRole('alert')).toHaveTextContent(
+      'Pick a time in the future.'
+    )
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add reminder' }), {
+      key: 'Escape'
+    })
+
+    await dueOn('Tomorrow')
+    await addReminder()
+    expect(await dialog.findByText('At the due time')).toBeVisible()
+    await dueOn('Today')
+    fireEvent.click(create())
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'A reminder would go off in the past. Remove it or change the due date.'
+    )
+    expect(boardsApi.createTask).not.toHaveBeenCalled()
   })
 
   it('shows the priority as on a card, with its flag and colour', async () => {

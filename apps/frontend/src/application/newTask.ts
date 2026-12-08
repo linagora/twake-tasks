@@ -24,8 +24,11 @@ export interface NewTaskDraft {
   recurrence: Recurrence | null
   reminders: NewReminder[]
   priority: Priority | null
-  /** Left out, the task lands in the board's default section. */
-  sectionId?: string
+  /**
+   * Null for none. Left out, the task lands in the board's default section,
+   * which costs a read of the board.
+   */
+  sectionId?: string | null
   /** The template the draft was filled from, which the task links to. */
   templateId?: string
 }
@@ -70,23 +73,26 @@ export class UnfinishedTask extends Error {
  * The task lands in the section picked, else in the default one, if the
  * board has sections. Given the task an earlier call left unfinished, it
  * sets that task's details to the draft instead of creating another one.
+ * `onStarted` hears of the task as soon as it exists, for its id.
  */
 export async function createTask(
   api: BoardsApi,
   boardId: string,
   draft: NewTaskDraft,
-  started?: StartedTask
+  started?: StartedTask,
+  onStarted?: (task: StartedTask) => void
 ): Promise<{ boardId: string; key: string }> {
   const task =
     started ??
     (await api.createTask(boardId, {
       title: draft.title.trim(),
       sectionId:
-        draft.sectionId ??
-        defaultSection((await api.getBoard(boardId)).sections)?.id ??
-        null,
+        draft.sectionId === undefined
+          ? (defaultSection((await api.getBoard(boardId)).sections)?.id ?? null)
+          : draft.sectionId,
       ...(draft.templateId && { templateId: draft.templateId })
     }))
+  onStarted?.(task)
   try {
     await addDetails(api, boardId, task.id, draft, started !== undefined)
   } catch (error) {

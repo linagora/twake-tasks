@@ -8,7 +8,7 @@ import Fastify, {
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { z } from 'zod'
-import { isTransient } from './db.ts'
+import { isTransient, SessionRevoked } from './db.ts'
 import type { Metrics } from './metrics.ts'
 import { runInRequest } from './requestId.ts'
 
@@ -58,6 +58,7 @@ export function createServer(deps: {
     })
   })
 
+  // eslint-disable-next-line @typescript-eslint/require-await -- without a promise, Fastify waits for done
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id)
   })
@@ -70,6 +71,12 @@ export function createServer(deps: {
   // Fastify answers with the error's message, which for a failed query holds
   // its SQL and parameters.
   app.setErrorHandler<FastifyError>((error, request, reply) => {
+    if (error instanceof SessionRevoked) {
+      return reply
+        .code(401)
+        .header('www-authenticate', 'Bearer error="invalid_token"')
+        .send({ error: 'unauthorized' })
+    }
     const status =
       error.statusCode !== undefined && error.statusCode >= 400
         ? error.statusCode
@@ -106,6 +113,7 @@ export function createServer(deps: {
     })
     // A stream hijacks its reply, and a caller that leaves closes it without
     // the 'finish' that onResponse waits for.
+    // eslint-disable-next-line @typescript-eslint/require-await -- without a promise, Fastify waits for done
     app.addHook('onRequest', async (request, reply) => {
       if (!request.routeOptions.config.stream) return
       reply.raw.once('close', () => {
@@ -115,6 +123,7 @@ export function createServer(deps: {
         })
       })
     })
+    // eslint-disable-next-line @typescript-eslint/require-await -- without a promise, Fastify waits for done
     app.addHook('onResponse', async (request, reply) => {
       if (request.routeOptions.config.stream || isProbe(request.url)) return
       metrics.httpRequests.inc({ ...labels(request), status: reply.statusCode })

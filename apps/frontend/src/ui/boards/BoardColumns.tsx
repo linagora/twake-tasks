@@ -1,5 +1,5 @@
 import { Typography } from '@linagora/twake-mui'
-import { Fragment, useState, type ReactElement } from 'react'
+import { Fragment, useCallback, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import type { SectionMove, Shelf, TaskMove } from '@/application/boards'
@@ -29,7 +29,9 @@ import {
 } from '@/ui/boards/Archive'
 import { BoardCalendar } from '@/ui/boards/BoardCalendar'
 import { BoardDrag, columnSortId } from '@/ui/boards/BoardDrag'
+import { useColumnAggregate } from '@/ui/boards/columnAggregate'
 import { NoMatch, useShownTasks } from '@/ui/boards/BoardFilter'
+import { localToday } from '@/ui/boards/dueLabel'
 import { ListLayout } from '@/ui/boards/Layouts'
 import { LinkedTask } from '@/ui/boards/LinkedTask'
 import { sortTasks, useListSort } from '@/ui/boards/listSort'
@@ -40,15 +42,10 @@ import { NewSectionButton, SectionMenu } from '@/ui/boards/SectionControls'
 import { TaskCard } from '@/ui/boards/TaskCard'
 import { TaskListRow } from '@/ui/boards/TaskListRow'
 import { useCompletedFold } from '@/ui/boards/useCompletedFold'
+import { useOpenTask } from '@/ui/boards/useTaskPanel'
 import { useI18n } from '@/ui/i18n/useI18n'
 
-export function BoardColumns({
-  board,
-  settled
-}: {
-  board: Board
-  settled: boolean
-}): ReactElement {
+export function BoardColumns({ board }: { board: Board }): ReactElement {
   const { t, lang } = useI18n()
   const move = useMoveTask(board.id)
   const moveSection = useBoardChange(
@@ -83,27 +80,36 @@ export function BoardColumns({
   ]
 
   const byId = new Map(topLevel.map(task => [task.id, task]))
+  const tasksOf = (ids: string[]) =>
+    ids.flatMap(id => {
+      const task = byId.get(id)
+      return task ? [task] : []
+    })
+  const aggregate = useColumnAggregate(board, shown.count)
+  // Cards are memoised, so the props they share must keep their identity.
+  const { mutate: moveTask } = move
+  const moveTo = useCallback(
+    (taskId: string, sectionId: string | null) => {
+      moveTask({ taskId, move: { sectionId } })
+    },
+    [moveTask]
+  )
+  const openTask = useOpenTask()
   const card = (task: Task, sortable = false) => (
     <TaskCard
       key={task.id}
       sortable={sortable}
       task={task}
-      tasks={board.tasks}
       boardId={board.id}
       members={board.members}
       shareable={shareable}
       labels={board.labels}
       sections={board.sections}
-      destinations={board.sections.filter(
-        section => section.id !== task.sectionId
-      )}
-      onMove={
-        editable
-          ? sectionId => {
-              move.mutate({ taskId: task.id, move: { sectionId } })
-            }
-          : undefined
-      }
+      fields={board.fields}
+      customFields={board.customFields}
+      onMove={editable ? moveTo : undefined}
+      onOpen={openTask}
+      today={localToday()}
     />
   )
   const columnKey = (column: (typeof columns)[number]) => column.id ?? 'none'
@@ -137,6 +143,8 @@ export function BoardColumns({
       sortable={sortable}
       task={task}
       sections={board.sections}
+      fields={board.fields}
+      onOpen={openTask}
     />
   )
   const listSort = useListSort(board.id)
@@ -207,7 +215,7 @@ export function BoardColumns({
             <Column
               key={columnKey(column)}
               title={column.name}
-              count={shown.count(tasksIn(column).length, column.id)}
+              count={aggregate.count(tasksIn(column), column.id)}
             >
               {tasksIn(column).map(task => card(task))}
               {empty(column, tasksIn(column).length)}
@@ -239,7 +247,7 @@ export function BoardColumns({
                     return (
                       <Column
                         title={column.name}
-                        count={shown.count(tasks.length, column.id)}
+                        count={aggregate.count(tasks, column.id)}
                         drag="lifted"
                       >
                         {tasks.map(task => (
@@ -258,7 +266,7 @@ export function BoardColumns({
             const content = (column: (typeof columns)[number]) => {
               const ids = idsOf(laneKey(column))
               return {
-                count: shown.count(ids.length, column.id),
+                count: aggregate.count(tasksOf(ids), column.id),
                 actions: manageable && column.section && (
                   <SectionMenu board={board} section={column.section} />
                 ),
@@ -304,10 +312,10 @@ export function BoardColumns({
                         sortId={columnSortId(columnKey(column))}
                         description={t('drag.column')}
                         instructions={t('drag.columnInstructions')}
-                        label={t('board.sectionCount', {
-                          section: column.name,
-                          smart_count: idsOf(laneKey(column)).length
-                        })}
+                        label={aggregate.label(
+                          column.name,
+                          tasksOf(idsOf(laneKey(column)))
+                        )}
                         title={column.name}
                         {...props}
                       />
@@ -357,12 +365,7 @@ export function BoardColumns({
               columns={columns.map(column => ({
                 key: columnKey(column),
                 name: column.name,
-                tasks: sorted(
-                  idsOf(laneKey(column)).flatMap(id => {
-                    const task = byId.get(id)
-                    return task ? [task] : []
-                  })
-                ),
+                tasks: sorted(tasksOf(idsOf(laneKey(column)))),
                 count: shown.count(idsOf(laneKey(column)).length, column.id),
                 footer: listFooter(column),
                 // A sorted list shows no board order to drag tasks within.
@@ -378,7 +381,7 @@ export function BoardColumns({
       {board.layout === 'calendar' && (
         <BoardCalendar board={board} tasks={shown.tasks} />
       )}
-      <LinkedTask board={board} editable={editable} settled={settled} />
+      <LinkedTask board={board} editable={editable} />
       {removal && (
         <RemovalNotice
           key={`${removal.shelf}:${removal.task.id}`}

@@ -8,7 +8,7 @@ import {
   Profile
 } from '@linagora/twake-icons'
 import { Button, Link, ToggleButton, Typography } from '@linagora/twake-mui'
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { memo, useState, type ReactElement, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 
 import {
@@ -33,9 +33,11 @@ import { ViewToggleGroup } from '@/ds/PageHeader'
 import { TaskGroup, TaskRow } from '@/ds/TaskList'
 import {
   AgendaTaskPanel,
-  useAgendaTaskPanel
+  useAgendaPanels,
+  type AgendaPanels
 } from '@/ui/agenda/AgendaTaskPanel'
 import { useFilterBoards } from '@/ui/agenda/filterBoards'
+import { QuickActions } from '@/ui/agenda/QuickActions'
 import { FilterForm } from '@/ui/agenda/FiltersScreen'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useBoardName } from '@/ui/boards/BoardsScreen'
@@ -72,44 +74,61 @@ function useContextOf(): (task: AgendaTask) => string {
 export function Group({
   label,
   tasks,
+  listed = tasks,
   tone,
   dated = false,
-  highlight = ''
+  highlight = '',
+  quick = false
 }: {
   label: string
   tasks: (AgendaTask | SearchResult)[]
+  /** The whole list, so a parent in another group holds its sub-task's panel. */
+  listed?: (AgendaTask | SearchResult)[]
   tone?: 'error'
   dated?: boolean
   highlight?: string
+  quick?: boolean
 }): ReactElement {
+  const contextOf = useContextOf()
+  const panels = useAgendaPanels(listed)
   return (
     <TaskGroup label={label} count={tasks.length} tone={tone}>
       {tasks.map(task => (
         <AgendaRow
           key={task.id}
           task={task}
+          context={contextOf(task)}
+          open={panels.isOpen(task.key)}
+          onShow={panels.show}
           showDue={!dated}
           highlight={highlight}
+          quick={quick}
         />
       ))}
     </TaskGroup>
   )
 }
 
-function AgendaRow({
+const AgendaRow = memo(function AgendaRow({
   task,
+  context,
+  open,
+  onShow,
   showDue,
-  highlight
+  highlight,
+  quick
 }: {
   task: AgendaTask | SearchResult
+  context: string
+  open: boolean
+  onShow: AgendaPanels['show']
   showDue: boolean
   highlight: string
+  quick: boolean
 }): ReactElement {
   const { t } = useI18n()
-  const contextOf = useContextOf()
   const match = 'match' in task ? task.match : null
   const comment = match?.field === 'comment' ? match : null
-  const panel = useAgendaTaskPanel(task, comment?.commentId)
 
   return (
     <TaskRow
@@ -121,15 +140,15 @@ function AgendaRow({
             variant="body2"
             className="u-ta-left"
             onClick={() => {
-              panel.show()
+              onShow(task.key, comment?.commentId)
             }}
           >
             <Highlight text={task.title} query={highlight} />
           </Link>
-          {panel.open && <AgendaTaskPanel task={task} onClose={panel.close} />}
+          {open && <AgendaTaskPanel task={task} />}
         </>
       }
-      context={contextOf(task)}
+      context={context}
       excerpt={
         comment ? (
           <>
@@ -151,9 +170,10 @@ function AgendaRow({
           {task.assignees.length > 0 && <Assignees people={task.assignees} />}
         </>
       }
+      trailing={quick && <QuickActions task={task} />}
     />
   )
-}
+})
 
 const FILTER_LAYOUTS = ['list', 'board'] as const
 type FilterLayout = (typeof FILTER_LAYOUTS)[number]
@@ -307,6 +327,8 @@ function ByStatus({
   status?: keyof typeof COLUMNS
 }): ReactElement {
   const { t } = useI18n()
+  const contextOf = useContextOf()
+  const panels = useAgendaPanels(tasks)
   const columns = COLUMNS[status]
     .map(category => ({
       category,
@@ -322,7 +344,13 @@ function ByStatus({
           count={column.tasks.length}
         >
           {column.tasks.map(task => (
-            <FilterCard key={task.id} task={task} />
+            <FilterCard
+              key={task.id}
+              task={task}
+              context={contextOf(task)}
+              open={panels.isOpen(task.key)}
+              onShow={panels.show}
+            />
           ))}
           {column.tasks.length === 0 && (
             <EmptyColumn label={t('board.emptyColumn')} />
@@ -333,13 +361,21 @@ function ByStatus({
   )
 }
 
-function FilterCard({ task }: { task: AgendaTask }): ReactElement {
-  const contextOf = useContextOf()
-  const panel = useAgendaTaskPanel(task)
+const FilterCard = memo(function FilterCard({
+  task,
+  context,
+  open,
+  onShow
+}: {
+  task: AgendaTask
+  context: string
+  open: boolean
+  onShow: AgendaPanels['show']
+}): ReactElement {
   return (
     <Card label={`${task.key} ${task.title}`}>
       <Typography variant="caption" color="textSecondary">
-        {contextOf(task)}
+        {context}
       </Typography>
       <CardTitle>
         <Link
@@ -348,12 +384,12 @@ function FilterCard({ task }: { task: AgendaTask }): ReactElement {
           underline="none"
           className="u-ta-left"
           onClick={() => {
-            panel.show()
+            onShow(task.key)
           }}
         >
           {task.title}
         </Link>
-        {panel.open && <AgendaTaskPanel task={task} onClose={panel.close} />}
+        {open && <AgendaTaskPanel task={task} />}
       </CardTitle>
       {(task.priority !== null ||
         task.dueDate !== null ||
@@ -370,7 +406,7 @@ function FilterCard({ task }: { task: AgendaTask }): ReactElement {
       )}
     </Card>
   )
-}
+})
 
 const AGENDA_ICONS = {
   today: CalendarToday,
@@ -455,7 +491,11 @@ export function AgendaScreen(
           (body ? (
             body(tasks)
           ) : (
-            <ByDay today={agenda.data.today} tasks={tasks} />
+            <ByDay
+              today={agenda.data.today}
+              tasks={tasks}
+              quick={view === 'mine'}
+            />
           ))}
       </main>
     </OriginContext>
@@ -577,6 +617,7 @@ function ByCompletion({ tasks }: { tasks: AgendaTask[] }): ReactElement {
               : t('filters.completedOn', { day: formatDay(day, lang) })
           }
           tasks={tasks.filter(task => dayOf(task) === day)}
+          listed={tasks}
         />
       ))}
     </>
@@ -585,10 +626,12 @@ function ByCompletion({ tasks }: { tasks: AgendaTask[] }): ReactElement {
 
 function ByDay({
   today,
-  tasks
+  tasks,
+  quick
 }: {
   today: string
   tasks: AgendaTask[]
+  quick: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
   // A done task is never late: a filter of any status lists it under its day.
@@ -603,18 +646,31 @@ function ByDay({
   return (
     <>
       {overdue.length > 0 && (
-        <Group label={t('agenda.overdue')} tasks={overdue} tone="error" />
+        <Group
+          label={t('agenda.overdue')}
+          tasks={overdue}
+          listed={tasks}
+          tone="error"
+          quick={quick}
+        />
       )}
       {days.map(day => (
         <Group
           key={day}
           label={day === today ? t('agenda.today') : formatDay(day, lang)}
           tasks={onTime.filter(task => task.dueDate === day)}
+          listed={tasks}
           dated
+          quick={quick}
         />
       ))}
       {undated.length > 0 && (
-        <Group label={t('agenda.noDate')} tasks={undated} />
+        <Group
+          label={t('agenda.noDate')}
+          tasks={undated}
+          listed={tasks}
+          quick={quick}
+        />
       )}
     </>
   )

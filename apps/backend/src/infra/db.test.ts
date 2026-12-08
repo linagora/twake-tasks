@@ -1,4 +1,5 @@
 import { readdirSync } from 'node:fs'
+import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { eq, sql as statement, type SQL } from 'drizzle-orm'
 import { afterAll, describe, expect, inject, it, vi } from 'vitest'
@@ -25,6 +26,7 @@ import {
   migrateDb,
   migrateLocked,
   pendingMigrations,
+  shareTransaction,
   type Tx
 } from './db.ts'
 
@@ -415,18 +417,75 @@ describe('afterCommit', () => {
   })
 })
 
+describe('shareTransaction', () => {
+  const transactionOf = (user: TestUser) =>
+    inTenant(db, user, async tx => {
+      const [row] = await tx.execute<{ id: string }>(
+        statement`select txid_current()::text as id`
+      )
+      return row?.id
+    })
+
+  it('runs every transaction of the identity in one', async () => {
+    const alice = aUser()
+    const bob = aUser()
+
+    const [first, second, other] = await shareTransaction(db, alice, () =>
+      Promise.all([
+        transactionOf(alice),
+        transactionOf(alice),
+        transactionOf(bob)
+      ])
+    )
+
+    expect(first).toBeDefined()
+    expect(second).toBe(first)
+    expect(other).not.toBe(first)
+  })
+
+  it('rolls back what ran before a failure, even a caught one', async () => {
+    const alice = aUser()
+
+    const answer = await shareTransaction(db, alice, async () => {
+      await aProjectOf(alice)
+      await inTenant(db, alice, () =>
+        Promise.reject(new Error('refused'))
+      ).catch(() => undefined)
+      return 'refused'
+    })
+
+    expect(answer).toBe('refused')
+    expect(await boardsSeenBy(alice)).toEqual([])
+  })
+
+  it('gives work still running once it returns a transaction of its own', async () => {
+    const alice = aUser()
+    let later: Promise<string | undefined> | undefined
+
+    const shared = await shareTransaction(db, alice, () => {
+      later = new Promise(resolve => setTimeout(resolve, 10)).then(() =>
+        transactionOf(alice)
+      )
+      return transactionOf(alice)
+    })
+
+    expect(await later).not.toBe(shared)
+  })
+})
+
+const codeOf = (work: Promise<unknown>) =>
+  work.then(
+    () => 'done',
+    (error: unknown) =>
+      isTransient(error) ? 'transient' : `other: ${String(error)}`
+  )
+
 describe('the statement timeout of requests', () => {
   const bounded = createDb(inject('databaseUrl'), console, {
     statementTimeoutMs: 200
   })
   const sleep = (seconds: number) => (tx: Tx) =>
     tx.execute(statement`select pg_sleep(${seconds})`)
-  const codeOf = (work: Promise<unknown>) =>
-    work.then(
-      () => 'done',
-      (error: unknown) =>
-        isTransient(error) ? 'transient' : `other: ${String(error)}`
-    )
 
   afterAll(async () => {
     await bounded.sql.end()
@@ -452,6 +511,98 @@ describe('the statement timeout of requests', () => {
 
   it('is off unless asked for', async () => {
     expect(await codeOf(inTenant(db, aUser(), sleep(0.5)))).toBe('done')
+  })
+})
+
+describe('a tenant transaction', () => {
+  it('compiles no statement with JIT', async () => {
+    const jit = await inTenant(db, aUser(), async tx => {
+      const [row] = await tx.execute<{ jit: string }>(statement`show jit`)
+      return row?.jit
+    })
+    expect(jit).toBe('off')
+  })
+})
+
+describe('a request while the database does not answer', () => {
+  // Accepts connections and never answers, like a load balancer with no
+  // server behind it, or a frozen server.
+  const silent = createServer(() => undefined)
+  const held: Socket[] = []
+  silent.on('connection', socket => held.push(socket))
+  const listening = new Promise<void>(resolve =>
+    silent.listen(0, '127.0.0.1', resolve)
+  )
+  const urlOfSilent = async () => {
+    await listening
+    const { port } = silent.address() as AddressInfo
+    return `postgres://tasks:tasks@127.0.0.1:${String(port)}/tasks`
+  }
+  const noWork = () => Promise.resolve()
+
+  afterAll(async () => {
+    for (const socket of held) socket.destroy()
+    await new Promise(resolve => silent.close(resolve))
+  })
+
+  it('fails as transient once the connect timeout passes', async () => {
+    const unreachable = createDb(await urlOfSilent(), console, {
+      connectTimeoutMs: 300
+    })
+    try {
+      const started = performance.now()
+      expect(await codeOf(inTenant(unreachable.db, aUser(), noWork))).toBe(
+        'transient'
+      )
+      expect(performance.now() - started).toBeLessThan(2000)
+    } finally {
+      await unreachable.sql.end({ timeout: 0 })
+    }
+  })
+
+  it('bounds the requests queued for a connection by the same timeout', async () => {
+    const unreachable = createDb(await urlOfSilent(), console, {
+      poolMax: 1,
+      connectTimeoutMs: 300
+    })
+    try {
+      const started = performance.now()
+      const outcomes = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          codeOf(inTenant(unreachable.db, aUser(), noWork))
+        )
+      )
+      expect(outcomes).toEqual(Array(5).fill('transient'))
+      expect(performance.now() - started).toBeLessThan(1000)
+    } finally {
+      await unreachable.sql.end({ timeout: 0 })
+    }
+  })
+
+  it('does not run a request it gave up on once a connection frees', async () => {
+    const saturated = createDb(inject('databaseUrl'), console, {
+      poolMax: 1,
+      connectTimeoutMs: 300
+    })
+    let ran = false
+    try {
+      const holding = inTenant(saturated.db, aUser(), tx =>
+        tx.execute(statement`select pg_sleep(0.6)`)
+      )
+      expect(
+        await codeOf(
+          inTenant(saturated.db, aUser(), () => {
+            ran = true
+            return Promise.resolve()
+          })
+        )
+      ).toBe('transient')
+      await holding
+      await saturated.db.execute(statement`select 1`)
+      expect(ran).toBe(false)
+    } finally {
+      await saturated.sql.end()
+    }
   })
 })
 

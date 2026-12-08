@@ -3,6 +3,7 @@ import type { Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import { membersOf } from './access.ts'
 import { shown } from './describe.ts'
+import { copyFieldValues, copyFields } from './fieldCopies.ts'
 import {
   boards,
   labels,
@@ -29,6 +30,8 @@ const folded = sql<string>`lower(${labels.name})`
 // Into a new board: the sections, the labels of the source project, and the
 // open tasks with their sub-tasks, all open again under new numbers. Done and
 // canceled tasks stay behind, and so do comments, reminders and followers.
+// The board's field settings and custom fields come along, with the values
+// of the copied tasks.
 export async function copyBoard(
   tx: Tx,
   identity: Identity,
@@ -63,6 +66,8 @@ export async function copyBoard(
       { id: byPosition.get(row.position) ?? null, category: row.category }
     ])
   )
+
+  const fieldIds = await copyFields(tx, source, target)
 
   const sameProject = source.projectId === target.projectId
   if (!sameProject) {
@@ -139,6 +144,8 @@ export async function copyBoard(
             description: row.description,
             descriptionText: row.descriptionText,
             priority: row.priority,
+            // The copies start over: the work estimated, none spent yet.
+            estimate: row.estimate,
             duration: row.duration,
             durationUnit: row.durationUnit,
             ...dates,
@@ -199,6 +206,13 @@ export async function copyBoard(
   for (const chunk of inChunks(labelings)) {
     await tx.insert(taskLabels).values(chunk)
   }
+  await copyFieldValues(
+    tx,
+    copied.map(row => row.id),
+    newIds,
+    fieldIds,
+    target.organizationId
+  )
 
   if (!options.assignees) return
   const staying = new Set(

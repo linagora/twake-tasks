@@ -1,0 +1,89 @@
+# Decisions
+
+Decisions taken on @twake-tasks/frontend, oldest first. Append only: a decision that changes gets a new entry that replaces the old one and cites it. Entry format: the `twake-decisions` skill of [linagora/twake-guidelines](https://github.com/linagora/twake-guidelines/blob/main/skills/twake-decisions/SKILL.md).
+
+Categories: UX, UI, Product, Architecture, Infra, Tech.
+
+## 2026-11-24, [UX] My tasks offers quick actions on each task
+
+- Decision: each task of My tasks, on a board the person can edit, offers to mark it done, push its due date by a day, and, once late, move it to today. A task in a section is done by moving to its board's first completed section; a board without one says so.
+- Decided by: agent (issue [#856](https://github.com/linagora/twake-tasks/issues/856)), to be confirmed by Khaled Ferjani
+- Why: asked through user feedback, to close or reschedule a task without opening it.
+- Scope: My tasks only, not Today, Upcoming, filters or search. Moving a due date keeps its time and the gap to the deadline, as a drag on the calendar does.
+
+## 2026-11-24, [Infra] Hidden source maps go to Sentry, not to browsers
+
+- Decision: the build writes hidden source maps and Sentry debug ids. The release workflow uploads the maps to Sentry for the release, and the image leaves them out. The upload is skipped when the `SENTRY_AUTH_TOKEN` secret is absent.
+- Decided by: Khaled Ferjani (issue [#913](https://github.com/linagora/twake-tasks/issues/913))
+- Why: an event with minified frames only cannot be traced to a component.
+- Scope: frontend releases only; pushes to main and pull requests upload nothing.
+
+## 2026-11-24, [Architecture] Decisions log at the root for an app
+
+- Decision: The app keeps one `docs/decisions.md` at the repo root for all its workspaces (`apps/backend`, `apps/frontend`, `packages/api-contract`, `e2e`); only a library monorepo, whose packages are published on their own, keeps one log per package.
+- Decided by: Crash-- (CTO), comment on [linagora/twake-contacts-frontend#688](https://github.com/linagora/twake-contacts-frontend/pull/688), 2026-11-24
+- Why: the workspaces of an app ship together as one product, so its decisions belong in one log.
+- Scope: the whole repository.
+
+## 2026-11-24, [Tech] Rslint lints and rs fmt formats, from the root rstack.config.mjs
+
+- Decision: every workspace lints with `rs lint` and formats with `rs fmt` (rstack), both reading the root `rstack.config.mjs` through `--config`; ESLint and Prettier are gone, and the rules ESLint ran stay on, the React Compiler, TanStack Query and Vitest ones through their ESLint plugins.
+- Decided by: agent, asked by Théo, to be confirmed by the maintainer.
+- Why: the frontend lint drops from 38 s to 5 s and the backend one from 12 s to 1 s, with the same rules.
+- Scope: every workspace; the frontend, @twake-tasks/backend, @twake-tasks/e2e and @twake-tasks/api-contract.
+
+## 2026-11-26, [Architecture] One decisions log per side
+
+- Decision: Replaces the decision of 2026-11-24, "Decisions log at the root for an app". The frontend keeps its decisions in `apps/frontend/docs/decisions.md` and the backend in `apps/backend/docs/decisions.md`, none at the repo root; a decision that touches both sides is written once, in the log of the main one, and names the other in its Scope line.
+- Decided by: Crash-- (CTO), [linagora/twake-guidelines#89](https://github.com/linagora/twake-guidelines/pull/89)
+- Why: the `twake-decisions` skill keeps one log per side in an app with a frontend and a backend.
+- Scope: the whole repository, the backend included.
+
+## 2026-11-27, [Product] Other apps create a task with the intent CREATE com.twake.tasks
+
+- Decision: the frontend serves the cozy-stack intent `CREATE com.twake.tasks` on `/intents`: the data `{ title?, description? }` fills the new task form, and the client gets `{ id, key, title, url }` once the task is saved, or `null`. A text over the API's limit is cut to it. A task saved without all its details, then closed, is given to the client, never `null`. Closing a filled form still asks to confirm.
+- Decided by: agent (ToM-Private#13, manual task creation from Twake Chat), to be confirmed by Khaled Ferjani; the doctype name `com.twake.tasks` by Khaled Ferjani on 2026-12-08
+- Why: the person creates the task where the request was written, with the whole form; a `null` for a task that exists would make a duplicate.
+- Scope: the manifest, the frontend's `/intents` page; no backend change. Twake Chat asks for `io.cozy.tasks` and has to move to `com.twake.tasks`.
+
+## 2026-11-27, [Infra] Any app may frame the intents page unless a list narrows it
+
+- Decision: `/intents` and `/intents/callback` answer `frame-ancestors *` by default, and `'self'` plus the hosts of `CSP_INTENT_FRAME_ANCESTORS` when it is set. The page itself refuses a frame the intent does not allow. It signs in with `prompt=none` in a hidden frame and never redirects to the SSO.
+- Decided by: agent (ToM-Private#13), following Twake Calendar's intents page, confirmed by Khaled Ferjani on 2026-12-08
+- Why: the apps that may ask differ by workplace, and cozy-stack states them in each intent.
+- Scope: the frontend's nginx headers and sign-in.
+
+## 2026-12-06, [Architecture] Sections are not learned by reading the whole board
+
+- Decision: marking a task in a section done from My tasks sends `POST .../tasks/:taskId/complete`, and the server moves it to its board's first completed section in the transaction that locks the board, or answers `no_done_section`; the behaviour of "My tasks offers quick actions on each task" is unchanged. The New task dialog reads its board from the cache, which the live version keeps fresh, and passes the section it shows, `null` for none, so creating a task reads the board only when the dialog had not loaded it.
+- Decided by: agent (issue "the web app reads a whole board to learn its sections", follow-up of [#944](https://github.com/linagora/twake-tasks/issues/944)), to be confirmed by Khaled Ferjani
+- Why: each of these read every task of the board, 2.38 MB on average in the load test, to use only its sections, members and labels; the quick action also raced the board between its read and its move.
+- Scope: My tasks quick actions, the New task dialog, `createTask`; on the backend, `completeTask` and the `no_done_section` refusal.
+
+## 2026-12-06, [Architecture] The unread badge is counted by the server, not read from the list
+
+- Decision: the navigation's unread badge reads `GET /notifications/unread-count`, the number of unread notifications among those the list shows, its 50 newest, so what the badge shows is unchanged. The list is read only by the notifications screen.
+- Decided by: agent (issue "the web app counts unread notifications by reading the whole 50-item list", load test run 20261206-211442), to be confirmed by Khaled Ferjani
+- Why: the badge, polled every 60 s in every tab and refreshed after each mark-read, read the whole list with its joins and quotes to count it: 2,332 of the 4,310 list reads of the run, and the list's statement was the largest SQL cost of the run (66 s).
+- Scope: `useUnreadNotifications`, `BoardsApi.unreadCount`; on the backend, the `unread-count` route and `unreadCount` in the notifications store. Counting every unread notification, past the 50 listed, would change what the badge shows and is left open.
+
+## 2026-12-07, [UX] A sub-task opened from a list closes back to the list
+
+- Decision: a list (Today, Upcoming, My tasks, a search, a saved filter) draws the panel of the open task from the row of its outermost parent the list shows, and the task's sub-tasks open over it as on a board. A sub-task listed without its parent opens alone, and closing it goes back to the list with `?task=` removed.
+- Decided by: agent (issue [#955](https://github.com/linagora/twake-tasks/issues/955)), to be confirmed by Khaled Ferjani
+- Why: closing such a sub-task set `?task=` to a parent the list has no row for, so no panel showed and the URL kept it; a sub-task listed with its parent also opened twice.
+- Scope: the panels of the lists only. Drawing the parents a list does not show, as a board does, is left open.
+
+## 2026-12-07, [Product] Boards choose the fields of their tasks from Manage
+
+- Decision: a Manage entry, first in the board's options menu (…), opens to its admins a dialog with three tabs; a header button was tried and dropped, to keep the header light. General holds the cover, moved out of the board menu (the boards list keeps its own cover entry). Fields sets, for each built-in field (assignees, labels, priority, dates, time tracking, dependencies, reminders), whether it is hidden, shown in the task details, or in the details and on the card; reminders never show on a card. It also creates custom fields of five types, checkbox, date, number (with an optional unit, like pts or €), single choice and multiple choice, each with the same display choice. The board filter offers every custom field that is not hidden: checked or not, any of the chosen options, or set or empty for dates and numbers; the URL keeps it. A hidden built-in field leaves the filter too. Columns picks what the head of a Kanban column shows: the number of tasks (the default), the total estimate, the total spent, the total of a number field (a buyer's budget per type of supply, story points), or nothing. Every task gets a Time tracking row, Spent and Estimate in days with at most two decimals. A hidden field keeps its values.
+- Decided by: Benoit Tellier
+- Why: teams track their own data on tasks and faked it with labels (issue FEAT-2 of the software factory); each board shows what its team uses.
+- Scope: board header, task panel, cards, Kanban column heads, list cells; the Progress layout is left as it is until its own design is decided. In an embed, Manage opens on Fields, without the cover. Saved filters across boards ignore custom fields for now. On the backend, the routes of `boards/fields.ts`, see the backend log.
+
+## 2026-12-07, [UX] A task nobody is assigned offers to assign yourself
+
+- Decision: in the task panel, the Assignees row of a task nobody is assigned reads "Nobody — assign yourself", as GitHub does; the link assigns the reader in one click. It shows only to a member of the board who may edit the task, and goes away as soon as anyone is assigned.
+- Decided by: Benoit Tellier
+- Why: taking a task is the most frequent assignment, and the picker needed two clicks and a search for it.
+- Scope: the task panel's Assignees row only; cards, lists and the New task dialog are unchanged.

@@ -56,11 +56,16 @@ import {
   useUnsaved,
   useUnsavedFields
 } from '@/ui/boards/unsaved'
-import { useExpandedPanel, useTaskPanel } from '@/ui/boards/useTaskPanel'
+import {
+  useExpandedPanel,
+  useOpenTask,
+  useTaskPanel
+} from '@/ui/boards/useTaskPanel'
 import { useDrivePicker } from '@/ui/drive/useDrivePicker'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useI18n } from '@/ui/i18n/useI18n'
 
+export const MAX_TITLE = 500
 export const MAX_DESCRIPTION = 50_000
 
 export function TaskPanel({
@@ -280,7 +285,7 @@ function TaskMenu({
   const [moving, setMoving] = useState(false)
   const remove = useRemoveTask(boardId, task)
   const movable = useTransferable(task, boardId)
-  const copy = useDuplicate(boardId, task)
+  const copy = useDuplicate(boardId, task, useOpenTask())
   const choose = (action: () => void) => () => {
     setAnchor(null)
     action()
@@ -547,7 +552,7 @@ function AddSubtask({
         fullWidth
         margin="dense"
         inputRef={focusOnMount}
-        slotProps={{ htmlInput: { maxLength: 500 } }}
+        slotProps={{ htmlInput: { maxLength: MAX_TITLE } }}
       />
       {create.isError && (
         <Typography role="alert" variant="caption">

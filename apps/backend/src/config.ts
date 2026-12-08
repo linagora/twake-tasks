@@ -49,9 +49,16 @@ const limit = (fallback: number) =>
 const seconds = (fallback: number) =>
   z.coerce.number().int().min(1).default(fallback)
 
+// Without one, amqplib takes the broker's 60 s, and a hung node goes unnoticed
+// for minutes.
+const withHeartbeat = (url: string) =>
+  new URL(url).searchParams.has('heartbeat')
+    ? url
+    : `${url}${url.includes('?') ? '&' : '?'}heartbeat=10`
+
 const configSchema = z
   .object({
-    RABBITMQ_URL: z.url({ protocol: /^amqps?$/ }),
+    RABBITMQ_URL: z.url({ protocol: /^amqps?$/ }).transform(withHeartbeat),
     RABBITMQ_SPACE_EXCHANGE: z.string().min(1).default('space'),
     RABBITMQ_B2B_EXCHANGE: z.string().min(1).default('b2b'),
     RABBITMQ_AUTH_EXCHANGE: z.string().min(1).default('auth'),
@@ -66,6 +73,7 @@ const configSchema = z
     DATABASE_MIGRATION_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(20),
     DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(0).default(5000),
+    DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(1).default(3000),
     MIGRATE_ON_START: z.stringbool().default(true),
     APP_URL: z.url({ protocol: /^https?$/ }),
     OIDC_ISSUER: z.url({ protocol: /^https$/ }),
@@ -87,6 +95,7 @@ const configSchema = z
       .int()
       .min(1)
       .default(180),
+    RETENTION_REVOKED_SESSIONS_DAYS: z.coerce.number().int().min(1).default(90),
     HTTP_HOST: z.string().min(1).default('0.0.0.0'),
     HTTP_PORT: z.coerce.number().int().min(1).max(65535).default(8080),
     HTTP_TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(0),

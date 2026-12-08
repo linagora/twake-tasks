@@ -4,16 +4,12 @@ import {
   Copy,
   Flag,
   Folder,
-  Label,
-  Mosaic,
-  People,
-  Plus
+  Mosaic
 } from '@linagora/twake-icons'
-import { IconButton, Link, Tooltip, Typography } from '@linagora/twake-mui'
+import { Link, Typography } from '@linagora/twake-mui'
 import { useId, useRef, useState, type ReactElement } from 'react'
 import { Link as RouterLink, useMatch, useParams } from 'react-router'
 
-import { LabelChip, PersonChip } from '@/ds/Columns'
 import { Icon } from '@/ds/Icon'
 import {
   Properties,
@@ -22,18 +18,22 @@ import {
   PropertyText,
   TitleInput
 } from '@/ds/SidePanel'
-import { isShareable, type Board, type Task } from '@/domain/board'
-import { displayName } from '@/domain/person'
-import { AssignPicker } from '@/ui/boards/AssignPicker'
+import type { Board, Task } from '@/domain/board'
+import {
+  DEFAULT_FIELD_DISPLAYS,
+  shows,
+  type BuiltInField
+} from '@/domain/fields'
 import { useBoardName, useProjectName } from '@/ui/boards/BoardsScreen'
+import { CustomFields } from '@/ui/boards/CustomFields'
 import { Dates } from '@/ui/boards/Dates'
 import { Dependencies } from '@/ui/boards/Dependencies'
-import { LabelsPicker } from '@/ui/boards/LabelsPicker'
-import { PersonAvatar } from '@/ui/boards/PersonAvatar'
-import { useBoardChange } from '@/ui/queries/boards'
+import { useTaskEdit } from '@/ui/queries/boards'
 import { useMoveTask } from '@/ui/queries/tasks'
 import { Reminders } from '@/ui/boards/Reminders'
 import { PriorityChip } from '@/ui/boards/TaskFacts'
+import { AssigneesRow, LabelsRow } from '@/ui/boards/TaskTagRows'
+import { TimeTracking } from '@/ui/boards/TimeTracking'
 import { EMBED_PREFIX } from '@/ui/embed/twakeSpace'
 import { useI18n } from '@/ui/i18n/useI18n'
 
@@ -53,157 +53,71 @@ export function TaskProperties({
   archived: boolean
 }): ReactElement {
   const { t } = useI18n()
-  const [assigning, setAssigning] = useState<HTMLElement | null>(null)
-  const [labeling, setLabeling] = useState<HTMLElement | null>(null)
-  const unassign = useBoardChange(boardId, (api, userIds: string[]) =>
-    api.setAssignees(boardId, task.id, userIds)
-  )
-  const unlabel = useBoardChange(boardId, (api, labelIds: string[]) =>
-    api.setLabels(boardId, task.id, labelIds)
-  )
+  // Before the board is read, every field shows as a board shows them by default.
+  const fields = board?.fields ?? DEFAULT_FIELD_DISPLAYS
+  const shown = (field: BuiltInField) => shows(fields[field], 'detail')
 
   return (
-    <>
-      <Properties>
-        {board && <BoardRow board={board} />}
-        {board && task.parentId === null && (
-          <SectionRow
-            task={task}
-            boardId={boardId}
-            editable={editable}
-            sections={board.sections}
-          />
-        )}
-        {task.template && <TemplateRow template={task.template} />}
-        <Property icon={<Icon icon={People} />} label={t('task.assignees')}>
-          {task.assignees.map(person => (
-            <PersonChip
-              key={person.userId}
-              avatar={
-                <PersonAvatar
-                  email={person.email}
-                  name={person.name}
-                  avatar={person.avatar}
-                />
-              }
-              name={displayName(person)}
-              remove={
-                editable && board
-                  ? {
-                      label: t('task.unassign', { name: displayName(person) }),
-                      disabled: unassign.isPending,
-                      onClick: () => {
-                        unassign.mutate(
-                          task.assignees
-                            .filter(each => each.userId !== person.userId)
-                            .map(each => each.userId)
-                        )
-                      }
-                    }
-                  : undefined
-              }
-            />
-          ))}
-          {task.assignees.length === 0 && (
-            <Typography variant="body2" color="textSecondary">
-              {t('task.nobody')}
-            </Typography>
-          )}
-          {editable && board && (
-            <Tooltip title={t('task.addAssignees')}>
-              <IconButton
-                size="small"
-                aria-label={t('task.addAssignees')}
-                onClick={event => {
-                  setAssigning(event.currentTarget)
-                }}
-              >
-                <Icon icon={Plus} size={14} />
-              </IconButton>
-            </Tooltip>
-          )}
-        </Property>
-        <Property icon={<Icon icon={Label} />} label={t('task.labels')}>
-          {task.labels.map(label => (
-            <LabelChip
-              key={label.id}
-              name={label.name}
-              color={label.color}
-              remove={
-                editable && board
-                  ? {
-                      label: t('task.removeLabel', { name: label.name }),
-                      disabled: unlabel.isPending,
-                      onClick: () => {
-                        unlabel.mutate(
-                          task.labels
-                            .filter(each => each.id !== label.id)
-                            .map(each => each.id)
-                        )
-                      }
-                    }
-                  : undefined
-              }
-            />
-          ))}
-          {task.labels.length === 0 && (
-            <Typography variant="body2" color="textSecondary">
-              {t('task.noLabels')}
-            </Typography>
-          )}
-          {editable && board && (
-            <Tooltip title={t('task.addLabels')}>
-              <IconButton
-                size="small"
-                aria-label={t('task.addLabels')}
-                onClick={event => {
-                  setLabeling(event.currentTarget)
-                }}
-              >
-                <Icon icon={Plus} size={14} />
-              </IconButton>
-            </Tooltip>
-          )}
-        </Property>
+    <Properties>
+      {board && <BoardRow board={board} />}
+      {board && task.parentId === null && (
+        <SectionRow
+          task={task}
+          boardId={boardId}
+          editable={editable}
+          sections={board.sections}
+        />
+      )}
+      {task.template && <TemplateRow template={task.template} />}
+      {shown('assignees') && (
+        <AssigneesRow
+          task={task}
+          boardId={boardId}
+          board={board}
+          editable={editable}
+        />
+      )}
+      {shown('labels') && (
+        <LabelsRow
+          task={task}
+          boardId={boardId}
+          board={board}
+          editable={editable}
+        />
+      )}
+      {shown('priority') && (
         <PriorityRow task={task} boardId={boardId} editable={editable} />
+      )}
+      {shown('dates') && (
         <Property icon={<Icon icon={CalendarToday} />} label={t('task.dates')}>
           <Dates task={task} boardId={boardId} editable={editable} />
         </Property>
+      )}
+      {shown('timeTracking') && (
+        <TimeTracking task={task} boardId={boardId} editable={editable} />
+      )}
+      {shown('dependencies') && (
         <Dependencies
           task={task}
           boardId={boardId}
           board={board}
           editable={editable && !archived}
         />
+      )}
+      {shown('reminders') && (
         <Property icon={<Icon icon={Bell} />} label={t('task.reminders')}>
           <Reminders task={task} boardId={boardId} archived={archived} />
         </Property>
-      </Properties>
-      {assigning && board && (
-        <AssignPicker
+      )}
+      {board && (
+        <CustomFields
           task={task}
           boardId={boardId}
-          members={board.members}
-          tasks={board.tasks}
-          shareable={isShareable(board)}
-          anchor={assigning}
-          onClose={() => {
-            setAssigning(null)
-          }}
+          fields={board.customFields}
+          editable={editable}
         />
       )}
-      {labeling && board && (
-        <LabelsPicker
-          task={task}
-          boardId={boardId}
-          labels={board.labels}
-          anchor={labeling}
-          onClose={() => {
-            setLabeling(null)
-          }}
-        />
-      )}
-    </>
+    </Properties>
   )
 }
 
@@ -220,9 +134,7 @@ export function Title({
   const [draft, setDraft] = useState(task.title)
   // Escape leaves the title as it was: the blur that follows saves nothing.
   const cancelled = useRef(false)
-  const rename = useBoardChange(boardId, (api, title: string) =>
-    api.editTask(boardId, task.id, { title })
-  )
+  const rename = useTaskEdit(boardId, task.id)
 
   if (!editable) {
     return (
@@ -258,7 +170,7 @@ export function Title({
           }
           const title = draft.trim()
           if (!title) setDraft(task.title)
-          else if (title !== task.title) rename.mutate(title)
+          else if (title !== task.title) rename.mutate({ title })
         }}
       />
       {rename.isError && (
@@ -377,9 +289,7 @@ function PriorityRow({
 }): ReactElement {
   const { t } = useI18n()
   const labelId = useId()
-  const edit = useBoardChange(boardId, (api, priority: Task['priority']) =>
-    api.editTask(boardId, task.id, { priority })
-  )
+  const edit = useTaskEdit(boardId, task.id)
   const name = (level: Task['priority']) =>
     level === null ? t('task.noPriority') : <PriorityChip priority={level} />
 
@@ -398,9 +308,10 @@ function PriorityRow({
             label: name(level)
           }))}
           onChange={value => {
-            edit.mutate(
-              PRIORITIES.find(level => String(level) === value) ?? null
-            )
+            edit.mutate({
+              priority:
+                PRIORITIES.find(level => String(level) === value) ?? null
+            })
           }}
         />
       ) : (

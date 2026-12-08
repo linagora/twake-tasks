@@ -356,11 +356,13 @@ async function removeMembers(
       .where(leaving)
   ).map(m => m.userId)
   if (userIds.length === 0) return
+  // Lock the boards before endAccess: a board write holding one commits first,
+  // so endAccess sees its rows; a later one waits and finds the person gone.
+  await bumpProjects(tx, [projectId])
   await endAccess(tx, userIds, projectId)
   await tx
     .delete(projectMembers)
     .where(and(leaving, inArray(projectMembers.userId, userIds)))
-  await bumpProjects(tx, [projectId])
 }
 
 async function deleteLocked(

@@ -85,6 +85,20 @@ describe('following and notifications', () => {
     ])
   })
 
+  it('logs the time spent or estimated by someone else, without notifying', async () => {
+    const { alice, bob, path, inbox } = await aTeam()
+
+    await api.as(bob).patch(path, { spent: 0.5, estimate: 2 })
+
+    const history = (await api.as(alice).get(`${path}/history`)).json<{
+      entries: { field: string }[]
+    }>()
+    expect(history.entries.map(entry => entry.field)).toEqual(
+      expect.arrayContaining(['spent', 'estimate'])
+    )
+    expect(await inbox(alice)).toEqual([])
+  })
+
   it('logs one entry and sends one notification for a task trashed with its sub-tasks', async () => {
     const { alice, bob, path, taskId, inbox } = await aTeam()
     const boardPath = path.slice(0, path.lastIndexOf('/tasks/'))
@@ -420,6 +434,26 @@ describe('following and notifications', () => {
 
       const [row] = await unread(alice)
       expect(row?.count).toBe(51)
+    })
+
+    it('counts for the badge the unread notifications the list shows', async () => {
+      const { alice, bob, path, inbox } = await aTeam()
+      const boardId = path.split('/')[2] ?? ''
+      const badge = async () =>
+        (await api.as(alice).get('/notifications/unread-count')).json<{
+          count: number
+        }>().count
+      const unreadListed = async () =>
+        (await inbox(alice)).filter(({ readAt }) => readAt === null).length
+      for (let index = 0; index < 51; index++) {
+        const task = await aTask(alice, boardId, `Task ${String(index)}`)
+        await api.as(bob).patch(task, { title: `Renamed ${String(index)}` })
+      }
+      const [newest] = await inbox(alice)
+      await api.as(alice).post('/notifications/read', { ids: [newest?.id] })
+
+      expect(await badge()).toBe(49)
+      expect(await badge()).toBe(await unreadListed())
     })
 
     it('leaves out a project once its notifications are read', async () => {

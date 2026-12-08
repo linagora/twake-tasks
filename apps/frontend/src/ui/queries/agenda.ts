@@ -3,10 +3,12 @@ import {
   useQueryClient,
   type UseQueryResult
 } from '@tanstack/react-query'
+import { useCallback } from 'react'
 
 import { type Agenda } from '@/application/boards'
 import { useBoardsApi } from '@/ui/boards/BoardsApiProvider'
 import { localToday, localZone } from '@/ui/boards/dueLabel'
+import { LIST_STALE_MS } from '@/ui/queries/boards'
 import { keys, type AgendaView } from '@/ui/queries/keys'
 
 export type { AgendaView }
@@ -17,10 +19,10 @@ export type UpcomingSpan = (typeof UPCOMING_SPANS)[number]
 // The lists span many boards, while a change only refreshes its own board.
 export function useRefreshLists(): () => void {
   const queryClient = useQueryClient()
-  return () => {
+  return useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: keys.agendas() })
     void queryClient.invalidateQueries({ queryKey: keys.searches() })
-  }
+  }, [queryClient])
 }
 
 export function useAgenda(
@@ -37,6 +39,7 @@ export function useAgenda(
       view === 'upcoming' && query?.queryKey[1] === 'upcoming'
         ? previous
         : undefined,
+    staleTime: LIST_STALE_MS,
     queryFn: async () => {
       if (typeof view === 'object') {
         return {

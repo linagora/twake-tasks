@@ -1,6 +1,7 @@
 import type {
   Background,
   Board,
+  BoardChanges,
   BoardSummary,
   Label,
   Layout,
@@ -15,6 +16,14 @@ import type {
   Task,
   Template
 } from '@/domain/board'
+import type {
+  ColumnAggregate,
+  CustomField,
+  CustomFieldType,
+  FieldDisplay,
+  FieldDisplays,
+  FieldValue
+} from '@/domain/fields'
 
 /** Without `schedule`, an edit keeps the template's schedule as it is. */
 export type TemplateFields = Omit<Template, 'id' | 'projectId' | 'schedule'> & {
@@ -77,6 +86,8 @@ export type TaskChanges = Partial<
     Task,
     | 'title'
     | 'priority'
+    | 'spent'
+    | 'estimate'
     | 'dueDate'
     | 'dueTime'
     | 'dueZone'
@@ -85,6 +96,41 @@ export type TaskChanges = Partial<
     | 'recurrence'
   >
 >
+
+/** A change to how a board shows its fields. */
+export interface FieldSettings {
+  fields?: Partial<FieldDisplays>
+  columnAggregate?: ColumnAggregate
+  /** The number field `field` sums, sent with it. */
+  columnAggregateField?: string | null
+}
+
+/** An option of a select or multiselect field: an existing one keeps its id, a new one has none. */
+export interface OptionDraft {
+  id?: string
+  name: string
+  color: string | null
+}
+
+export interface NewCustomField {
+  name: string
+  type: CustomFieldType
+  display?: FieldDisplay
+  options?: OptionDraft[]
+  /** A number field's unit, as "pts". */
+  unit?: string | null
+}
+
+/**
+ * `options` is the whole new list in its order: an option left out is
+ * deleted, and taken off the tasks that have it. `unit` is for a number field.
+ */
+export interface CustomFieldChanges {
+  name?: string
+  display?: FieldDisplay
+  options?: OptionDraft[]
+  unit?: string | null
+}
 
 export type BulkAction =
   | { kind: 'move'; sectionId: string | null }
@@ -463,6 +509,8 @@ export interface BoardsApi {
   /** Late tasks are counted from today in `zone`, UTC without one. */
   listBoards: (zone?: string) => Promise<BoardSummary[]>
   getBoard: (boardId: string) => Promise<Board>
+  /** What changed on the board after its version `since`. */
+  getBoardChanges: (boardId: string, since: number) => Promise<BoardChanges>
   createBoard: (board: NewBoard) => Promise<Board>
   /** Whether no other board of the organization uses `keyPrefix`. */
   checkKeyPrefix: (keyPrefix: string) => Promise<KeyPrefixCheck>
@@ -530,13 +578,13 @@ export interface BoardsApi {
   ) => Promise<void>
   /**
    * Clearing the due date clears its time and recurrence, and clearing the
-   * time its zone.
+   * time its zone. Answers the board's version the edit made.
    */
   editTask: (
     boardId: string,
     taskId: string,
     changes: TaskChanges
-  ) => Promise<void>
+  ) => Promise<{ version: number }>
   getDescription: (boardId: string, taskId: string) => Promise<Description>
   /** `version` is the one the edit started from; a newer one is refused. */
   setDescription: (
@@ -612,6 +660,8 @@ export interface BoardsApi {
     following: boolean
   ) => Promise<void>
   listNotifications: () => Promise<Notification[]>
+  /** The unread notifications among those listed. */
+  unreadCount: () => Promise<number>
   unreadByProject: () => Promise<ProjectUnread[]>
   markNotificationsRead: (ids: string[]) => Promise<void>
   markNotificationRead: (notificationId: string) => Promise<void>
@@ -638,6 +688,33 @@ export interface BoardsApi {
     boardId: string,
     taskId: string,
     labelIds: string[]
+  ) => Promise<void>
+  /** Admins only. */
+  setFieldSettings: (boardId: string, settings: FieldSettings) => Promise<void>
+  /**
+   * Admins only. Rejects with `field_name_taken` for a name the board has in
+   * any case, and `too_many_fields` past `MAX_CUSTOM_FIELDS`.
+   */
+  createCustomField: (
+    boardId: string,
+    field: NewCustomField
+  ) => Promise<CustomField>
+  /** Admins only. Rejects with `field_name_taken` as `createCustomField` does. */
+  editCustomField: (
+    boardId: string,
+    fieldId: string,
+    changes: CustomFieldChanges
+  ) => Promise<CustomField>
+  /** Admins only: its values go with it. */
+  deleteCustomField: (boardId: string, fieldId: string) => Promise<void>
+  /** How many tasks hold a value of the field. */
+  customFieldUsage: (boardId: string, fieldId: string) => Promise<number>
+  /** Null clears it. Rejects with `invalid_field_value` for one of another type. */
+  setFieldValue: (
+    boardId: string,
+    taskId: string,
+    fieldId: string,
+    value: FieldValue | null
   ) => Promise<void>
   createSection: (boardId: string, section: NewSection) => Promise<Section>
   editSection: (

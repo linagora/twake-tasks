@@ -5,6 +5,7 @@ import { LabelChip } from '@/ds/Columns'
 import { ListRow } from '@/ds/ListView'
 import { SortableListRow } from '@/ds/Sortable'
 import { isDone, type Section, type Task } from '@/domain/board'
+import { shows, type FieldDisplays } from '@/domain/fields'
 import { useKeySelect, usePickByClick } from '@/ui/boards/Selection'
 import {
   Assignees,
@@ -12,7 +13,6 @@ import {
   DueChip,
   PriorityChip
 } from '@/ui/boards/TaskFacts'
-import { useTaskPanel } from '@/ui/boards/useTaskPanel'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useNewTaskHighlight } from '@/ui/shell/NewTaskHighlight'
 
@@ -37,19 +37,24 @@ function Row({
 export function TaskListRow({
   task,
   sections,
+  fields,
+  onOpen,
   sortable = false
 }: {
   task: Task
   sections: Section[]
+  /** A field hidden by the board leaves its cell empty. */
+  fields: FieldDisplays
+  onOpen: (key: string) => void
   /** Dragged to another place of the list, as a card on a board. */
   sortable?: boolean
 }): ReactElement {
   const { t } = useI18n()
-  const panel = useTaskPanel(task.key)
   const newTask = useNewTaskHighlight(task.key)
   const select = useKeySelect(task)
   const pickByClick = usePickByClick(task)
   const done = isDone(task, sections)
+  const shown = (field: keyof FieldDisplays) => shows(fields[field], 'detail')
 
   return (
     <Row
@@ -61,7 +66,11 @@ export function TaskListRow({
       taskKey={task.key}
       select={select}
       done={done}
-      badge={!done && task.blockers.length > 0 && <BlockedChip task={task} />}
+      badge={
+        shown('dependencies') &&
+        !done &&
+        task.blockers.length > 0 && <BlockedChip task={task} />
+      }
       title={
         <Link
           component="button"
@@ -72,20 +81,22 @@ export function TaskListRow({
           onClick={event => {
             if (pickByClick(event)) return
             newTask.clear()
-            panel.show()
+            onOpen(task.key)
           }}
         >
           {task.title}
         </Link>
       }
       people={
+        shown('assignees') &&
         task.assignees.length > 0 && <Assignees people={task.assignees} />
       }
-      due={<DueChip task={task} />}
+      due={shown('dates') && <DueChip task={task} />}
       priority={
+        shown('priority') &&
         task.priority !== null && <PriorityChip priority={task.priority} />
       }
-      labels={task.labels.map(label => ({
+      labels={(shown('labels') ? task.labels : []).map(label => ({
         key: label.id,
         name: label.name,
         chip: <LabelChip name={label.name} color={label.color} />

@@ -8,8 +8,10 @@ import {
   checkRole,
   completionFor,
   endAccessOutside,
+  followFieldValues,
   leaveTemplatesOutside,
   inSection,
+  lockBoards,
   labels,
   labelsOn,
   membersOf,
@@ -209,6 +211,8 @@ export function createTransferStore(db: Db) {
     // The task and its sub-tasks take new numbers on the target board, in
     // depth order, and keep their old keys. Assignees who are not on the
     // target board are dropped and stop following, and labels follow by name.
+    // A custom field's value follows to the target's field of the same name
+    // and type, or is dropped.
     transferTask(
       identity: Identity,
       boardId: string,
@@ -219,6 +223,7 @@ export function createTransferStore(db: Db) {
         if (to.boardId === boardId) throw new Refused('same_board')
         await checkRole(tx, identity, boardId, 'editor')
         await checkRole(tx, identity, to.boardId, 'editor')
+        await lockBoards(tx, inArray(boards.id, [boardId, to.boardId]))
         const from = await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)
         if (task.parentId !== null) throw new Refused('invalid_parent')
@@ -264,6 +269,7 @@ export function createTransferStore(db: Db) {
           .update(tasks)
           .set(completionFor(section?.category ?? null, task))
           .where(eq(tasks.id, taskId))
+        await followFieldValues(tx, ids, to.boardId)
         if (from.projectId !== target.projectId) {
           await tx.execute(
             sql`select set_config('app.following_labels', 'on', true)`

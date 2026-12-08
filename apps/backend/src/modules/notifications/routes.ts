@@ -1,6 +1,8 @@
 import {
   notificationParams,
-  notificationsRead
+  notificationsRead,
+  notificationsResponse,
+  unreadCountResponse
 } from '@twake-tasks/api-contract'
 import type { FastifyRequest } from 'fastify'
 import type { Db } from '../../infra/db.ts'
@@ -51,6 +53,13 @@ export function registerNotifications(
     }),
     defineRoute({
       method: 'GET',
+      url: '/notifications/unread-count',
+      access: self,
+      response: unreadCountResponse,
+      handler: ({ identity }) => store.unreadCount(identity)
+    }),
+    defineRoute({
+      method: 'GET',
       url: '/notifications/unread',
       access: self,
       handler: ({ identity }) =>
@@ -60,6 +69,7 @@ export function registerNotifications(
       method: 'GET',
       url: '/notifications',
       access: self,
+      response: notificationsResponse,
       handler: ({ identity }) =>
         under('notifications', store.notificationsOf(identity))
     })

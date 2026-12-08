@@ -1,0 +1,217 @@
+# Decisions
+
+Decisions taken on @twake-tasks/backend, oldest first. Append only: a decision that changes gets a new entry that replaces the old one and cites it. Entry format: the `twake-decisions` skill of [linagora/twake-guidelines](https://github.com/linagora/twake-guidelines/blob/main/skills/twake-decisions/SKILL.md).
+
+Categories: UX, UI, Product, Architecture, Infra, Tech.
+
+## 2026-11-24, [Architecture] A read checks access and answers in one transaction
+
+- Decision: a GET board or project route, other than a stream, runs its access check and its handler in one transaction, and the stores reuse the role the check found; a write keeps a transaction for the check and one for the handler.
+- Decided by: agent (issue [#825](https://github.com/linagora/twake-tasks/issues/825)), to be confirmed by Khaled Ferjani
+- Why: a task panel opens with six small reads, and each paid for two transactions and the same access join twice.
+- Scope: every board and project route; the revocation lookup per request is unchanged, since caching it is a product decision.
+
+## 2026-11-24, [Tech] The statements every request runs are built once
+
+- Decision: the board access check is written as SQL text, and the revoked session lookup is a Drizzle prepared statement. Other queries keep the query builder.
+- Decided by: agent (issue [#833](https://github.com/linagora/twake-tasks/issues/833)), to be confirmed by Khaled Ferjani
+- Why: in a profile, Drizzle building the same SQL took 18% of the main thread's busy time and 46% of its allocations.
+- Scope: `roleOn`, the board route access check, `isRevoked`.
+
+## 2026-11-24, [Tech] Large answers are serialized from their contract schema
+
+- Decision: a route may declare its answer's contract schema; Fastify then compiles it into a serializer, which writes only the properties the contract declares. The large reads declare one; other routes keep `JSON.stringify`.
+- Decided by: agent (issue [#864](https://github.com/linagora/twake-tasks/issues/864)), to be confirmed by Khaled Ferjani
+- Why: in a profile under load, `JSON.stringify` of answers took 7.9% of the main thread, most of it on the whole board.
+- Scope: `GET /boards/:boardId`, `/boards`, `/search`, `/my-tasks`, `/agenda`, `/notifications`.
+
+## 2026-11-24, [Infra] Idle background work stays off the database
+
+- Decision: the daily `retention` job deletes sent outbox events, not the relay on every run; the scheduler measures due jobs every 15 s instead of on each 5 s tick.
+- Decided by: agent (issue [#832](https://github.com/linagora/twake-tasks/issues/832)), to be confirmed by Khaled Ferjani
+- Why: an idle backend ran an outbox delete every 500 ms and a count per job kind every 5 s, a fixed database load whatever the traffic.
+- Scope: the outbox relay, the `retention` job, the scheduler's `jobs_due` and `jobs_oldest_due_seconds` gauges and its "jobs are late" warning. Sent events may now stay up to two days.
+
+## 2026-11-24, [Infra] A back-channel logout is kept for a set number of days
+
+- Decision: the daily `retention` job deletes a revoked session `RETENTION_REVOKED_SESSIONS_DAYS` (default 90) after its logout. This replaces keeping every revocation for good (#805).
+- Decided by: agent (issue [#848](https://github.com/linagora/twake-tasks/issues/848)), to be confirmed by Khaled Ferjani
+- Why: kept for good, the table grows with every logout for as long as the product runs, and every authenticated request looks into it.
+- Scope: `oidc_revoked_sessions`, the `retention` job.
+
+## 2026-11-24, [Infra] The relay deletes the events it publishes
+
+- Decision: the outbox relay deletes each event it publishes, in the transaction that read it, instead of marking it sent. The daily `retention` job still deletes the events a replica on the previous release marked sent. Replaces the outbox part of "Idle background work stays off the database".
+- Decided by: agent (issue [#849](https://github.com/linagora/twake-tasks/issues/849)), to be confirmed by Khaled Ferjani
+- Why: no code reads a sent event, yet keeping it a day held about half of the database growth per task created, and marking it sent wrote every event twice.
+- Scope: the outbox relay and the `retention` job. The `sent_at` column and its index are dropped in a later release, once no release still writing them can serve.
+
+## 2026-11-24, [Infra] A person keeps their 50 newest read notifications
+
+- Decision: the daily `retention` job also deletes a person's read notifications past their 50 newest read ones, the number the list shows. The 180 day limit (`RETENTION_READ_NOTIFICATIONS_DAYS`) stays. Unread notifications are kept.
+- Decided by: agent (issue [#847](https://github.com/linagora/twake-tasks/issues/847)), to be confirmed by Khaled Ferjani
+- Why: `GET /notifications` returns the newest 50 and nothing else reads old read ones, yet they stayed 180 days, several hundred rows per active person.
+- Scope: `notifications`, the `retention` job, `GET /notifications`. The ranking counts read ones on a project in the trash, which the list hides, so while it waits for its purge the list may show fewer than 50.
+
+## 2026-11-24, [Product] A scheduled task's due date and its previous task
+
+- Decision: a template's schedule may set when its task is due, as one of a fixed set of kinds counted from the day the run was planned for, in the schedule's zone: N days later, day D (or the last day) of that month or of N months later, or the last day of that quarter or of N quarters later, each with an optional time. With "overwrite", a run cancels the open tasks of earlier runs: it moves each to its board's canceled section, cancels it in place on a board without sections, and archives it on a board with sections but no canceled one. "Keep" is the default.
+- Decided by: agent (issue [#761](https://github.com/linagora/twake-tasks/issues/761)), following the decisions posted on the issue, to be confirmed by Khaled Ferjani
+- Why: a task appears when it is time to start on it, which is not tied to its deadline by a fixed offset (a report made on the 25th is due on the 5th of the next month), and some work only matters in its latest occurrence (a daily pass on open pull requests).
+- Scope: `template_schedules.due` and `.previous`, the `template_schedule` job, the template dialog on Settings in the frontend. A missed run still makes one task, due from the run it was planned for, not from when it ran.
+
+## 2026-11-24, [Architecture] The task panel opens with one details request
+
+- Decision: `GET /boards/:boardId/tasks/:taskId/details` answers the description, comments, history, links, reminders and following of a task with one access check; the web app reads it when the panel opens, and each part reads again on its own route after a write or a board change. A failed details read fails every part of the panel at once.
+- Decided by: [issue #837](https://github.com/linagora/twake-tasks/issues/837), agent (workflow wf_39bd7774-7d3), to be confirmed by Khaled Ferjani
+- Why: each request pays the revocation lookup and an access check, and the panel sent five of them on opening, six with the History tab.
+- Scope: backend task routes, the api-contract package, the frontend task panel queries.
+
+## 2026-11-24, [Architecture] A request checks its session in its transaction
+
+- Decision: every tenant transaction of a request looks its session up in `oidc_revoked_sessions` within the statement that opens it, and refuses a revoked one with 401. A board or project route, whose access check opens such a transaction before its handler, runs no lookup of its own; any other authenticated route still runs it before its handler. A logout is still seen by every replica on its next request. This replaces the revocation part of the scope of "A read checks access and answers in one transaction".
+- Decided by: Khaled Ferjani (issue [#828](https://github.com/linagora/twake-tasks/issues/828)), who chose this over a per-replica cache of the lookup
+- Why: the lookup ran on its own pooled connection on every request, the statement Postgres ran most often under load, although the identity behind it is cached for 60 s.
+- Scope: `asTenant`, `requireIdentity`, the authenticator, which no longer reads revocations.
+
+## 2026-11-24, [Tech] A board opens in two statements
+
+- Decision: `getBoard` reads the board, the person's role, its sections, members, invites, labels and the person's layout in one statement, and its tasks with their assignees, labels, comment counts, template and blockers in a second one, through correlated subqueries aggregated with `json_agg`. The other task lists describe their tasks in one statement too. The postgres.js and Drizzle protocol settings stay as they are, prepared statements stay off.
+- Decided by: agent (issue [#827](https://github.com/linagora/twake-tasks/issues/827)), to be confirmed by Khaled Ferjani
+- Why: each statement costs two round trips to the server, and opening a board sent fifteen of them one after the other, the most frequent request of the app.
+- Scope: `loadBoard`, `describeTasksOf`. Opening a board sends 8 socket writes instead of 30, BEGIN and COMMIT included.
+
+## 2026-11-24, [Tech] A label or section name is refused past 16 times its maximum before it is folded
+
+- Decision: `uniqueName(max)` refuses a raw name longer than `16 * max` UTF-16 units before any folding, and a printable ASCII name skips the folding. The maximum on the folded name is unchanged.
+- Decided by: agent (issue [#850](https://github.com/linagora/twake-tasks/issues/850)), to be confirmed by Khaled Ferjani
+- Why: the folding ran over the whole body, up to 1 MiB, so an 800 KB label name cost about 2 ms of the main thread before it was refused.
+- Scope: label and section names. A name padded past the bound with invisible characters or spaces is now refused instead of cleaned.
+
+## 2026-11-24, [Tech] A time zone is looked up in the fixed list of canonical names before a formatter is built
+
+- Decision: `isTimeZone` accepts a name of `Intl.supportedValuesOf('timeZone')`, a set built once, and builds an `Intl.DateTimeFormat` only for a name outside it. The accepted names are unchanged, and nothing is cached per request.
+- Decided by: agent (issue [#851](https://github.com/linagora/twake-tasks/issues/851)), to be confirmed by Khaled Ferjani
+- Why: building the formatter was about 70% of the CPU of parsing a task edit with a zone.
+- Scope: every body with a zone (task edits, reminders, templates, saved filters).
+
+## 2026-12-06, [Tech] Request transactions run without JIT, and a list of tasks reads its extras once, keyed by task
+
+- Decision: every tenant transaction sets `jit` to off in the statement that opens it. The extras of a list of tasks (assignees, labels, comment count, template, blockers) are each aggregated once by a subquery that depends on no row, into an object keyed by task id; the board reads them in its first statement, and its second statement reads the tasks alone. The board still opens in two statements, and its rows are described once the transaction committed. This replaces "correlated subqueries aggregated with `json_agg`" in "A board opens in two statements"; the rest of that decision holds.
+- Decided by: agent (issue [#944](https://github.com/linagora/twake-tasks/issues/944)), to be confirmed by Khaled Ferjani
+- Why: on a board of 12,500 tasks, the tasks statement took 2.9 s, of which 2.8 s compiling it with JIT, again on each run since statements are not prepared; without JIT the two statements take 75 ms instead of 144 ms. The aggregates are not joined to the tasks: where the planner expected one task on a board, as after an import, it ran a joined aggregate again for each task, and a board of 1,000 tasks did not open in 90 s.
+- Scope: `asTenant`, `loadBoard` (now `readBoard` and `describeBoard`), `describeTasksOf`. Sending fewer tasks, such as the completed ones on demand, is a product decision left open.
+
+## 2026-12-06, [Architecture] A board once read is read again from what changed since its version
+
+- Decision: triggers keep, in `task_changes`, the board version at which each task of a board last changed in what the board shows: the task itself, its assignees, labels, comment count and links, and the tasks it blocks when it opens, completes or leaves, as well as the tasks of a template renamed. A blocked task on another board is stamped with that board's next version, without bumping or locking it (see "A write that bumps several boards locks them in id order first"): the write bumps only its own board, and the change would otherwise carry a version its readers already have. Its readers get it with that board's next version; one who reads that version in the moment between its bump and this write's commit misses it until a whole read. A change made before the board's version bump is stamped with the version the transaction ends at. `GET /boards/:boardId/changes?since=N` answers the board's own fields, its tasks changed after `N` with their position, and the ids of the changed tasks it no longer shows. The web app reads a board whole the first time, then from its changes on every refresh, after a write or a live version alike, and reads it whole again when its key prefix changes, a member or label comes or goes, or a task has no position. Board tasks carry their position, and the board orders them by position then id. A change made outside the task's tenant, such as a migration, is not tracked.
+- Decided by: agent (issue [#945](https://github.com/linagora/twake-tasks/issues/945), and the board size issue of the load test), to be confirmed by Khaled Ferjani
+- Why: every write and every live version read the whole board again, 2.7 MB on a board of 12,500 tasks, in each tab showing it: about 1,758 of the 4,035 board reads of the load test, and 28% of the Node thread in building and sending them.
+- Scope: `task_changes`, its triggers, `readBoard`, the new route; on the frontend, `readBoard` in `ui/queries/boards.ts` for every board query, `withChanges` in the domain, `BoardsApi.getBoardChanges`. The tasks sent on a whole read are unchanged; sending fewer of them is still open.
+
+## 2026-12-06, [Tech] The boards list counts its tasks from a partial index
+
+- Decision: the partial index `tasks_listed_counts` on `(board_id, org_id, completed_at, due_date)`, over the tasks the boards list counts (top level, not canceled, archived or deleted), lets `taskCountsOf` count from the index alone, the tenant policy's column included. The counts stay exact and computed on each call; counters kept on the board were not chosen, since the late count depends on the person's day and would stay a count anyway.
+- Decided by: agent (issue "GET /api/boards counts every task of every listed board", load test run 20261206-211442), to be confirmed by Khaled Ferjani
+- Why: the list is polled every 60 s per open tab, and each call fetched from the heap every task of every board the person can open: 2,415 counts and 49.7 s of database time in a 5-minute hold, the 3rd statement by total time. On the 12,500-task board, the plan goes from a sequential scan to an index-only scan with no heap fetch.
+- Scope: `tasks` indexes, `taskCountsOf`.
+
+## 2026-12-07, [Tech] A board request reads its role with the statement that opens its transaction
+
+- Decision: for a route on a board, the statement that opens the transaction of its access check reads the person's role on the board and whether its project is managed, next to the session's revocation, and the check uses it. A read shares that transaction with its handler, as before. The check reads the role again on its own only after claiming an invite, and the stores' own check of a write, in the handler's transaction, is unchanged. The select list sets the tenant settings before the role's lookup, which the policies of `boards`, `projects` and `project_members` then see.
+- Decided by: agent (issue "every board request reads the person's role in a statement of its own", load test run 20261206-225736), to be confirmed by Khaled Ferjani
+- Why: the role was a statement of its own on every board request, 22,093 in a 5-minute hold and the largest SQL total of the run (51.1 s), mostly round trips. It extends "A request checks its session in its transaction".
+- Scope: `asTenant`, `inTenant`, `shareTransaction`, `registerRoutes`, `checkBoardAccess`.
+
+## 2026-12-07, [Tech] A board's tasks are read with their instants as text
+
+- Decision: the described task columns select `completedAt` and `canceledAt` as the ISO text `Date.toISOString` writes, in milliseconds and UTC, so a board read builds no `Date` per task for the serializer to format back.
+- Decided by: agent (issue "GET /api/boards/:id builds and serializes every task of the board on the one Node thread", load test run 20261206-225736), to be confirmed by Khaled Ferjani
+- Why: on a 12,500-task board, Drizzle's date decoding and the serializer's date formatting were about 2.5% of the Node thread.
+- Scope: `describedColumns`, so the board read, its changes and the views.
+
+## 2026-12-07, [Architecture] A write that bumps several boards locks them in id order first
+
+- Decision: `lockBoards` takes the boards' row locks in id order before any bump; `bumpBoards` calls it for the boards it matches, and a write that bumps two boards one at a time (a move to another board, a link across two boards) calls it for both before the first bump.
+- Decided by: agent (issue [#951](https://github.com/linagora/twake-tasks/issues/951)), to be confirmed by Khaled Ferjani
+- Why: two moves between the same two boards in opposite directions locked them in opposite orders, deadlocked, and one answered 503 after a second.
+- Scope: `transferTask`, `addLink`, `removeLink`, label changes and every `bumpBoards` caller.
+
+## 2026-12-07, [Architecture] Task links of an organization are added one at a time
+
+- Decision: adding a task link takes a transaction advisory lock on its organization (one shared lock for every B2C link) before any board lock, so the cycle check of one link sees the link committed before it.
+- Decided by: agent (issue [#950](https://github.com/linagora/twake-tasks/issues/950)), to be confirmed by Khaled Ferjani
+- Why: two links added together on two boards each passed the cycle check, and together made tasks block themselves.
+- Scope: `addLink`. Link additions of one organization wait for each other, and so do all B2C ones, since a task or board moved to another project keeps its links; removals and other writes do not.
+
+## 2026-12-07, [Architecture] A write that leaves a person's row waits for a removal in flight
+
+- Decision: a write that does not bump the board but leaves a row for its author (follow, reminder) takes a share lock on the board row before its role check. A write that bumps the board and leaves such a row (comment, new, duplicated or imported task) checks the role again after its bump.
+- Decided by: agent (issue [#949](https://github.com/linagora/twake-tasks/issues/949)), to be confirmed by Khaled Ferjani
+- Why: a removal ends the person's access under the board lock, and a write that checked the role before that lock left a follow or a reminder in a project the person had left.
+- Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered since it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).
+
+## 2026-12-07, [Architecture] A member removal locks the project's boards before ending the access
+
+- Decision: removing people from a project, by hand or from a space event, bumps the project's boards before it deletes their assignments, follows, reminders and notifications and their membership.
+- Decided by: agent (issue [#948](https://github.com/linagora/twake-tasks/issues/948)), to be confirmed by Khaled Ferjani
+- Why: a space removal locked the boards last, so an assignment that read the members just before it committed after the cleanup and left a non-member assigned.
+- Scope: `removeMembers` of the space events (`twake.space.member.removed`, `twake.space.synced`, the nightly reconciliation); `removeMember` of the sharing routes already did it.
+
+## 2026-12-07, [Product] A reminder set before a due time already past is refused
+
+- Decision: adding a reminder relative to the due date answers `invalid_reminder` when the time it would fire is not in the future, like a reminder at a set time in the past. It does not fire at once.
+- Decided by: agent (issue [#959](https://github.com/linagora/twake-tasks/issues/959)), to be confirmed by Khaled Ferjani
+- Why: such a reminder was saved without a word and waited for the due date to move, so it never fired on an overdue task.
+- Scope: `addReminder`, and the new task dialog, which checks its reminders before it creates the task. A relative reminder whose time passes after it was set still waits for the next due date.
+
+## 2026-12-07, [Tech] A label or section name keeps one space where it had a run of whitespace
+
+- Decision: `uniqueName(max)` replaces every run of whitespace in a name with one space after the folding, ASCII names included, and the web app's `labelName` does the same. Names already stored are left as they are, as with the earlier foldings.
+- Decided by: agent (issue [#960](https://github.com/linagora/twake-tasks/issues/960)), to be confirmed by Khaled Ferjani
+- Why: HTML renders a run of whitespace as one space, so "To  do" passed the unique name check and showed as a second "To do".
+- Scope: label and section names, from the web app and the API.
+
+## 2026-12-07, [Architecture] A link locks the other task's board again when that task moved meanwhile
+
+- Decision: `addLink` and `removeLink` read the other task's board, lock both boards in id order behind a savepoint, then read it again. When the task moved to another board meanwhile, they roll back to the savepoint, which releases those locks, and lock the two boards again. This completes "A write that bumps several boards locks them in id order first"; the advisory lock of "Task links of an organization are added one at a time" is still taken before.
+- Decided by: agent (issue [#976](https://github.com/linagora/twake-tasks/issues/976)), to be confirmed by Khaled Ferjani
+- Why: a move committed while the link waited for the task's old board, so the link bumped the new board last, out of id order, and deadlocked with a write that held that board.
+- Scope: `addLink`, `removeLink`.
+
+## 2026-12-07, [Architecture] The cycle check of a new link reads every link of the tenant
+
+- Decision: `addLink` turns on the transaction setting `app.link_cycle_check` for its cycle check only, and the `task_links` policy lets a B2C link through while it is on, whoever can see its tasks. The tenant check of the policy stays.
+- Decided by: agent (issue [#977](https://github.com/linagora/twake-tasks/issues/977)), to be confirmed by Khaled Ferjani
+- Why: a B2C link is visible only to someone who sees one of its tasks, so a chain through a project the person is not in stopped the check, and the new link closed a cycle.
+- Scope: the cycle check of `addLink`; listing and removing links keep the person's view.
+
+## 2026-12-07, [Tech] A time zone is kept under the name Postgres knows for it
+
+- Decision: a zone in a request resolves to its zone through ICU, and is kept under its current IANA name: an alias (`US/Pacific`) becomes its zone (`America/Los_Angeles`), and the old names ICU still lists (`Asia/Calcutta`) become the current ones (`Asia/Kolkata`) by a fixed table. A name that resolves to neither a listed zone, `UTC` nor `Etc/GMT±N` is refused with 400, offsets such as `+03:00` included. The zone of a person's settings, used by a schedule, goes through the same resolution. The web app shows no zone next to a time when the task's zone and the reader's resolve to the same one. This completes "A time zone is looked up in the fixed list of canonical names before a formatter is built".
+- Decided by: agent (issue [#978](https://github.com/linagora/twake-tasks/issues/978)), to be confirmed by Khaled Ferjani
+- Why: Postgres reads zones from Debian's tzdata, which holds no legacy links, so a name ICU accepts (`Asia/Calcutta`, the name Chrome gives in India) failed the statement with a 500, or was stored and failed the reminders and emails later. Postgres reads an offset's sign the other way, so `+03:00` ran three hours off in the other direction.
+- Scope: every body or query with a zone (task edits, reminders, templates, saved filters, progress, agenda). Zones stored before this change keep their name.
+
+## 2026-12-07, [Tech] A stored zone is renamed once by a migration, not on each read
+
+- Decision: a migration gives every stored zone (`tasks.due_zone`, `task_reminders.zone`, `template_schedules.zone`, `user_settings.timezone`) the name a request gives it now, through a literal table of every zone ICU knows, in lower case, to the name `timeZoneName` returns for it. A zone it refuses, an offset such as `+03:00` included, becomes null, or `UTC` for a relative reminder and a template schedule, where a zone is required. The relative reminders of a task whose zone changed have their job's zone and time set again; a schedule's next run, already planned, keeps its time. The settings event consumer keeps a zone under the same name, or null. This replaces "Zones stored before this change keep their name" in "A time zone is kept under the name Postgres knows for it".
+- Decided by: agent (issue [#982](https://github.com/linagora/twake-tasks/issues/982)), to be confirmed by Khaled Ferjani
+- Why: Postgres reads stored zones in many statements (reminder times, the agenda, the daily email), so normalizing on read would touch each of them, while the stored names only come from requests and settings events, both now normalized. The table is generated from ICU's zone list because SQL cannot call ICU; a test checks each of its rows against `timeZoneName` and `pg_timezone_names`. `timeZoneName` maps `CST6CDT`, `EST5EDT`, `MST7MDT` and `PST8PDT` to the zone tzdata links them to, since an ICU on tzdata 2026 keeps them as zones of their own, which made the name depend on the Node release.
+- Scope: the `stored_zone_names` migration, the `user.settings.updated` consumer, `timeZoneName` in the API contract; the schedule store no longer normalizes a zone it reads.
+
+- Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered once it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).
+
+## 2026-12-07, [Architecture] Custom fields belong to a board, and their values follow a task by name
+
+- Decision: `custom_fields`, `custom_field_options` and `task_field_values` belong to a board, not to its project as labels do. A value is stored in the column of its type (`checked`, `day`, `option_id`), and an option's values go with it. The display of built-in fields is a jsonb of the keys an admin chose, the defaults filled in on read. Spent and estimate are `numeric(7,2)` on `tasks`, logged in history like the priority. A task moved to another board keeps a value only when that board has a field of the same name, case ignored, and type, and for a select an option of the same name. Copying a board copies its fields; copying a board or duplicating a task keeps the estimate and the values but not the spent, since the copies start open again.
+- Decided by: Benoit Tellier, for the board scope; agent for the rest, confirmed by Khaled Ferjani on 2026-12-08
+- Why: each board chooses which fields its tasks show, so the fields are its own.
+- Scope: `boards/fields.ts`, `boards/fieldCopies.ts`, `describe.ts`, copy, duplicate and transfer; the frontend's Manage dialog. Import, export, templates and the transfer preview ignore custom fields for now.
+
+## 2026-12-07, [Architecture] A board without custom fields reads as fast as before them
+
+- Decision: a task's answer leaves out `spent`, `estimate` and `fieldValues` when they are empty. The board statement only asks whether the board has custom fields; a board that has some reads its fields and their values in a third statement, one aggregated subquery over `task_field_values` and `task_field_options` (the options a multiple choice holds, one row each, so deleting an option takes it off the tasks by cascade). The read packs spent and estimate into one selected value, so a task row keeps 19 properties, past which V8 builds slower dictionary objects. The response schema of `fieldValues` is untyped, which fast-json-stringify serializes in half the time, byte for byte the same. The links of the `blockers` extra are read in a fenced subquery (`offset 0`). Deleting the number field the column heads sum sets them back to counting, in the same transaction.
+- Decided by: agent, asked by Benoit Tellier to check the performance empirically; to be confirmed by Khaled Ferjani
+- Why: on a 2,500-task board, the first version read the board 15% slower with no custom field at all (115 KB of empty values, planning of the field subqueries), 2x slower with 10 values per task. Measured after: 92.8 ms against 88.3 ms on main, 25.7 against 25.3 req/s at concurrency 10, within the noise. Without statistics, on a fresh database, the blockers extra planned a scan of the board per task (6.4 s, a 503); fenced, 35 ms.
+- Scope: `describe.ts`, `store.ts`, `fields.ts`, `infra/route.ts`. A board with many values still costs about twice as much to read (3 MB for 2,500 tasks with 4 values each); reading values per field rather than per task, or lazily, is left open.

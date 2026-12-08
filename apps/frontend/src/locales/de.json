@@ -5,7 +5,8 @@
     "crash": "Etwas ist schiefgelaufen",
     "crashHint": "Bei dieser Ansicht ist ein Problem aufgetreten. Neu laden hilft meistens.",
     "reload": "Neu laden",
-    "tooManyRequests": "Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es dann erneut."
+    "tooManyRequests": "Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es dann erneut.",
+    "offline": "Sie sind offline. Lassen Sie diese Seite geöffnet: Ihre Änderungen werden gesendet, sobald die Verbindung wieder besteht."
   },
   "drag": {
     "card": "verschiebbare Aufgabe",
@@ -87,6 +88,29 @@
       "workingDays": "Nur Werktage, Montag bis Freitag",
       "endsOn": "Bis",
       "endsOnHint": "Leer lassen, um ohne Ende fortzufahren.",
+      "dueKind": "Fällig",
+      "dueKinds": {
+        "none": "Ohne Fälligkeit",
+        "days": "Einige Tage später",
+        "monthDay": "An einem Tag des Monats",
+        "quarterEnd": "Am Quartalsende"
+      },
+      "dueAfter": "Abstand",
+      "dueUnits": {
+        "days": "Tag |||| Tage",
+        "monthDay": "Monat |||| Monate",
+        "quarterEnd": "Quartal |||| Quartale"
+      },
+      "dueTime": "Fällig um",
+      "previous": "Wenn die vorige Aufgabe noch offen ist",
+      "previousKinds": {
+        "keep": "Behalten",
+        "overwrite": "Abbrechen"
+      },
+      "previousHints": {
+        "keep": "Jede neue Aufgabe kommt zu den vorigen hinzu.",
+        "overwrite": "Die vorige kommt in den abgebrochenen Abschnitt des Boards, oder wird archiviert, wenn das Board keinen hat."
+      },
       "paused": "Pausiert",
       "pausedByAuthor": "Pausiert: Die Person, die sie angelegt hat, kann dem Projekt keine Aufgaben mehr hinzufügen. Speichern Sie, um sie in Ihrem Namen fortzusetzen.",
       "pausedByBoard": "Pausiert: Ihr Board wurde archiviert oder hat das Projekt verlassen. Wählen Sie ein Board und speichern Sie, um sie fortzusetzen.",
@@ -100,7 +124,19 @@
         "monthlyLast": "Am letzten Tag jedes Monats um %{time} |||| Am letzten Tag alle %{smart_count} Monate um %{time}",
         "yearly": "Jedes Jahr am %{date} um %{time}",
         "workingBefore": "%{summary}, oder am Werktag davor",
-        "until": "%{summary}, bis %{date}"
+        "until": "%{summary}, bis %{date}",
+        "withDue": "%{summary}, %{due}",
+        "due": {
+          "sameDay": "fällig am selben Tag",
+          "days": "fällig %{smart_count} Tag später |||| fällig %{smart_count} Tage später",
+          "monthDay": "fällig am %{day}. des Monats",
+          "monthDayLater": "fällig am %{day}., %{smart_count} Monat später |||| fällig am %{day}., %{smart_count} Monate später",
+          "monthLast": "fällig am letzten Tag des Monats",
+          "monthLastLater": "fällig am letzten Tag des Monats, %{smart_count} Monat später |||| fällig am letzten Tag des Monats, %{smart_count} Monate später",
+          "quarterEnd": "fällig am Quartalsende",
+          "quarterEndLater": "fällig am Quartalsende, %{smart_count} Quartal später |||| fällig am Quartalsende, %{smart_count} Quartale später",
+          "at": "%{due} um %{time}"
+        }
       }
     }
   },
@@ -358,6 +394,7 @@
     "addLabels": "Labels hinzufügen",
     "removeLabel": "Label %{name} entfernen",
     "addAssignees": "Zuständige hinzufügen",
+    "assignYourself": "selbst übernehmen",
     "unassign": "%{name} entfernen",
     "breadcrumb": "Ort der Aufgabe",
     "reactions": "Reaktionen",
@@ -409,6 +446,10 @@
     "title": "%{actor} hat sie von %{from} in %{to} umbenannt",
     "priority": "%{actor} hat die Priorität auf P%{level} gesetzt",
     "priorityCleared": "%{actor} hat die Priorität entfernt",
+    "spent": "%{actor} hat den Aufwand auf %{days} gesetzt",
+    "spentCleared": "%{actor} hat den Aufwand entfernt",
+    "estimate": "%{actor} hat die Schätzung auf %{days} gesetzt",
+    "estimateCleared": "%{actor} hat die Schätzung entfernt",
     "dueDate": "%{actor} hat das Fälligkeitsdatum auf %{date} gesetzt",
     "dueDateCleared": "%{actor} hat das Fälligkeitsdatum entfernt",
     "deadline": "%{actor} hat die Frist auf %{date} gesetzt",
@@ -549,6 +590,11 @@
     "blockedTip": "Blockiert durch %{tasks}",
     "stillBlocked": "%{key} ist noch blockiert durch %{blockers}."
   },
+  "intent": {
+    "loading": "Wird geladen…",
+    "failed": "Die Aufgabe kann hier nicht erstellt werden",
+    "failedHint": "Schließen Sie dieses Fenster und erstellen Sie die Aufgabe in Twake Project."
+  },
   "newTask": {
     "useTemplate": "Vorlage",
     "noTemplates": "Keine Vorlagen für dieses Board",
@@ -575,6 +621,7 @@
     "create": "Erstellen",
     "failed": "Die Aufgabe konnte nicht erstellt werden.",
     "unfinished": "Die Aufgabe wurde erstellt, aber einige Details wurden nicht gespeichert. Speichern Sie erneut, um sie hinzuzufügen.",
+    "pastReminder": "Eine Erinnerung läge in der Vergangenheit. Entfernen Sie sie oder ändern Sie das Fälligkeitsdatum.",
     "save": "Speichern",
     "destination": "In %{board} · %{section}",
     "destinationBoard": "In %{board}",
@@ -988,7 +1035,13 @@
     "count": "%{shown} von %{total}",
     "noMatch": "Keine Aufgabe dieses Boards entspricht diesen Filtern.",
     "clearAll": "Filter zurücksetzen",
-    "shortcut": "Board filtern"
+    "shortcut": "Board filtern",
+    "values": {
+      "checked": "Angehakt",
+      "unchecked": "Nicht angehakt",
+      "set": "Hat einen Wert",
+      "empty": "Leer"
+    }
   },
   "agenda": {
     "subtaskOf": "Teilaufgabe von %{title}",
@@ -1005,7 +1058,12 @@
     "days": "%{smart_count} Tag |||| %{smart_count} Tage",
     "filterEmpty": "Keine Aufgabe entspricht diesem Filter",
     "loadFailed": "Ihre Aufgaben konnten nicht geladen werden.",
-    "mineEmpty": "Ihnen ist nichts zugewiesen"
+    "mineEmpty": "Ihnen ist nichts zugewiesen",
+    "complete": "Als erledigt markieren",
+    "postpone": "Um einen Tag verschieben",
+    "toToday": "Auf heute verschieben",
+    "noDoneSection": "%{board} hat keinen Erledigt-Abschnitt für die Aufgabe.",
+    "quickFailed": "Die Aufgabe konnte nicht geändert werden."
   },
   "members": {
     "count": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",
@@ -1101,5 +1159,115 @@
   },
   "page": {
     "breadcrumb": "Ort der Seite"
+  },
+  "manage": {
+    "button": "Verwalten",
+    "title": "%{name} verwalten",
+    "close": "Schließen",
+    "sections": "Board-Einstellungen",
+    "general": "Allgemein",
+    "fields": "Felder",
+    "columns": "Spalten",
+    "cover": "Titelbild",
+    "builtIn": "Aufgabenfelder",
+    "custom": "Eigene Felder",
+    "customHint": "Eigene Felder für die Aufgaben dieses Boards, höchstens %{max}.",
+    "aggregate": "Spaltenköpfe zeigen",
+    "aggregateHint": "In der Kanban-Ansicht, neben dem Namen jeder Spalte.",
+    "failed": "Die Änderung konnte nicht gespeichert werden."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Zuständige",
+      "labels": "Labels",
+      "priority": "Priorität",
+      "dates": "Termine",
+      "timeTracking": "Zeiterfassung",
+      "dependencies": "Abhängigkeiten",
+      "reminders": "Erinnerungen"
+    },
+    "displays": {
+      "hidden": "Ausgeblendet",
+      "detail": "Aufgabendetails",
+      "card": "Details und Karte"
+    },
+    "types": {
+      "checkbox": "Kontrollkästchen",
+      "date": "Datum",
+      "number": "Zahl",
+      "select": "Einfachauswahl",
+      "multiselect": "Mehrfachauswahl"
+    },
+    "aggregates": {
+      "count": "Anzahl der Aufgaben",
+      "estimate": "Schätzung gesamt",
+      "spent": "Aufwand gesamt",
+      "field": "%{name} gesamt",
+      "none": "Nichts"
+    },
+    "new": "Neues Feld",
+    "newTitle": "Neues Feld",
+    "editTitle": "Feld bearbeiten",
+    "create": "Erstellen",
+    "edit": "%{name} bearbeiten",
+    "delete": "%{name} löschen",
+    "name": "Name",
+    "type": "Typ",
+    "typeFixed": "Der Typ eines Felds kann nicht geändert werden.",
+    "unit": "Einheit",
+    "unitHint": "Optional, wird nach den Zahlen angezeigt, z. B. „Pkt.“.",
+    "options": "Optionen",
+    "optionNumber": "Option %{number}",
+    "optionColor": "Farbe von %{name}",
+    "addOption": "Option hinzufügen",
+    "removeOption": "%{name} entfernen",
+    "moveUp": "%{name} nach oben",
+    "moveDown": "%{name} nach unten",
+    "removedOptions": "Eine entfernte Option wird bei den Aufgaben gelöscht, die sie haben.",
+    "duplicateOption": "Zwei Optionen haben denselben Namen.",
+    "unnamedOption": "Benennen Sie jede Option oder entfernen Sie sie mit ihrer Schaltfläche.",
+    "limit": "Ein Board hat höchstens %{max} eigene Felder.",
+    "nameTaken": "Das Board hat bereits ein Feld namens „%{name}“.",
+    "saveFailed": "Das Feld konnte nicht gespeichert werden.",
+    "deleteTitle": "„%{name}“ löschen?",
+    "deleteText": "Seine Werte bei %{smart_count} Aufgabe gehen verloren. |||| Seine Werte bei %{smart_count} Aufgaben gehen verloren.",
+    "counting": "Aufgaben mit einem Wert werden gezählt…",
+    "deleteUncounted": "Seine Werte bei den Aufgaben gehen verloren.",
+    "confirmDelete": "Löschen",
+    "deleteFailed": "Das Feld konnte nicht gelöscht werden.",
+    "none": "Keine",
+    "pickDay": "%{name} wählen, derzeit %{day}",
+    "chooseOptions": "%{name} wählen, derzeit %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Außerdem %{names}",
+    "numberRefused": {
+      "invalid": "Geben Sie eine Zahl ein.",
+      "decimals": "Höchstens zwei Dezimalstellen.",
+      "tooLarge": "Zahl zu groß."
+    },
+    "sum": "Σ %{amount}",
+    "total": "%{name} gesamt: %{amount}",
+    "valueFailed": "Der Wert konnte nicht gespeichert werden."
+  },
+  "timeTracking": {
+    "label": "Zeiterfassung",
+    "spent": "Aufwand",
+    "estimate": "Schätzung",
+    "unit": "T",
+    "days": "%{amount} Tag |||| %{amount} Tage",
+    "none": "keine",
+    "refused": {
+      "invalid": "Geben Sie eine Anzahl Tage ein.",
+      "negative": "Darf nicht negativ sein.",
+      "decimals": "Höchstens zwei Dezimalstellen.",
+      "tooLarge": "Zu viele Tage."
+    },
+    "chip": "%{spent} / %{estimate} T",
+    "chipLabel": "Aufwand %{spent}, geschätzt %{estimate}",
+    "sum": "Σ %{amount} T",
+    "estimateTotal": "Schätzung gesamt: %{amount} Tag |||| Schätzung gesamt: %{amount} Tage",
+    "spentTotal": "Aufwand gesamt: %{amount} Tag |||| Aufwand gesamt: %{amount} Tage",
+    "columnTotal": "%{section}, %{total}"
   }
 }

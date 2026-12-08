@@ -23,6 +23,7 @@ describe('the RabbitMQ names', () => {
       RABBITMQ_LIVE_EXCHANGE: 'twake-tasks.live',
       DATABASE_POOL_MAX: 20,
       DATABASE_STATEMENT_TIMEOUT_MS: 5000,
+      DATABASE_CONNECT_TIMEOUT_MS: 3000,
       SEARCH_MIN_LENGTH: 2
     })
   })
@@ -47,6 +48,21 @@ describe('the RabbitMQ names', () => {
     expect(() =>
       loadConfig({ ...required, RABBITMQ_ACTIVITY_EXCHANGE: '' })
     ).toThrow(/RABBITMQ_ACTIVITY_EXCHANGE/)
+  })
+})
+
+describe('the RabbitMQ heartbeat', () => {
+  it('is 10 s unless the URL sets one', () => {
+    expect(loadConfig(required).RABBITMQ_URL).toBe(
+      'amqp://rabbitmq:5672?heartbeat=10'
+    )
+    expect(
+      loadConfig({
+        ...required,
+        RABBITMQ_URL:
+          'amqps://user:p%40ss@rabbitmq/vhost?heartbeat=5&frameMax=0'
+      }).RABBITMQ_URL
+    ).toBe('amqps://user:p%40ss@rabbitmq/vhost?heartbeat=5&frameMax=0')
   })
 })
 
@@ -203,6 +219,7 @@ describe('the server settings', () => {
     ['HTTP_TRUSTED_PROXY_HOPS', '-1'],
     ['REDIS_URL', 'http://redis:6379'],
     ['DATABASE_STATEMENT_TIMEOUT_MS', '-1'],
+    ['DATABASE_CONNECT_TIMEOUT_MS', '0'],
     ['SEARCH_MIN_LENGTH', '0'],
     ['RATE_LIMIT_COMMENTS_MAX', '-1'],
     ['RATE_LIMIT_COMMENTS_MAX', '1.5'],

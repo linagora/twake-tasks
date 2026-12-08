@@ -1,13 +1,14 @@
 {
   "name": "@twake-tasks/backend",
-  "version": "0.2.26",
+  "version": "0.2.29",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint . && depcruise src --config .dependency-cruiser.js",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint": "rs lint -c ../../rstack.config.mjs && depcruise src --config .dependency-cruiser.js",
+    "format": "rs fmt -c ../../rstack.config.mjs",
+    "format:check": "rs fmt --check -c ../../rstack.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "contract": "npm run build --workspace @twake-tasks/api-contract",

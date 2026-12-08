@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { eq, inArray } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
-import { processedEvents } from './events/schema.ts'
+import { outbox, processedEvents } from './events/schema.ts'
 import { createDb, inTenant } from './infra/db.ts'
+import { oidcRevokedSessions } from './modules/auth/schema.ts'
+import { postgresAuthStore } from './modules/auth/store.ts'
 import { notifications } from './modules/boards/index.ts'
 import { RETENTION_JOB, retention } from './retention.ts'
 import { plan, unschedule } from './scheduler/scheduler.ts'
@@ -29,7 +31,11 @@ const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS)
 const run = () =>
   db.transaction(tx =>
     retention(
-      { processedEventsDays: 30, readNotificationsDays: 180 },
+      {
+        processedEventsDays: 30,
+        readNotificationsDays: 180,
+        revokedSessionsDays: 90
+      },
       () => now
     )({}, tx)
   )
@@ -52,7 +58,7 @@ async function notified(user: TestUser, readAt: (Date | null)[]) {
           organizationId: user.organizationId,
           userId: user.userId,
           reason: `reason-${String(index)}`,
-          createdAt: daysAgo(400),
+          createdAt: new Date(daysAgo(400).getTime() + index * 1000),
           readAt: at
         }))
       )
@@ -100,6 +106,28 @@ describe('the retention job', () => {
     expect(left.map(row => row.id)).toEqual([recent])
   })
 
+  it('forgets events sent more than a day ago, and keeps those not sent', async () => {
+    const event = { id: randomUUID() }
+    const rows = await db
+      .insert(outbox)
+      .values([
+        { event, sentAt: daysAgo(2) },
+        { event, sentAt: new Date(Date.now() - DAY_MS / 2) },
+        { event, createdAt: daysAgo(2) }
+      ])
+      .returning({ id: outbox.id })
+    const ids = rows.map(row => row.id)
+
+    await run()
+
+    const left = await db
+      .select({ id: outbox.id })
+      .from(outbox)
+      .where(inArray(outbox.id, ids))
+    expect(left.map(row => row.id).sort()).toEqual(ids.slice(1).sort())
+    await db.delete(outbox).where(inArray(outbox.id, ids))
+  })
+
   it('forgets notifications read more than 180 days ago, in every tenant', async () => {
     const member = aUser()
     const b2c = aB2cUser()
@@ -119,6 +147,34 @@ describe('the retention job', () => {
       await notificationsLeft(member, [memberOld, memberRecent, memberUnread])
     ).toEqual([memberRecent, memberUnread].sort())
     expect(await notificationsLeft(b2c, [b2cOld])).toEqual([])
+  })
+
+  it('keeps the 50 newest read notifications of a person, and every unread one', async () => {
+    const member = aUser()
+    const ids = await notified(member, [
+      null,
+      ...Array.from({ length: 52 }, () => daysAgo(1))
+    ])
+
+    await run()
+
+    expect(await notificationsLeft(member, ids)).toEqual(
+      [ids[0], ...ids.slice(3)].sort()
+    )
+  })
+
+  it('forgets a revoked session 90 days after its logout', async () => {
+    const [old, recent] = [randomUUID(), randomUUID()]
+    await db.insert(oidcRevokedSessions).values([
+      { sid: old, revokedAt: daysAgo(91) },
+      { sid: recent, revokedAt: daysAgo(89) }
+    ])
+
+    await run()
+
+    const store = postgresAuthStore(db)
+    await expect(store.isRevoked(old)).resolves.toBe(false)
+    await expect(store.isRevoked(recent)).resolves.toBe(true)
   })
 
   it('runs at once when first planned, then again a day later', async () => {
