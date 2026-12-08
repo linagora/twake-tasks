@@ -123,6 +123,66 @@ export function createBoardStore(db: Db) {
       })
     },
 
+    /** Moves the board to the Bin, or back out of it as it was. */
+    setBoardBinned(identity: Identity, boardId: string, binned: boolean) {
+      return writeOrRefuse(db, identity, async tx => {
+        await checkRole(tx, identity, boardId, 'admin', !binned)
+        const [board] = await bumpBoards(
+          tx,
+          and(
+            eq(boards.id, boardId),
+            eq(boards.inbox, false),
+            binned ? isNull(boards.deletedAt) : isNotNull(boards.deletedAt)
+          ),
+          { deletedAt: binned ? sql`now()` : null }
+        )
+        if (!board) throw new Refused('forbidden')
+        return null
+      })
+    },
+
+    deleteBoardForGood(identity: Identity, boardId: string) {
+      return writeOrRefuse(db, identity, async tx => {
+        await checkRole(tx, identity, boardId, 'admin', true)
+        await tx
+          .delete(boards)
+          .where(and(eq(boards.id, boardId), isNotNull(boards.deletedAt)))
+        return null
+      })
+    },
+
+    /** The boards in the Bin that the person can restore: they admin them. */
+    listBinnedBoards(identity: Identity) {
+      return inTenant(db, identity, tx =>
+        tx
+          .select({
+            id: boards.id,
+            name: boards.name,
+            project: projectSummary,
+            deletedAt: boards.deletedAt,
+            icon: boards.icon,
+            background: boards.background,
+            backgroundColor: boards.backgroundColor,
+            backgroundImage: boards.backgroundImage
+          })
+          .from(boards)
+          .innerJoin(
+            projects,
+            and(eq(projects.id, boards.projectId), isNull(projects.deletedAt))
+          )
+          .innerJoin(
+            projectMembers,
+            and(
+              eq(projectMembers.projectId, projects.id),
+              eq(projectMembers.userId, identity.userId),
+              eq(projectMembers.role, 'admin')
+            )
+          )
+          .where(isNotNull(boards.deletedAt))
+          .orderBy(desc(boards.deletedAt))
+      )
+    },
+
     setBoardTemplate(identity: Identity, boardId: string, on: boolean) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'admin')
@@ -599,7 +659,7 @@ async function readBoard(
       and(eq(projects.id, boards.projectId), isNull(projects.deletedAt))
     )
     .innerJoin(me, and(eq(me.projectId, projects.id), eq(me.userId, userId)))
-    .where(eq(boards.id, boardId))
+    .where(and(eq(boards.id, boardId), isNull(boards.deletedAt)))
   if (!found) return null
   const rows = await tx
     .select({ ...describedColumns, position: tasks.position })

@@ -37,6 +37,8 @@ export type Access =
       refusedOnManaged?: true
       // Any member may also do it when they are the path's `:userId`.
       orSelf?: true
+      // The board is in the Bin, which only such a route reaches.
+      binned?: true
     }
   | { on: 'project'; role: 'viewer' | 'editor' | 'admin' }
 

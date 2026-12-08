@@ -216,6 +216,9 @@ export const boards = pgTable.withRLS(
     createdBy: uuid('created_by').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     archivedAt: timestamptz('archived_at'),
+    // In the Bin: hidden from everyone until an admin restores it or deletes
+    // it for good.
+    deletedAt: timestamptz('deleted_at'),
     inbox: boolean().notNull().default(false),
     layout: boardLayout().notNull().default('board'),
     // Offered to start new boards from, by whoever sees it.

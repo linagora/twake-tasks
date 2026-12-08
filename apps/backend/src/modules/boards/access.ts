@@ -43,6 +43,7 @@ export function accessibleBoards(tx: Tx, userId: string) {
         eq(projectMembers.userId, userId)
       )
     )
+    .where(isNull(boards.deletedAt))
     .as('accessible')
 }
 
@@ -232,25 +233,35 @@ const roleKey = (userId: string, boardId: string) => `${userId} ${boardId}`
 export async function roleOn(
   tx: Tx,
   userId: string,
-  boardId: string
+  boardId: string,
+  binned = false
 ): Promise<Role | null> {
-  const checked = checkedRoles.get(tx)?.get(roleKey(userId, boardId))
+  const checked = binned
+    ? undefined
+    : checkedRoles.get(tx)?.get(roleKey(userId, boardId))
   if (checked) return checked
-  const standing = await standingOn(tx, userId, boardId)
+  const standing = await standingOn(tx, userId, boardId, binned)
   return standing?.role ?? null
 }
 
 const RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 }
 
 // `accessibleBoards` for one board, written as text: every request runs it,
-// and the query builder spends CPU building the same SQL each time.
-async function standingOn(tx: Tx, userId: string, boardId: string) {
+// and the query builder spends CPU building the same SQL each time. Only the
+// routes on the Bin reach a binned board, and they reach no other.
+async function standingOn(
+  tx: Tx,
+  userId: string,
+  boardId: string,
+  binned = false
+) {
   const [row] = await tx.execute<{ role: Role; managed: boolean }>(sql`
     select m.role, p.managed
     from boards b
     join projects p on p.id = b.project_id and p.deleted_at is null
     join project_members m on m.project_id = p.id and m.user_id = ${userId}
-    where b.id = ${boardId}`)
+    where b.id = ${boardId}
+      and b.deleted_at is ${binned ? sql`not null` : sql`null`}`)
   return row
 }
 
@@ -260,22 +271,25 @@ async function boardRefusal(
   params: { boardId: string; userId?: string },
   access: BoardAccess
 ): Promise<'not_found' | 'forbidden' | null> {
-  const opening = openingStanding(tx, params.boardId)
+  const binned = access.binned === true
+  const opening = binned ? undefined : openingStanding(tx, params.boardId)
   let standing =
     opening === undefined
-      ? await standingOn(tx, userId, params.boardId)
+      ? await standingOn(tx, userId, params.boardId, binned)
       : opening
   if (!standing) {
     // They may hold an invite not claimed yet.
     await claimInvites(tx)
-    standing = await standingOn(tx, userId, params.boardId)
+    standing = await standingOn(tx, userId, params.boardId, binned)
   }
   if (!standing) return 'not_found'
-  const roles = checkedRoles.get(tx) ?? new Map<string, Role>()
-  checkedRoles.set(
-    tx,
-    roles.set(roleKey(userId, params.boardId), standing.role)
-  )
+  if (!binned) {
+    const roles = checkedRoles.get(tx) ?? new Map<string, Role>()
+    checkedRoles.set(
+      tx,
+      roles.set(roleKey(userId, params.boardId), standing.role)
+    )
+  }
   const onSelf = access.orSelf && params.userId === userId
   if (!onSelf && RANK[standing.role] < RANK[access.role]) return 'forbidden'
   if (access.refusedOnManaged && standing.managed) return 'forbidden'
@@ -289,7 +303,7 @@ export const checkBoardAccess =
       db,
       identity,
       tx => boardRefusal(tx, identity.userId, params, access),
-      params.boardId
+      access.binned ? undefined : params.boardId
     )
 
 export const checkProjectAccess =
@@ -330,9 +344,10 @@ export async function checkRole(
   tx: Tx,
   identity: Identity,
   boardId: string,
-  needed: 'editor' | 'admin'
+  needed: 'editor' | 'admin',
+  binned = false
 ) {
-  const role = await roleOn(tx, identity.userId, boardId)
+  const role = await roleOn(tx, identity.userId, boardId, binned)
   if (!role) throw new Refused('not_found')
   if (role === 'viewer' || (needed === 'admin' && role !== 'admin')) {
     throw new Refused('forbidden')

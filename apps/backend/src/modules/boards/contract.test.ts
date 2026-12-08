@@ -1,5 +1,6 @@
 import {
   agendaResponse,
+  binnedBoardsResponse,
   boardResponse,
   boardsResponse,
   calendarFeedResponse,
@@ -470,6 +471,12 @@ describe('the API contract', () => {
       await api.as(alice).patch('/calendar-feed', { scope: 'mine' })
     )
     contracted(calendarFeedResponse, await api.as(alice).get('/calendar-feed'))
+
+    await api.as(alice).delete(`/boards/${opsId}`)
+    expect(
+      contracted(binnedBoardsResponse, await api.as(alice).get('/bin/boards'))
+        .boards
+    ).toEqual([expect.objectContaining({ id: opsId, name: 'Ops' })])
   })
 
   // Runs last: it checks what the tests above parsed.

@@ -49,6 +49,7 @@ export async function shareBoard(tx: Tx, boardId: string) {
 interface Extra {
   taskCounter?: SQL
   archivedAt?: SQL | null
+  deletedAt?: SQL | null
   boardTemplate?: boolean
 }
 

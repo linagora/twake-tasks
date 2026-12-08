@@ -225,7 +225,8 @@ async function saveSchedule(
     .where(
       and(
         eq(boards.id, fields.boardId),
-        eq(boards.projectId, template.projectId)
+        eq(boards.projectId, template.projectId),
+        isNull(boards.deletedAt)
       )
     )
   if (!board) throw new Refused('not_found')

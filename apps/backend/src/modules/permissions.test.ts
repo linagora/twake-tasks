@@ -328,6 +328,11 @@ const templateFields = {
 const later = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
 const task = '/boards/:boardId/tasks/:taskId'
 const none: Example = () => ({})
+// Refused once the board is already in the Bin, from an earlier caller.
+const binnedFixture: Example = async fixture => {
+  await api.as(admin).delete(`/boards/${fixture.boardId}`)
+  return {}
+}
 
 const EXAMPLES: Record<string, Example> = {
   'POST /boards/:boardId/invites': () => ({
@@ -349,6 +354,10 @@ const EXAMPLES: Record<string, Example> = {
   }),
   'POST /boards/:boardId/archive': none,
   'POST /boards/:boardId/unarchive': none,
+  'DELETE /boards/:boardId': none,
+  'GET /bin/boards': none,
+  'POST /bin/boards/:boardId/restore': binnedFixture,
+  'DELETE /bin/boards/:boardId': binnedFixture,
   'GET /boards/:boardId/archived': none,
   'GET /boards/:boardId/trash': none,
   'DELETE /boards/:boardId/trash': none,
@@ -749,7 +758,8 @@ function permissionsDoc(declared: Declared[]): string {
         const managed = board?.refusedOnManaged
           ? ', refused on a managed project'
           : ''
-        return `- \`${idOf(route).replace(' ', ' /api')}\`${self}${managed}`
+        const binned = board?.binned ? ', on a board in the Bin' : ''
+        return `- \`${idOf(route).replace(' ', ' /api')}\`${self}${managed}${binned}`
       })
     return `## ${title}\n\n${lines.join('\n')}\n`
   })

@@ -62,7 +62,7 @@ export function extrasOf(
       where ${of(sql`k.id`)}),
     'blockers', (select json_object_agg(x.task_id, x.list) from (
       select link.blocked_task_id task_id, json_agg(json_build_object(
-        'open', p.deleted_at is null and exists (
+        'open', p.deleted_at is null and b.deleted_at is null and exists (
           select 1 from project_members m
           where m.project_id = p.id and m.user_id = ${currentUser}),
         'keyPrefix', b.key_prefix,

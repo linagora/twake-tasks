@@ -1,6 +1,7 @@
 import {
   backgroundChoice,
   backgroundImageParams,
+  binnedBoardsResponse,
   boardFieldSettings,
   boardParams,
   boardRename,
@@ -125,6 +126,7 @@ const self = { on: 'self' } as const
 const viewer = { on: 'board', role: 'viewer' } as const
 const editor = { on: 'board', role: 'editor' } as const
 const admin = { on: 'board', role: 'admin' } as const
+const binnedAdmin = { ...admin, binned: true } as const
 
 export function registerBoards(
   app: HttpServer,
@@ -172,6 +174,43 @@ export function registerBoards(
           store.setBoardArchived(identity, params.boardId, archived)
       })
     ),
+    defineRoute({
+      method: 'DELETE',
+      url: '/boards/:boardId',
+      access: admin,
+      params: boardParams,
+      status: 204,
+      handler: ({ identity, params }) =>
+        store.setBoardBinned(identity, params.boardId, true)
+    }),
+    defineRoute({
+      method: 'GET',
+      url: '/bin/boards',
+      access: self,
+      response: binnedBoardsResponse,
+      handler: async ({ identity }) => ({
+        ok: true,
+        value: { boards: await store.listBinnedBoards(identity) }
+      })
+    }),
+    defineRoute({
+      method: 'POST',
+      url: '/bin/boards/:boardId/restore',
+      access: binnedAdmin,
+      params: boardParams,
+      status: 204,
+      handler: ({ identity, params }) =>
+        store.setBoardBinned(identity, params.boardId, false)
+    }),
+    defineRoute({
+      method: 'DELETE',
+      url: '/bin/boards/:boardId',
+      access: binnedAdmin,
+      params: boardParams,
+      status: 204,
+      handler: ({ identity, params }) =>
+        store.deleteBoardForGood(identity, params.boardId)
+    }),
     defineRoute({
       method: 'GET',
       url: '/boards',
