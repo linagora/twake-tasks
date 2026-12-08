@@ -86,7 +86,7 @@ function useSessionEnded(
 }
 
 /**
- * The service of the intent `CREATE io.cozy.tasks`: a new task form, filled
+ * The service of the intent `CREATE com.twake.tasks`: a new task form, filled
  * by the app framing the page, which gets the task once saved, or nothing when
  * the form is closed. Used by: `IntentsApp`.
  */
@@ -179,7 +179,7 @@ function failureOf({
   boardsFailed,
   sessionOver
 }: Facts): string | null {
-  if (action !== 'CREATE' || type !== 'io.cozy.tasks') {
+  if (action !== 'CREATE' || type !== 'com.twake.tasks') {
     return `Twake Project does not handle ${action} ${type}`
   }
   if (!request) return 'The data of the intent has another shape'

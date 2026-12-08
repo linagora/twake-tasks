@@ -25,7 +25,7 @@ Run `npm run check` before you push. It's what CI runs. The details are in [deve
 
 ## Cozy-stack intents
 
-Another app of the Workplace creates a task with the intent `CREATE io.cozy.tasks`, served by the frontend on `/intents`. Its data, its result and what the platform has to set are in [modes](docs/modes.md#cozy-stack-intents).
+Another app of the Workplace creates a task with the intent `CREATE com.twake.tasks`, served by the frontend on `/intents`. Its data, its result and what the platform has to set are in [modes](docs/modes.md#cozy-stack-intents).
 
 ## Documentation
 

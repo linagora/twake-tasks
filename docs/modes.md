@@ -58,11 +58,11 @@ Without the claim, the app shows its own header. The embedded pages never show a
 
 ## Cozy-stack intents
 
-Another app of the Workplace, such as Twake Chat, asks for a new task with a cozy-stack intent: `intents.create('CREATE', 'io.cozy.tasks', data)` of [cozy-interapp](https://github.com/cozy/cozy-libs/tree/master/packages/cozy-interapp). The stack gives it the address of the intent service, `/intents?intent=<id>`, which it frames in a dialog of its own.
+Another app of the Workplace, such as Twake Chat, asks for a new task with a cozy-stack intent: `intents.create('CREATE', 'com.twake.tasks', data)` of [cozy-interapp](https://github.com/cozy/cozy-libs/tree/master/packages/cozy-interapp). The stack gives it the address of the intent service, `/intents?intent=<id>`, which it frames in a dialog of its own.
 
-| Action | Type | Data | Result |
-| --- | --- | --- | --- |
-| `CREATE` | `io.cozy.tasks` | `{ title?: string, description?: string }`, the description in Markdown | `{ id, key, title, url }` once saved, or `null` |
+| Action   | Type              | Data                                                                    | Result                                          |
+| -------- | ----------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| `CREATE` | `com.twake.tasks` | `{ title?: string, description?: string }`, the description in Markdown | `{ id, key, title, url }` once saved, or `null` |
 
 - Data: both fields are optional, and fill the new task form. A text longer than the API accepts (500 characters for the title, 50,000 for the description) is cut. Data of another shape fails the intent.
 - Result: the client gets the task once it and all its details are saved; `url` opens it. Closed without saving, it gets `null`. A task saved without some of its details, then closed, is still given to the client, so that it does not create a second one. A save in flight is waited for.

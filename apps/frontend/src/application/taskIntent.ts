@@ -1,6 +1,6 @@
 import type { IntentServiceAPI } from 'cozy-interapp'
 
-// The intent `CREATE io.cozy.tasks`: another app of the Workplace
+// The intent `CREATE com.twake.tasks`: another app of the Workplace
 // frames `/intents?intent=<id>` to have a task created.
 
 /** A task saved on the server. */

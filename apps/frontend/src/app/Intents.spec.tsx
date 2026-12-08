@@ -1,5 +1,5 @@
 // `/intents?intent=<id>`: the service of the intent of the stack
-// `CREATE io.cozy.tasks`, framed by another app of the Workplace (Twake Chat).
+// `CREATE com.twake.tasks`, framed by another app of the Workplace (Twake Chat).
 // What is faked is the outside only: cozy-interapp (what the client sends and
 // gets), the client of the platform, the SSO session and the backend.
 import {
@@ -66,7 +66,7 @@ vi.mock('@linagora/twake-sdk', async importOriginal => ({
 /** As cozy-interapp's service: it takes one answer, and throws on a second */
 function fakeService(
   data: unknown,
-  attributes = { action: 'CREATE', type: 'io.cozy.tasks' }
+  attributes = { action: 'CREATE', type: 'com.twake.tasks' }
 ) {
   let answered = false
   const answer = () => {
@@ -204,7 +204,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-describe('the intent CREATE io.cozy.tasks', () => {
+describe('the intent CREATE com.twake.tasks', () => {
   it('shows the new task form filled with the title and description asked for', async () => {
     const { dialog, title } = await openForm()
 
@@ -833,7 +833,7 @@ describe('the intents page when it cannot serve', () => {
   })
 
   it.each([
-    ['another action', { action: 'PICK', type: 'io.cozy.tasks' }],
+    ['another action', { action: 'PICK', type: 'com.twake.tasks' }],
     ['another type', { action: 'CREATE', type: 'io.cozy.files' }]
   ])('fails %s, for the client and the user', async (_, attributes) => {
     const { start } = openIntent()

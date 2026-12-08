@@ -16,7 +16,7 @@
   "client_url_flag": "project.embedded-app-url",
   "service_url_flag": "project.embedded-app-url",
   "intents": [
-    { "action": "CREATE", "type": ["io.cozy.tasks"], "href": "/intents" }
+    { "action": "CREATE", "type": ["com.twake.tasks"], "href": "/intents" }
   ],
   "permissions": {
     "banners": {

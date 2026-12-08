@@ -10,9 +10,9 @@ const manifest = JSON.parse(
 ) as Record<string, unknown>
 
 describe('the manifest', () => {
-  it('declares the intent CREATE io.cozy.tasks, served by /intents', () => {
+  it('declares the intent CREATE com.twake.tasks, served by /intents', () => {
     expect(manifest.intents).toEqual([
-      { action: 'CREATE', type: ['io.cozy.tasks'], href: '/intents' }
+      { action: 'CREATE', type: ['com.twake.tasks'], href: '/intents' }
     ])
   })
 
