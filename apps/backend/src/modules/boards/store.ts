@@ -9,7 +9,8 @@ import {
   lt,
   ne,
   notExists,
-  sql
+  sql,
+  type SQL
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { generateNKeysBetween } from 'fractional-indexing'
@@ -26,8 +27,10 @@ import {
   describedColumns,
   describeRead,
   extrasOf,
+  fieldValuesOf,
   shown,
-  shownOnBoard
+  shownOnBoard,
+  type FieldValues
 } from './describe.ts'
 import {
   accessibleBoards,
@@ -50,6 +53,7 @@ import {
   tasks
 } from './schema.ts'
 import { copyBoard, type CopyOptions } from './copy.ts'
+import { customFieldsOf, displaysOf, type CustomField } from './fields.ts'
 import { bumpBoard, bumpBoards } from './versions.ts'
 import { freeKeyPrefix, INBOX_KEY_PREFIX } from './keyPrefixes.ts'
 import { languageOf, type Language } from './mailLayout.ts'
@@ -506,8 +510,9 @@ type SectionCategory = (typeof sections.$inferSelect)['category']
 type Layout = (typeof boards.$inferSelect)['layout']
 
 // Two statements, the board then its tasks: each statement is a round trip,
-// and a board is opened more than any other page. The role is the one
-// `standingOn` reads.
+// and a board is opened more than any other page. A board with custom fields
+// reads them, and their values, in a third. The role is the one `standingOn`
+// reads.
 // With `since`, the tasks changed after that version of the board instead of
 // all of them, and the ids of those changed, shown or not.
 async function readBoard(
@@ -521,6 +526,10 @@ async function readBoard(
       ? undefined
       : sql`select c.task_id from task_changes c
           where c.board_id = ${boardId} and c.version > ${since}`
+  const of =
+    changedIds === undefined
+      ? shownOnBoard(boardId)
+      : (taskId: SQL) => sql`${taskId} in (${changedIds})`
   const [found] = await tx
     .select({
       board: boards,
@@ -548,13 +557,11 @@ async function readBoard(
           'id', l.id, 'name', l.name, 'color', l.color
         ) order by l.name) from labels l
         where l.project_id = ${boards.projectId}), '[]')`,
+      hasFields: sql<boolean>`exists (select 1 from custom_fields f
+        where f.board_id = ${boards.id})`,
       picked: sql<Layout | null>`(select bl.layout from board_layouts bl
         where bl.board_id = ${boards.id} and bl.user_id = ${userId})`,
-      extras: extrasOf(
-        changedIds === undefined
-          ? shownOnBoard(boardId)
-          : taskId => sql`${taskId} in (${changedIds})`
-      ),
+      extras: extrasOf(of),
       changed: sql<string[] | null>`${
         changedIds === undefined
           ? sql`null`
@@ -582,7 +589,28 @@ async function readBoard(
     // Positions are unique within a section or a parent only: the id settles
     // the order, which a reader then sorts the same.
     .orderBy(asc(tasks.position), asc(tasks.id))
-  return { found, rows }
+  const fielded = found.hasFields ? await readFields(tx, boardId, of) : null
+  return {
+    found: {
+      ...found,
+      customFields: fielded?.customFields ?? [],
+      extras: { ...found.extras, fieldValues: fielded?.fieldValues ?? null }
+    },
+    rows
+  }
+}
+
+// A statement of its own, for the boards that have custom fields only: their
+// subqueries and policies took a board without any a sixth more time to plan.
+async function readFields(tx: Tx, boardId: string, of: (taskId: SQL) => SQL) {
+  const [read] = await tx.execute<{
+    customFields: CustomField[]
+    fieldValues: Record<string, FieldValues> | null
+  }>(
+    sql`select ${customFieldsOf(boardId)} as "customFields",
+      ${fieldValuesOf(of)} as "fieldValues"`
+  )
+  return read
 }
 
 // Run once the transaction committed, so its connection goes back to the pool
@@ -610,6 +638,10 @@ function describeBoard({
     members,
     invited,
     labels: found.labels,
+    fields: displaysOf(board.fieldDisplays),
+    columnAggregate: board.columnAggregate,
+    columnAggregateField: board.columnAggregateField,
+    customFields: found.customFields,
     sections: found.sections,
     tasks: describeRead(board, rows, found.extras, members, found.labels)
   }

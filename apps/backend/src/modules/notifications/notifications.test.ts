@@ -85,6 +85,20 @@ describe('following and notifications', () => {
     ])
   })
 
+  it('logs the time spent or estimated by someone else, without notifying', async () => {
+    const { alice, bob, path, inbox } = await aTeam()
+
+    await api.as(bob).patch(path, { spent: 0.5, estimate: 2 })
+
+    const history = (await api.as(alice).get(`${path}/history`)).json<{
+      entries: { field: string }[]
+    }>()
+    expect(history.entries.map(entry => entry.field)).toEqual(
+      expect.arrayContaining(['spent', 'estimate'])
+    )
+    expect(await inbox(alice)).toEqual([])
+  })
+
   it('logs one entry and sends one notification for a task trashed with its sub-tasks', async () => {
     const { alice, bob, path, taskId, inbox } = await aTeam()
     const boardPath = path.slice(0, path.lastIndexOf('/tasks/'))

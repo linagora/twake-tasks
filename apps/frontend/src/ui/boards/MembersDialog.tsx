@@ -159,6 +159,16 @@ export function MembersDialog({
               {null}
             </PersonRow>
           ))}
+          {board.invited.map(email => (
+            <PersonRow
+              key={email}
+              label={email}
+              detail={t('sharing.invitationSent')}
+              avatar={<PersonAvatar email={email} size={32} />}
+            >
+              {null}
+            </PersonRow>
+          ))}
         </List>
       </DialogContent>
     </Dialog>

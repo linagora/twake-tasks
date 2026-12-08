@@ -74,6 +74,8 @@ type Maybe<T> = T | undefined
 export interface TaskChanges {
   title?: Maybe<string>
   priority?: Maybe<number | null>
+  spent?: Maybe<number | null>
+  estimate?: Maybe<number | null>
   dueDate?: Maybe<string | null>
   dueTime?: Maybe<string | null>
   dueZone?: Maybe<string | null>

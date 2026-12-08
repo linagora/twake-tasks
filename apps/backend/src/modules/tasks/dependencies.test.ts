@@ -25,12 +25,12 @@ interface Linked {
   task: { key: string; boardName: string; done: boolean } | null
 }
 
-async function aBoard(owner: TestUser, keyPrefix: string) {
-  const board = (
+async function aBoard(owner: TestUser, keyPrefix: string, projectId?: string) {
+  const { id: board, project } = (
     await api
       .as(owner)
-      .post('/boards', { name: `Board ${keyPrefix}`, keyPrefix })
-  ).json<{ id: string }>().id
+      .post('/boards', { name: `Board ${keyPrefix}`, keyPrefix, projectId })
+  ).json<{ id: string; project: { id: string } }>()
   const task = async (title: string) => {
     const id = (
       await api
@@ -39,7 +39,7 @@ async function aBoard(owner: TestUser, keyPrefix: string) {
     ).json<{ id: string }>().id
     return { id, at: `/boards/${board}/tasks/${id}` }
   }
-  return { id: board, task }
+  return { id: board, projectId: project.id, task }
 }
 
 const linksOf = async (user: TestUser, at: string) =>
@@ -310,6 +310,39 @@ describe('task dependencies', () => {
     ).toBe(204)
   })
 
+  it('refuses a cycle through links of a project the person is not in, without an organization', async () => {
+    const alice = aB2cUser()
+    const bob = aB2cUser()
+    const events = await aBoard(alice, 'FEA')
+    const venues = await aBoard(alice, 'VEN', events.projectId)
+    await joinBoard(db, alice, events.id, bob, 'editor')
+    const plan = await events.task('Plan')
+    const [visit, book] = [
+      await venues.task('Visit'),
+      await venues.task('Book')
+    ]
+    const announce = await events.task('Announce')
+    for (const [blocking, blocked] of [
+      [plan, visit],
+      [visit, book],
+      [book, announce]
+    ] as const) {
+      await api
+        .as(alice)
+        .post(`${blocking.at}/links`, { kind: 'blocks', taskId: blocked.id })
+    }
+    const elsewhere = await aBoard(alice, 'OTH')
+    await api
+      .as(alice)
+      .post(`/boards/${venues.id}/move`, { projectId: elsewhere.projectId })
+
+    const cycle = await api
+      .as(bob)
+      .post(`${announce.at}/links`, { kind: 'blocks', taskId: plan.id })
+
+    expect(cycle.json()).toMatchObject({ error: 'link_cycle' })
+  })
+
   it('hides an archived task’s links until it is restored', async () => {
     const alice = aUser()
     const board = await aBoard(alice, 'FEA')
@@ -347,5 +380,67 @@ describe('task dependencies', () => {
       ])
       expect(links.map(link => link.statusCode)).toEqual([204, 204])
     }
+  })
+
+  it('locks the boards of a link in id order when the other task moves to a third board meanwhile', async () => {
+    const alice = aUser()
+    type Board = Awaited<ReturnType<typeof aBoard>>
+    // The link must lock its own board first and wait for the other's, which
+    // only happens in this id order.
+    const [third, front, back] = [
+      await aBoard(alice, 'THI'),
+      await aBoard(alice, 'FRO'),
+      await aBoard(alice, 'BAC')
+    ].sort((a, b) => (a.id < b.id ? -1 : 1)) as [Board, Board, Board]
+    const page = await front.task('Build the page')
+    const endpoint = await back.task('Build the endpoint')
+    const someoneWaits = (
+      found: (lock: { pid: number; by: number[] }) => boolean
+    ) =>
+      expect
+        .poll(async () =>
+          (
+            await sql<{ pid: number; by: number[] }[]>`
+              select pid, pg_blocking_pids(pid) as by from pg_locks where not granted`
+          ).some(found)
+        )
+        .toBe(true)
+    const moveHolds = Promise.withResolvers<number>()
+    const moveCommits = Promise.withResolvers<undefined>()
+    const move = sql.begin(async tx => {
+      await tx`select set_config('app.org_id', ${alice.organizationId ?? ''}, true)`
+      await tx`select id from boards where id = ${back.id} for no key update`
+      const [moved] = await tx<{ pid: number }[]>`
+        update tasks set board_id = ${third.id}, number = 1000
+        where id = ${endpoint.id} returning pg_backend_pid() as pid`
+      moveHolds.resolve(moved?.pid ?? 0)
+      await moveCommits.promise
+    })
+
+    const link = api
+      .as(alice)
+      .post(`${page.at}/links`, { kind: 'blockedBy', taskId: endpoint.id })
+    const mover = await moveHolds.promise
+    await someoneWaits(lock => lock.by.includes(mover))
+
+    // The writer holds the third board and waits for the link's: a link that
+    // locked the third board last would deadlock with it.
+    const writerHolds = Promise.withResolvers<number>()
+    const writer = sql.begin(async tx => {
+      await tx`select set_config('app.org_id', ${alice.organizationId ?? ''}, true)`
+      const [held] = await tx<{ pid: number }[]>`
+        select pg_backend_pid() as pid from boards
+        where id = ${third.id} for no key update`
+      writerHolds.resolve(held?.pid ?? 0)
+      await tx`select id from boards where id = ${front.id} for no key update`
+    })
+    const writing = await writerHolds.promise
+    await someoneWaits(lock => lock.pid === writing)
+
+    moveCommits.resolve(undefined)
+    await move
+
+    await expect(writer).resolves.toBeUndefined()
+    expect((await link).statusCode).toBe(204)
   })
 })

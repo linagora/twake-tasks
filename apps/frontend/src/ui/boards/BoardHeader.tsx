@@ -81,7 +81,7 @@ export function BoardHeader({
   const renamable = isRenamable(board)
   const targets = useMoveTargets(board)
   const movable = shareable && targets.length > 0
-  const [filter] = useBoardFilter()
+  const [filter] = useBoardFilter(board)
   const activeCriteria = criteriaCount(filter)
   const [filtering, setFiltering] = useState(activeCriteria > 0)
   const filterText = useRef<HTMLInputElement>(null)
@@ -196,24 +196,27 @@ export function BoardHeader({
         // After Share, as the list and grid switch of Twake Drive.
         views={<LayoutSwitch board={board} />}
         menu={
-          <BoardMenu
-            board={board}
-            onOpenShelf={openShelf}
-            onRename={
-              renamable
-                ? () => {
-                    setRenaming(true)
-                  }
-                : undefined
-            }
-            onMove={
-              movable
-                ? () => {
-                    setMoving(true)
-                  }
-                : undefined
-            }
-          />
+          <>
+            <BoardMenu
+              board={board}
+              cover={cover}
+              onOpenShelf={openShelf}
+              onRename={
+                renamable
+                  ? () => {
+                      setRenaming(true)
+                    }
+                  : undefined
+              }
+              onMove={
+                movable
+                  ? () => {
+                      setMoving(true)
+                    }
+                  : undefined
+              }
+            />
+          </>
         }
       />
       {filtering && filterable && (

@@ -7,7 +7,13 @@ import { MalformedEventError, NotYetKnownError } from '../../events/router.ts'
 import { eq, sql as raw } from 'drizzle-orm'
 import { accountRoutes } from '../accounts/index.ts'
 import { asOrganization, createDb } from '../../infra/db.ts'
-import { boards, projectMembers, projects } from '../boards/index.ts'
+import {
+  boards,
+  bumpBoard,
+  projectMembers,
+  projects,
+  taskAssignees
+} from '../boards/index.ts'
 import {
   aUser,
   followersOf,
@@ -368,7 +374,9 @@ describe('twake.space.member.removed', () => {
 
     const { entries } = (
       await api.as(admin).get(`/boards/${boardId}/tasks/${task.id}/history`)
-    ).json<{ entries: { field: string; to: unknown; name: string | null }[] }>()
+    ).json<{
+      entries: { field: string; to: unknown; name: string | null }[]
+    }>()
     expect(
       entries
         .filter(entry => entry.field === 'assignees' && entry.to === null)
@@ -940,6 +948,50 @@ describe('concurrent space events', () => {
         .where(eq(projectMembers.projectId, projectId))
     })
     expect(members).toEqual([{ userId: admin.userId }])
+  })
+
+  it('unassign a removed member whose assignment was in flight', async () => {
+    const admin = aUser()
+    const leaving = aUser({ organizationId: admin.organizationId })
+    const { space, boardId } = await aSpaceWithATask(admin, [])
+    await deliver('twake.space.member.added', {
+      ...space,
+      members: [member(leaving, 'editor')]
+    })
+    const task = await firstTaskOf(admin, boardId)
+    let release = () => {}
+    const released = new Promise<void>(resolve => (release = resolve))
+    let assigning = () => {}
+    const assigned = new Promise<void>(resolve => (assigning = resolve))
+    const assignment = db.transaction(async tx => {
+      await asOrganization(tx, space.organizationId)
+      await bumpBoard(tx, boardId)
+      await tx.insert(taskAssignees).values({
+        taskId: task.id,
+        organizationId: space.organizationId,
+        userId: leaving.userId
+      })
+      assigning()
+      await released
+    })
+    await Promise.race([assigned, assignment])
+
+    const removal = deliver('twake.space.member.removed', {
+      ...space,
+      members: [{ uuid: leaving.userId }]
+    })
+    expect(await settled(removal)).toBe(false)
+    release()
+    await Promise.all([assignment, removal])
+
+    const rows = await db.transaction(async tx => {
+      await asOrganization(tx, space.organizationId)
+      return tx
+        .select({ userId: taskAssignees.userId })
+        .from(taskAssignees)
+        .where(eq(taskAssignees.taskId, task.id))
+    })
+    expect(rows).toEqual([{ userId: admin.userId }])
   })
 })
 

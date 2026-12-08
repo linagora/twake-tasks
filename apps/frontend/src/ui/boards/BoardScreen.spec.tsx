@@ -798,6 +798,25 @@ describe('BoardScreen', () => {
       expect(dialog.queryByRole('button', { name: /^Role/ })).toBeNull()
     })
 
+    it('lists the people invited read-only, as the stack shows them', async () => {
+      const board = {
+        ...designBoard(),
+        archived: true,
+        invited: ['carol@example.com']
+      }
+      renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: '2 members, 1 invited' })
+      )
+
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'People with access' })
+      )
+      expect(dialog.getByText('carol@example.com')).toBeVisible()
+      expect(dialog.getByText('Invitation sent')).toBeVisible()
+    })
+
     it.each([
       [
         'viewer' as const,

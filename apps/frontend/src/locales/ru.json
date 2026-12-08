@@ -446,6 +446,10 @@
     "title": "%{actor} переименовал(а) задачу: %{from} → %{to}",
     "priority": "%{actor} установил(а) приоритет P%{level}",
     "priorityCleared": "%{actor} убрал(а) приоритет",
+    "spent": "%{actor} указал(а) затраченное время: %{days}",
+    "spentCleared": "%{actor} убрал(а) затраченное время",
+    "estimate": "%{actor} указал(а) оценку: %{days}",
+    "estimateCleared": "%{actor} убрал(а) оценку",
     "dueDate": "%{actor} установил(а) срок %{date}",
     "dueDateCleared": "%{actor} убрал(а) срок",
     "deadline": "%{actor} установил(а) крайний срок %{date}",
@@ -612,6 +616,7 @@
     "create": "Создать",
     "failed": "Не удалось создать задачу.",
     "unfinished": "Задача создана, но некоторые её данные не сохранились. Сохраните ещё раз, чтобы добавить их.",
+    "pastReminder": "Напоминание пришлось бы на прошлое. Удалите его или измените срок.",
     "save": "Сохранить",
     "destination": "Доска: %{board} · %{section}",
     "destinationBoard": "Доска: %{board}",
@@ -1025,7 +1030,13 @@
     "count": "%{shown} из %{total}",
     "noMatch": "Ни одна задача на этой доске не соответствует фильтрам.",
     "clearAll": "Сбросить фильтры",
-    "shortcut": "Фильтровать доску"
+    "shortcut": "Фильтровать доску",
+    "values": {
+      "checked": "Отмечено",
+      "unchecked": "Не отмечено",
+      "set": "Заполнено",
+      "empty": "Пусто"
+    }
   },
   "agenda": {
     "subtaskOf": "Подзадача задачи «%{title}»",
@@ -1143,5 +1154,115 @@
   },
   "page": {
     "breadcrumb": "Расположение страницы"
+  },
+  "manage": {
+    "button": "Управление",
+    "title": "Управление: %{name}",
+    "close": "Закрыть",
+    "sections": "Настройки доски",
+    "general": "Общие",
+    "fields": "Поля",
+    "columns": "Колонки",
+    "cover": "Обложка",
+    "builtIn": "Поля задач",
+    "custom": "Свои поля",
+    "customHint": "Ваши собственные поля задач этой доски, не более %{max}.",
+    "aggregate": "Заголовки колонок показывают",
+    "aggregateHint": "В виде «Канбан», рядом с названием каждой колонки.",
+    "failed": "Не удалось сохранить изменение."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Исполнители",
+      "labels": "Метки",
+      "priority": "Приоритет",
+      "dates": "Даты",
+      "timeTracking": "Учёт времени",
+      "dependencies": "Зависимости",
+      "reminders": "Напоминания"
+    },
+    "displays": {
+      "hidden": "Скрыто",
+      "detail": "В задаче",
+      "card": "В задаче и на карточке"
+    },
+    "types": {
+      "checkbox": "Флажок",
+      "date": "Дата",
+      "number": "Число",
+      "select": "Один вариант",
+      "multiselect": "Несколько вариантов"
+    },
+    "aggregates": {
+      "count": "Число задач",
+      "estimate": "Сумма оценок",
+      "spent": "Сумма затрат",
+      "field": "Сумма: %{name}",
+      "none": "Ничего"
+    },
+    "new": "Новое поле",
+    "newTitle": "Новое поле",
+    "editTitle": "Изменить поле",
+    "create": "Создать",
+    "edit": "Изменить %{name}",
+    "delete": "Удалить %{name}",
+    "name": "Название",
+    "type": "Тип",
+    "typeFixed": "Тип поля изменить нельзя.",
+    "unit": "Единица",
+    "unitHint": "Необязательно, показывается после чисел, например «б.».",
+    "options": "Варианты",
+    "optionNumber": "Вариант %{number}",
+    "optionColor": "Цвет: %{name}",
+    "addOption": "Добавить вариант",
+    "removeOption": "Убрать %{name}",
+    "moveUp": "Переместить %{name} выше",
+    "moveDown": "Переместить %{name} ниже",
+    "removedOptions": "Убранный вариант стирается у задач, где он выбран.",
+    "duplicateOption": "У двух вариантов одинаковое название.",
+    "unnamedOption": "Назовите каждый вариант или удалите его кнопкой.",
+    "limit": "На доске не более %{max} своих полей.",
+    "nameTaken": "На доске уже есть поле «%{name}».",
+    "saveFailed": "Не удалось сохранить поле.",
+    "deleteTitle": "Удалить «%{name}»?",
+    "deleteText": "Его значения в %{smart_count} задаче будут потеряны. |||| Его значения в %{smart_count} задачах будут потеряны. |||| Его значения в %{smart_count} задачах будут потеряны.",
+    "counting": "Подсчёт задач со значением…",
+    "deleteUncounted": "Его значения в задачах будут потеряны.",
+    "confirmDelete": "Удалить",
+    "deleteFailed": "Не удалось удалить поле.",
+    "none": "Нет",
+    "pickDay": "Выбрать %{name}, сейчас %{day}",
+    "chooseOptions": "Выбрать %{name}, сейчас %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "Также %{names}",
+    "numberRefused": {
+      "invalid": "Введите число.",
+      "decimals": "Не более двух знаков после запятой.",
+      "tooLarge": "Слишком большое число."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Сумма %{name}: %{amount}",
+    "valueFailed": "Не удалось сохранить значение."
+  },
+  "timeTracking": {
+    "label": "Учёт времени",
+    "spent": "Затрачено",
+    "estimate": "Оценка",
+    "unit": "д",
+    "days": "%{amount} день |||| %{amount} дня |||| %{amount} дней",
+    "none": "нет",
+    "refused": {
+      "invalid": "Введите число дней.",
+      "negative": "Не может быть отрицательным.",
+      "decimals": "Не более двух знаков после запятой.",
+      "tooLarge": "Слишком много дней."
+    },
+    "chip": "%{spent} / %{estimate} д",
+    "chipLabel": "Затрачено %{spent}, оценка %{estimate}",
+    "sum": "Σ %{amount} д",
+    "estimateTotal": "Сумма оценок: %{amount} день |||| Сумма оценок: %{amount} дня |||| Сумма оценок: %{amount} дней",
+    "spentTotal": "Сумма затрат: %{amount} день |||| Сумма затрат: %{amount} дня |||| Сумма затрат: %{amount} дней",
+    "columnTotal": "%{section}, %{total}"
   }
 }

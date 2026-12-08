@@ -446,6 +446,10 @@
     "title": "%{actor} la renombró de %{from} a %{to}",
     "priority": "%{actor} fijó la prioridad en P%{level}",
     "priorityCleared": "%{actor} quitó la prioridad",
+    "spent": "%{actor} fijó el tiempo dedicado en %{days}",
+    "spentCleared": "%{actor} quitó el tiempo dedicado",
+    "estimate": "%{actor} fijó la estimación en %{days}",
+    "estimateCleared": "%{actor} quitó la estimación",
     "dueDate": "%{actor} fijó la fecha de vencimiento el %{date}",
     "dueDateCleared": "%{actor} quitó la fecha de vencimiento",
     "deadline": "%{actor} fijó la fecha límite el %{date}",
@@ -612,6 +616,7 @@
     "create": "Crear",
     "failed": "No se pudo crear la tarea.",
     "unfinished": "La tarea se creó, pero algunos de sus detalles no se guardaron. Guarde de nuevo para añadirlos.",
+    "pastReminder": "Un recordatorio quedaría en el pasado. Quítelo o cambie la fecha de vencimiento.",
     "save": "Guardar",
     "destination": "En %{board} · %{section}",
     "destinationBoard": "En %{board}",
@@ -1025,7 +1030,13 @@
     "count": "%{shown} de %{total}",
     "noMatch": "Ninguna tarea de este tablero coincide con estos filtros.",
     "clearAll": "Borrar filtros",
-    "shortcut": "Filtrar el tablero"
+    "shortcut": "Filtrar el tablero",
+    "values": {
+      "checked": "Marcada",
+      "unchecked": "Sin marcar",
+      "set": "Tiene un valor",
+      "empty": "Vacío"
+    }
   },
   "agenda": {
     "subtaskOf": "Subtarea de %{title}",
@@ -1143,5 +1154,115 @@
   },
   "page": {
     "breadcrumb": "Ubicación de la página"
+  },
+  "manage": {
+    "button": "Gestionar",
+    "title": "Gestionar %{name}",
+    "close": "Cerrar",
+    "sections": "Ajustes del tablero",
+    "general": "General",
+    "fields": "Campos",
+    "columns": "Columnas",
+    "cover": "Portada",
+    "builtIn": "Campos de las tareas",
+    "custom": "Campos personalizados",
+    "customHint": "Campos propios en las tareas de este tablero, %{max} como máximo.",
+    "aggregate": "Los encabezados de columna muestran",
+    "aggregateHint": "En la vista Kanban, junto al nombre de cada columna.",
+    "failed": "No se pudo guardar el cambio."
+  },
+  "fields": {
+    "names": {
+      "assignees": "Responsables",
+      "labels": "Etiquetas",
+      "priority": "Prioridad",
+      "dates": "Fechas",
+      "timeTracking": "Control de tiempo",
+      "dependencies": "Dependencias",
+      "reminders": "Recordatorios"
+    },
+    "displays": {
+      "hidden": "Oculto",
+      "detail": "Detalles de la tarea",
+      "card": "Detalles y tarjeta"
+    },
+    "types": {
+      "checkbox": "Casilla",
+      "date": "Fecha",
+      "number": "Número",
+      "select": "Opción única",
+      "multiselect": "Opción múltiple"
+    },
+    "aggregates": {
+      "count": "Número de tareas",
+      "estimate": "Estimación total",
+      "spent": "Tiempo dedicado total",
+      "field": "Total de %{name}",
+      "none": "Nada"
+    },
+    "new": "Nuevo campo",
+    "newTitle": "Nuevo campo",
+    "editTitle": "Editar campo",
+    "create": "Crear",
+    "edit": "Editar %{name}",
+    "delete": "Eliminar %{name}",
+    "name": "Nombre",
+    "type": "Tipo",
+    "typeFixed": "El tipo de un campo no se puede cambiar.",
+    "unit": "Unidad",
+    "unitHint": "Opcional, se muestra tras los números, como «pts».",
+    "options": "Opciones",
+    "optionNumber": "Opción %{number}",
+    "optionColor": "Color de %{name}",
+    "addOption": "Añadir una opción",
+    "removeOption": "Quitar %{name}",
+    "moveUp": "Subir %{name}",
+    "moveDown": "Bajar %{name}",
+    "removedOptions": "Una opción quitada se borra de las tareas que la tienen.",
+    "duplicateOption": "Dos opciones tienen el mismo nombre.",
+    "unnamedOption": "Pon nombre a cada opción o quítala con su botón.",
+    "limit": "Un tablero tiene como máximo %{max} campos personalizados.",
+    "nameTaken": "El tablero ya tiene un campo llamado «%{name}».",
+    "saveFailed": "No se pudo guardar el campo.",
+    "deleteTitle": "¿Eliminar «%{name}»?",
+    "deleteText": "Se pierden sus valores en %{smart_count} tarea. |||| Se pierden sus valores en %{smart_count} tareas.",
+    "counting": "Contando las tareas que tienen un valor…",
+    "deleteUncounted": "Se pierden sus valores en las tareas.",
+    "confirmDelete": "Eliminar",
+    "deleteFailed": "No se pudo eliminar el campo.",
+    "none": "Ninguno",
+    "pickDay": "Elegir %{name}, ahora %{day}",
+    "chooseOptions": "Elegir %{name}, ahora %{value}",
+    "chip": "%{name}: %{value}",
+    "moreOptions": "+%{count}",
+    "moreOptionsLabel": "También %{names}",
+    "numberRefused": {
+      "invalid": "Escribe un número.",
+      "decimals": "Dos decimales como máximo.",
+      "tooLarge": "Número demasiado grande."
+    },
+    "sum": "Σ %{amount}",
+    "total": "Total de %{name}: %{amount}",
+    "valueFailed": "No se pudo guardar el valor."
+  },
+  "timeTracking": {
+    "label": "Control de tiempo",
+    "spent": "Dedicado",
+    "estimate": "Estimación",
+    "unit": "d",
+    "days": "%{amount} día |||| %{amount} días",
+    "none": "ninguno",
+    "refused": {
+      "invalid": "Escribe un número de días.",
+      "negative": "No puede ser negativo.",
+      "decimals": "Dos decimales como máximo.",
+      "tooLarge": "Demasiados días."
+    },
+    "chip": "%{spent} / %{estimate} d",
+    "chipLabel": "Tiempo dedicado %{spent}, estimado %{estimate}",
+    "sum": "Σ %{amount} d",
+    "estimateTotal": "Estimación total: %{amount} día |||| Estimación total: %{amount} días",
+    "spentTotal": "Tiempo dedicado total: %{amount} día |||| Tiempo dedicado total: %{amount} días",
+    "columnTotal": "%{section}, %{total}"
   }
 }

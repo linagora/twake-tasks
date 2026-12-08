@@ -1,5 +1,5 @@
 import type { DueRule, ScheduleSettings } from '@/domain/board'
-import { formatDay, localZone } from '@/ui/boards/dueLabel'
+import { formatDay, isLocalZone } from '@/ui/boards/dueLabel'
 import type { useI18n } from '@/ui/i18n/useI18n'
 
 type Translate = ReturnType<typeof useI18n>['t']
@@ -66,10 +66,9 @@ export function scheduleSummary(
   >
 ): string {
   const { rule, workingDays } = schedule
-  const time =
-    schedule.zone === localZone()
-      ? schedule.time
-      : `${schedule.time} ${schedule.zone}`
+  const time = isLocalZone(schedule.zone)
+    ? schedule.time
+    : `${schedule.time} ${schedule.zone}`
   const every = { smart_count: rule.kind === 'yearly' ? 1 : rule.every, time }
   let summary: string
   switch (rule.kind) {
@@ -93,7 +92,10 @@ export function scheduleSummary(
       summary =
         rule.day === 'last'
           ? t('templates.schedule.summary.monthlyLast', every)
-          : t('templates.schedule.summary.monthly', { ...every, day: rule.day })
+          : t('templates.schedule.summary.monthly', {
+              ...every,
+              day: rule.day
+            })
       break
     case 'yearly':
       summary = t('templates.schedule.summary.yearly', {

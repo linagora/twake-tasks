@@ -28,5 +28,8 @@ export const REFUSAL_STATUS: Record<Refusal | 'invalid_request', number> = {
   invalid_template: 400,
   invalid_link: 400,
   link_cycle: 409,
-  no_done_section: 409
+  no_done_section: 409,
+  field_name_taken: 409,
+  too_many_fields: 409,
+  invalid_field_value: 400
 }

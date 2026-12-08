@@ -181,6 +181,23 @@ describe('reminders', () => {
     ).toEqual({ error: 'invalid_reminder' })
   })
 
+  it('refuses a relative reminder whose time has already passed', async () => {
+    const owner = aUser()
+    const { edit, remind, reminders } = await aTaskOf(owner)
+    await edit({ dueDate: '2000-01-01', dueTime: '15:00', dueZone: 'UTC' })
+
+    expect(
+      (await remind(owner, { beforeMinutes: 0, zone: 'UTC' })).json()
+    ).toEqual({ error: 'invalid_reminder' })
+
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    await edit({ dueDate: tomorrow.toISOString().slice(0, 10) })
+    expect(
+      (await remind(owner, { beforeMinutes: 3 * 24 * 60, zone: 'UTC' })).json()
+    ).toEqual({ error: 'invalid_reminder' })
+    expect(await reminders(owner)).toEqual([])
+  })
+
   it('refuses a reminder on an archived or trashed task, or an archived board', async () => {
     const owner = aUser()
     const { boardId, taskId, remind } = await aTaskOf(owner)

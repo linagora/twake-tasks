@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { instant, isTimeZone } from './common.ts'
+import { instant, timeZone } from './common.ts'
 import { taskParams } from './tasks.ts'
 
 export const newReminder = z.union([
@@ -11,7 +11,7 @@ export const newReminder = z.union([
       .int()
       .min(0)
       .max(60 * 24 * 365),
-    zone: z.string().max(64).refine(isTimeZone)
+    zone: timeZone
   })
 ])
 

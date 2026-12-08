@@ -1,3 +1,10 @@
+import type {
+  ColumnAggregate,
+  CustomField,
+  FieldDisplays,
+  FieldValue
+} from '@/domain/fields'
+
 export const ROLES = ['viewer', 'editor', 'admin'] as const
 export type Role = (typeof ROLES)[number]
 
@@ -76,6 +83,9 @@ export interface Task {
   parentId: string | null
   title: string
   priority: Priority | null
+  /** Days spent and estimated, at most two decimals. */
+  spent: number | null
+  estimate: number | null
   dueDate: string | null
   /** `HH:MM`, the same wall clock time everywhere unless `dueZone` is set. */
   dueTime: string | null
@@ -90,6 +100,8 @@ export interface Task {
   assignees: Person[]
   labels: Label[]
   commentCount: number
+  /** The values of the custom fields of its board, by field id. */
+  fieldValues: Record<string, FieldValue>
   /** The open tasks blocking it, null for one the person cannot open. */
   blockers: ({ key: string; title: string } | null)[]
   /** Its place in its board's order, as the board's read gives it. */
@@ -193,6 +205,7 @@ export function labelName(text: string): string {
     .normalize('NFKC')
     .replace(invisible, (_, kept: string | undefined) => kept ?? '')
     .normalize('NFKC')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -312,6 +325,12 @@ export interface Board {
   /** The emails invited to it, members once they sign in. Admins only. */
   invited: string[]
   labels: Label[]
+  /** How the board shows the built-in fields of its tasks. */
+  fields: FieldDisplays
+  columnAggregate: ColumnAggregate
+  /** The number field the column heads sum, with `columnAggregate` `field`. */
+  columnAggregateField: string | null
+  customFields: CustomField[]
   sections: Section[]
   tasks: Task[]
 }

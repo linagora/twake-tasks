@@ -149,4 +149,69 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: a write that does not bump the board but leaves a row for its author (follow, reminder) takes a share lock on the board row before its role check. A write that bumps the board and leaves such a row (comment, new, duplicated or imported task) checks the role again after its bump.
 - Decided by: agent (issue [#949](https://github.com/linagora/twake-tasks/issues/949)), to be confirmed by Khaled Ferjani
 - Why: a removal ends the person's access under the board lock, and a write that checked the role before that lock left a follow or a reminder in a project the person had left.
+- Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered since it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).
+
+## 2026-12-07, [Architecture] A member removal locks the project's boards before ending the access
+
+- Decision: removing people from a project, by hand or from a space event, bumps the project's boards before it deletes their assignments, follows, reminders and notifications and their membership.
+- Decided by: agent (issue [#948](https://github.com/linagora/twake-tasks/issues/948)), to be confirmed by Khaled Ferjani
+- Why: a space removal locked the boards last, so an assignment that read the members just before it committed after the cleanup and left a non-member assigned.
+- Scope: `removeMembers` of the space events (`twake.space.member.removed`, `twake.space.synced`, the nightly reconciliation); `removeMember` of the sharing routes already did it.
+
+## 2026-12-07, [Product] A reminder set before a due time already past is refused
+
+- Decision: adding a reminder relative to the due date answers `invalid_reminder` when the time it would fire is not in the future, like a reminder at a set time in the past. It does not fire at once.
+- Decided by: agent (issue [#959](https://github.com/linagora/twake-tasks/issues/959)), to be confirmed by Khaled Ferjani
+- Why: such a reminder was saved without a word and waited for the due date to move, so it never fired on an overdue task.
+- Scope: `addReminder`, and the new task dialog, which checks its reminders before it creates the task. A relative reminder whose time passes after it was set still waits for the next due date.
+
+## 2026-12-07, [Tech] A label or section name keeps one space where it had a run of whitespace
+
+- Decision: `uniqueName(max)` replaces every run of whitespace in a name with one space after the folding, ASCII names included, and the web app's `labelName` does the same. Names already stored are left as they are, as with the earlier foldings.
+- Decided by: agent (issue [#960](https://github.com/linagora/twake-tasks/issues/960)), to be confirmed by Khaled Ferjani
+- Why: HTML renders a run of whitespace as one space, so "To  do" passed the unique name check and showed as a second "To do".
+- Scope: label and section names, from the web app and the API.
+
+## 2026-12-07, [Architecture] A link locks the other task's board again when that task moved meanwhile
+
+- Decision: `addLink` and `removeLink` read the other task's board, lock both boards in id order behind a savepoint, then read it again. When the task moved to another board meanwhile, they roll back to the savepoint, which releases those locks, and lock the two boards again. This completes "A write that bumps several boards locks them in id order first"; the advisory lock of "Task links of an organization are added one at a time" is still taken before.
+- Decided by: agent (issue [#976](https://github.com/linagora/twake-tasks/issues/976)), to be confirmed by Khaled Ferjani
+- Why: a move committed while the link waited for the task's old board, so the link bumped the new board last, out of id order, and deadlocked with a write that held that board.
+- Scope: `addLink`, `removeLink`.
+
+## 2026-12-07, [Architecture] The cycle check of a new link reads every link of the tenant
+
+- Decision: `addLink` turns on the transaction setting `app.link_cycle_check` for its cycle check only, and the `task_links` policy lets a B2C link through while it is on, whoever can see its tasks. The tenant check of the policy stays.
+- Decided by: agent (issue [#977](https://github.com/linagora/twake-tasks/issues/977)), to be confirmed by Khaled Ferjani
+- Why: a B2C link is visible only to someone who sees one of its tasks, so a chain through a project the person is not in stopped the check, and the new link closed a cycle.
+- Scope: the cycle check of `addLink`; listing and removing links keep the person's view.
+
+## 2026-12-07, [Tech] A time zone is kept under the name Postgres knows for it
+
+- Decision: a zone in a request resolves to its zone through ICU, and is kept under its current IANA name: an alias (`US/Pacific`) becomes its zone (`America/Los_Angeles`), and the old names ICU still lists (`Asia/Calcutta`) become the current ones (`Asia/Kolkata`) by a fixed table. A name that resolves to neither a listed zone, `UTC` nor `Etc/GMT±N` is refused with 400, offsets such as `+03:00` included. The zone of a person's settings, used by a schedule, goes through the same resolution. The web app shows no zone next to a time when the task's zone and the reader's resolve to the same one. This completes "A time zone is looked up in the fixed list of canonical names before a formatter is built".
+- Decided by: agent (issue [#978](https://github.com/linagora/twake-tasks/issues/978)), to be confirmed by Khaled Ferjani
+- Why: Postgres reads zones from Debian's tzdata, which holds no legacy links, so a name ICU accepts (`Asia/Calcutta`, the name Chrome gives in India) failed the statement with a 500, or was stored and failed the reminders and emails later. Postgres reads an offset's sign the other way, so `+03:00` ran three hours off in the other direction.
+- Scope: every body or query with a zone (task edits, reminders, templates, saved filters, progress, agenda). Zones stored before this change keep their name.
+
+## 2026-12-07, [Tech] A stored zone is renamed once by a migration, not on each read
+
+- Decision: a migration gives every stored zone (`tasks.due_zone`, `task_reminders.zone`, `template_schedules.zone`, `user_settings.timezone`) the name a request gives it now, through a literal table of every zone ICU knows, in lower case, to the name `timeZoneName` returns for it. A zone it refuses, an offset such as `+03:00` included, becomes null, or `UTC` for a relative reminder and a template schedule, where a zone is required. The relative reminders of a task whose zone changed have their job's zone and time set again; a schedule's next run, already planned, keeps its time. The settings event consumer keeps a zone under the same name, or null. This replaces "Zones stored before this change keep their name" in "A time zone is kept under the name Postgres knows for it".
+- Decided by: agent (issue [#982](https://github.com/linagora/twake-tasks/issues/982)), to be confirmed by Khaled Ferjani
+- Why: Postgres reads stored zones in many statements (reminder times, the agenda, the daily email), so normalizing on read would touch each of them, while the stored names only come from requests and settings events, both now normalized. The table is generated from ICU's zone list because SQL cannot call ICU; a test checks each of its rows against `timeZoneName` and `pg_timezone_names`. `timeZoneName` maps `CST6CDT`, `EST5EDT`, `MST7MDT` and `PST8PDT` to the zone tzdata links them to, since an ICU on tzdata 2026 keeps them as zones of their own, which made the name depend on the Node release.
+- Scope: the `stored_zone_names` migration, the `user.settings.updated` consumer, `timeZoneName` in the API contract; the schedule store no longer normalizes a zone it reads.
+
 - Scope: `setFollowing`, `addReminder`, `addComment` and the other comment writes, `createTask`, `duplicateTask`, `importTasks`. A removal from a space is covered once it locks the boards before ending access ([#948](https://github.com/linagora/twake-tasks/issues/948)).
+
+## 2026-12-07, [Architecture] Custom fields belong to a board, and their values follow a task by name
+
+- Decision: `custom_fields`, `custom_field_options` and `task_field_values` belong to a board, not to its project as labels do. A value is stored in the column of its type (`checked`, `day`, `option_id`), and an option's values go with it. The display of built-in fields is a jsonb of the keys an admin chose, the defaults filled in on read. Spent and estimate are `numeric(7,2)` on `tasks`, logged in history like the priority. A task moved to another board keeps a value only when that board has a field of the same name, case ignored, and type, and for a select an option of the same name. Copying a board copies its fields; copying a board or duplicating a task keeps the estimate and the values but not the spent, since the copies start open again.
+- Decided by: Benoit Tellier, for the board scope; agent for the rest, confirmed by Khaled Ferjani on 2026-12-08
+- Why: each board chooses which fields its tasks show, so the fields are its own.
+- Scope: `boards/fields.ts`, `boards/fieldCopies.ts`, `describe.ts`, copy, duplicate and transfer; the frontend's Manage dialog. Import, export, templates and the transfer preview ignore custom fields for now.
+
+## 2026-12-07, [Architecture] A board without custom fields reads as fast as before them
+
+- Decision: a task's answer leaves out `spent`, `estimate` and `fieldValues` when they are empty. The board statement only asks whether the board has custom fields; a board that has some reads its fields and their values in a third statement, one aggregated subquery over `task_field_values` and `task_field_options` (the options a multiple choice holds, one row each, so deleting an option takes it off the tasks by cascade). The read packs spent and estimate into one selected value, so a task row keeps 19 properties, past which V8 builds slower dictionary objects. The response schema of `fieldValues` is untyped, which fast-json-stringify serializes in half the time, byte for byte the same. The links of the `blockers` extra are read in a fenced subquery (`offset 0`). Deleting the number field the column heads sum sets them back to counting, in the same transaction.
+- Decided by: agent, asked by Benoit Tellier to check the performance empirically; to be confirmed by Khaled Ferjani
+- Why: on a 2,500-task board, the first version read the board 15% slower with no custom field at all (115 KB of empty values, planning of the field subqueries), 2x slower with 10 values per task. Measured after: 92.8 ms against 88.3 ms on main, 25.7 against 25.3 req/s at concurrency 10, within the noise. Without statistics, on a fresh database, the blockers extra planned a scan of the board per task (6.4 s, a 503); fenced, 35 ms.
+- Scope: `describe.ts`, `store.ts`, `fields.ts`, `infra/route.ts`. A board with many values still costs about twice as much to read (3 MB for 2,500 tasks with 4 values each); reading values per field rather than per task, or lazily, is left open.

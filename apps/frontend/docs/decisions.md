@@ -53,6 +53,20 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the badge, polled every 60 s in every tab and refreshed after each mark-read, read the whole list with its joins and quotes to count it: 2,332 of the 4,310 list reads of the run, and the list's statement was the largest SQL cost of the run (66 s).
 - Scope: `useUnreadNotifications`, `BoardsApi.unreadCount`; on the backend, the `unread-count` route and `unreadCount` in the notifications store. Counting every unread notification, past the 50 listed, would change what the badge shows and is left open.
 
+## 2026-12-07, [UX] A sub-task opened from a list closes back to the list
+
+- Decision: a list (Today, Upcoming, My tasks, a search, a saved filter) draws the panel of the open task from the row of its outermost parent the list shows, and the task's sub-tasks open over it as on a board. A sub-task listed without its parent opens alone, and closing it goes back to the list with `?task=` removed.
+- Decided by: agent (issue [#955](https://github.com/linagora/twake-tasks/issues/955)), to be confirmed by Khaled Ferjani
+- Why: closing such a sub-task set `?task=` to a parent the list has no row for, so no panel showed and the URL kept it; a sub-task listed with its parent also opened twice.
+- Scope: the panels of the lists only. Drawing the parents a list does not show, as a board does, is left open.
+
+## 2026-12-07, [Product] Boards choose the fields of their tasks from Manage
+
+- Decision: a Manage entry, first in the board's options menu (…), opens to its admins a dialog with three tabs; a header button was tried and dropped, to keep the header light. General holds the cover, moved out of the board menu (the boards list keeps its own cover entry). Fields sets, for each built-in field (assignees, labels, priority, dates, time tracking, dependencies, reminders), whether it is hidden, shown in the task details, or in the details and on the card; reminders never show on a card. It also creates custom fields of five types, checkbox, date, number (with an optional unit, like pts or €), single choice and multiple choice, each with the same display choice. The board filter offers every custom field that is not hidden: checked or not, any of the chosen options, or set or empty for dates and numbers; the URL keeps it. A hidden built-in field leaves the filter too. Columns picks what the head of a Kanban column shows: the number of tasks (the default), the total estimate, the total spent, the total of a number field (a buyer's budget per type of supply, story points), or nothing. Every task gets a Time tracking row, Spent and Estimate in days with at most two decimals. A hidden field keeps its values.
+- Decided by: Benoit Tellier
+- Why: teams track their own data on tasks and faked it with labels (issue FEAT-2 of the software factory); each board shows what its team uses.
+- Scope: board header, task panel, cards, Kanban column heads, list cells; the Progress layout is left as it is until its own design is decided. In an embed, Manage opens on Fields, without the cover. Saved filters across boards ignore custom fields for now. On the backend, the routes of `boards/fields.ts`, see the backend log.
+
 ## 2026-12-07, [UX] A task nobody is assigned offers to assign yourself
 
 - Decision: in the task panel, the Assignees row of a task nobody is assigned reads "Nobody — assign yourself", as GitHub does; the link assigns the reader in one click. It shows only to a member of the board who may edit the task, and goes away as soon as anyone is assigned.

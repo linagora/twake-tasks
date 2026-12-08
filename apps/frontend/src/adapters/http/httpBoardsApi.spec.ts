@@ -30,6 +30,7 @@ const TASK = {
   parentId: null,
   title: 'Draft the brief',
   priority: 2,
+  spent: 1.5,
   dueDate: '2026-10-28',
   dueTime: '09:30',
   dueZone: 'Europe/Paris',
@@ -42,6 +43,7 @@ const TASK = {
   assignees: [ANA],
   labels: [{ id: 'l1', name: 'Brand', color: null }],
   commentCount: 0,
+  fieldValues: { f1: true },
   blockers: [{ key: 'DES-2', title: 'Pick the fonts' }, null]
 }
 
@@ -63,8 +65,35 @@ const BOARD = {
   members: [ANA],
   invited: ['bob@example.com'],
   labels: [{ id: 'l1', name: 'Brand', color: null }],
+  fields: {
+    assignees: 'card',
+    labels: 'card',
+    priority: 'detail',
+    dates: 'card',
+    timeTracking: 'card',
+    dependencies: 'hidden',
+    reminders: 'detail'
+  },
+  columnAggregate: 'estimate',
+  columnAggregateField: null,
+  customFields: [
+    {
+      id: 'f1',
+      name: 'Approved',
+      type: 'checkbox',
+      display: 'card',
+      options: [],
+      unit: null
+    }
+  ],
   sections: [{ id: 's1', name: 'To do', category: 'unstarted' }],
   tasks: [{ ...TASK, position: 'a0' }]
+}
+
+/** The board as the app holds it: the estimate the backend left out is null. */
+const READ_BOARD = {
+  ...BOARD,
+  tasks: [{ ...TASK, position: 'a0', estimate: null }]
 }
 
 describe('httpBoardsApi', () => {
@@ -156,6 +185,61 @@ describe('httpBoardsApi', () => {
 
     const [request] = send.mock.calls[0] ?? []
     expect(request?.url).toBe(`${BASE}/api/boards/b1/tasks/t1/move`)
+  })
+
+  it('changes how a board shows its fields', async () => {
+    const send = backend(204)
+
+    await httpBoardsApi(BASE, send).setFieldSettings('b1', {
+      fields: { priority: 'hidden' },
+      columnAggregate: 'spent'
+    })
+
+    const [request] = send.mock.calls[0] ?? []
+    expect(request?.method).toBe('PATCH')
+    expect(request?.url).toBe(`${BASE}/api/boards/b1/fields`)
+    expect(await request?.json()).toEqual({
+      fields: { priority: 'hidden' },
+      columnAggregate: 'spent'
+    })
+  })
+
+  it('creates a custom field and reads how many tasks use it', async () => {
+    const field = {
+      id: 'f1',
+      name: 'Stage',
+      type: 'select',
+      display: 'detail',
+      options: [{ id: 'o1', name: 'Draft', color: null }],
+      unit: null
+    }
+    const send = backend(201, field)
+    const api = httpBoardsApi(BASE, send)
+
+    expect(
+      await api.createCustomField('b1', {
+        name: 'Stage',
+        type: 'select',
+        options: [{ name: 'Draft', color: null }]
+      })
+    ).toEqual(field)
+    send.mockResolvedValueOnce(Response.json({ tasks: 3 }))
+    expect(await api.customFieldUsage('b1', 'f1')).toBe(3)
+
+    const [[created], [usage]] = send.mock.calls as [[Request], [Request]]
+    expect(created.url).toBe(`${BASE}/api/boards/b1/custom-fields`)
+    expect(usage.url).toBe(`${BASE}/api/boards/b1/custom-fields/f1/usage`)
+  })
+
+  it('puts the value of a custom field on a task, null to clear it', async () => {
+    const send = backend(204)
+
+    await httpBoardsApi(BASE, send).setFieldValue('b1', 't1', 'f1', null)
+
+    const [request] = send.mock.calls[0] ?? []
+    expect(request?.method).toBe('PUT')
+    expect(request?.url).toBe(`${BASE}/api/boards/b1/tasks/t1/fields/f1`)
+    expect(await request?.json()).toEqual({ value: null })
   })
 
   it('sends where the tasks go only when deleting a section with some', async () => {
@@ -302,7 +386,33 @@ describe('httpBoardsApi', () => {
 
     const board = await httpBoardsApi(BASE, send, report).getBoard('b1')
 
-    expect(board).toEqual(BOARD)
+    expect(board).toEqual(READ_BOARD)
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('fills in the spent, estimate and field values the backend leaves out', async () => {
+    const bare = Object.fromEntries(
+      Object.entries(TASK).filter(
+        ([key]) => key !== 'spent' && key !== 'fieldValues'
+      )
+    )
+    const report = vi.fn()
+    const send = backend(200, {
+      tasks: [
+        {
+          ...bare,
+          category: 'unstarted',
+          parentTitle: null,
+          boardId: 'b1',
+          boardName: 'Design',
+          projectId: 'p1'
+        }
+      ]
+    })
+
+    const [task] = await httpBoardsApi(BASE, send, report).myTasks()
+
+    expect(task).toMatchObject({ spent: null, estimate: null, fieldValues: {} })
     expect(report).not.toHaveBeenCalled()
   })
 
@@ -312,7 +422,7 @@ describe('httpBoardsApi', () => {
 
     const read = await httpBoardsApi(BASE, send).getBoardChanges('b1', 3)
 
-    expect(read).toEqual(changes)
+    expect(read).toEqual({ ...READ_BOARD, version: 5, removed: ['t9'] })
     const [request] = send.mock.calls[0] ?? []
     expect(request?.url).toBe(`${BASE}/api/boards/b1/changes?since=3`)
   })
@@ -330,7 +440,10 @@ describe('httpBoardsApi', () => {
     const send = backend(200, drifted)
     const api = httpBoardsApi(BASE, send, report)
 
-    expect(await api.getBoard('b1')).toEqual(drifted)
+    expect(await api.getBoard('b1')).toEqual({
+      ...drifted,
+      tasks: drifted.tasks.map(task => ({ ...task, estimate: null }))
+    })
     send.mockResolvedValueOnce(
       Response.json({ ...drifted, tasks: drifted.tasks.slice(0, 1) })
     )

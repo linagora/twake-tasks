@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isTimeZone } from './common.ts'
+import { timeZone } from './common.ts'
 
 const due = z.enum(['overdue', 'today', 'week', 'none'])
 // Without a status, a filter lists open tasks.
@@ -51,7 +51,7 @@ export const filterChanges = newFilter
 export const filterParams = z.object({ filterId: z.uuid() })
 
 export const zoneQuery = z.object({
-  zone: z.string().max(64).refine(isTimeZone)
+  zone: timeZone
 })
 
 // A page loaded before the list asked for a zone counts late tasks in UTC.

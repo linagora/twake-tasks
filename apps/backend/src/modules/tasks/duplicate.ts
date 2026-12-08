@@ -12,6 +12,8 @@ import {
   shown,
   shownTaskOf,
   taskAssignees,
+  taskFieldOptions,
+  taskFieldValues,
   taskHistory,
   taskLabels,
   taskPositionIn,
@@ -20,6 +22,23 @@ import {
 import { writeOrRefuse } from '../kernel/index.ts'
 
 type TaskRow = typeof tasks.$inferSelect
+
+const FIELD_VALUE = {
+  taskId: taskFieldValues.taskId,
+  fieldId: taskFieldValues.fieldId,
+  organizationId: taskFieldValues.organizationId,
+  checked: taskFieldValues.checked,
+  day: taskFieldValues.day,
+  optionId: taskFieldValues.optionId,
+  number: taskFieldValues.number
+}
+
+const FIELD_OPTION = {
+  taskId: taskFieldOptions.taskId,
+  fieldId: taskFieldOptions.fieldId,
+  organizationId: taskFieldOptions.organizationId,
+  optionId: taskFieldOptions.optionId
+}
 
 // The copy sits right after the original, under a new number, with its open
 // and done sub-tasks open again, unless the copy lands done. Comments,
@@ -87,6 +106,7 @@ export function createDuplicateStore(db: Db) {
                   description: row.description,
                   descriptionText: row.descriptionText,
                   priority: row.priority,
+                  estimate: row.estimate,
                   dueDate: row.dueDate,
                   dueTime: row.dueTime,
                   dueZone: row.dueZone,
@@ -144,6 +164,29 @@ export function createDuplicateStore(db: Db) {
             : []
         })
         if (labelings.length > 0) await tx.insert(taskLabels).values(labelings)
+
+        const values = (
+          await tx
+            .select(FIELD_VALUE)
+            .from(taskFieldValues)
+            .where(inArray(taskFieldValues.taskId, sources))
+        ).flatMap(row => {
+          const id = newIds.get(row.taskId)
+          return id ? [{ ...row, taskId: id }] : []
+        })
+        if (values.length > 0) await tx.insert(taskFieldValues).values(values)
+        const picked = (
+          await tx
+            .select(FIELD_OPTION)
+            .from(taskFieldOptions)
+            .where(inArray(taskFieldOptions.taskId, sources))
+        ).flatMap(row => {
+          const id = newIds.get(row.taskId)
+          return id ? [{ ...row, taskId: id }] : []
+        })
+        if (picked.length > 0) {
+          await tx.insert(taskFieldOptions).values(picked)
+        }
 
         const members = new Set(
           (await membersOf(tx, board)).map(member => member.userId)
