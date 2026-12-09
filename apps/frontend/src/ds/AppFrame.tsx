@@ -165,13 +165,16 @@ export function AppFrame({
                   ]}
                 />
                 {/* Its own stacking context: the raised checkboxes and
-                  buttons of the rows stay under an open task. */}
+                  buttons of the rows stay under an open task. The gutter is
+                  kept when nothing overflows, as in a board's Gantt or
+                  calendar, so switching layouts moves nothing sideways. */}
                 <Box
                   ref={setScrollHost}
                   sx={{
                     flex: '1 1 auto',
                     minHeight: 0,
                     overflow: 'auto',
+                    scrollbarGutter: 'stable',
                     isolation: 'isolate',
                     pb: `var(${FAB_ROOM}, 0px)`
                   }}

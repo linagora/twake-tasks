@@ -31,6 +31,25 @@ describe('AppFrame', () => {
     expect(error).not.toHaveBeenCalled()
   })
 
+  it('keeps the scrollbar gutter on a page that fits, as on one that scrolls', async () => {
+    renderWithProviders(
+      <AppFrame
+        topBar={<header>Top</header>}
+        sidebar={<nav>Side</nav>}
+        menu={{ label: 'Menu', open: false, setOpen: () => undefined }}
+        fab={null}
+        skipLabel="Skip to content"
+      >
+        <p>Body</p>
+      </AppFrame>
+    )
+
+    expect((await screen.findByText('Body')).parentElement).toHaveStyle({
+      overflow: 'auto',
+      scrollbarGutter: 'stable'
+    })
+  })
+
   it('opens a task under the top bar, which stays in reach', async () => {
     function OpenTask(): ReactElement | null {
       const host = useContext(PanelHostContext)
