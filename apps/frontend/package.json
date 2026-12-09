@@ -12,7 +12,7 @@
     "format": "rs fmt -c ../../rstack.config.mjs",
     "format:check": "rs fmt --check -c ../../rstack.config.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD}",
     "check": "npm run check --workspace @twake-tasks/api-contract && npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {

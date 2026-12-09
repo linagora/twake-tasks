@@ -7,6 +7,11 @@ on:
         description: Directory under apps/, e.g. "backend"
         required: true
         type: string
+      test-shards:
+        description: JSON list of shard numbers, e.g. "[1, 2, 3]"; each runs the check with its share of the tests
+        required: false
+        type: string
+        default: '[1]'
     secrets:
       HARBOR_USERNAME:
         required: false
@@ -20,6 +25,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(inputs.test-shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The backend's tests start their databases with Testcontainers.
@@ -32,6 +40,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-fund
-      - run: npm audit --omit=dev --audit-level=high
-      - run: npx knip
+      - if: strategy.job-index == 0
+        run: npm audit --omit=dev --audit-level=high
+      - if: strategy.job-index == 0
+        run: npx knip
       - run: npm run check --workspace "@twake-tasks/${{ inputs.project }}"
+        env:
+          VITEST_SHARD: ${{ strategy.job-total > 1 && format('{0}/{1}', strategy.job-index + 1, strategy.job-total) || '' }}

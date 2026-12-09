@@ -11,8 +11,12 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      checked: ${{ steps.main.outputs.passed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,9 +32,14 @@ jobs:
           allowed-branches: main
       - id: version
         run: echo "version=${GITHUB_REF_NAME#backend-v}" >> "$GITHUB_OUTPUT"
+      - id: main
+        uses: ./.github/actions/main-check-result
+        with:
+          workflow: backend-push.yml
 
   check:
     needs: [verify]
+    if: needs.verify.outputs.checked != 'true'
     uses: ./.github/workflows/reusable-check.yml
     with:
       project: backend
@@ -40,6 +49,8 @@ jobs:
 
   publish:
     needs: [verify, check]
+    # The check is skipped when main already passed it on this commit.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.check.result) }}
     permissions:
       contents: read
       packages: write
@@ -54,6 +65,7 @@ jobs:
 
   release:
     needs: [verify, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

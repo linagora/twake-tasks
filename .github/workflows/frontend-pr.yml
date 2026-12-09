@@ -30,6 +30,7 @@ jobs:
     uses: ./.github/workflows/reusable-check.yml
     with:
       project: frontend
+      test-shards: '[1, 2, 3]'
     secrets:
       HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
       HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
