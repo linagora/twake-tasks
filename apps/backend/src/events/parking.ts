@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm'
 import type { Logger } from 'pino'
 import type { Db } from '../infra/db.ts'
+import { withoutParams } from '../infra/logger.ts'
 import type { Metrics } from '../infra/metrics.ts'
 import type { Delivery } from './envelope.ts'
 import { spaces } from '../modules/spaces/index.ts'
@@ -112,7 +113,10 @@ export function parkedRetries(deps: {
       outcome = await handle(delivery)
     } catch (error) {
       logger.warn({ err: error, ...context }, 'parked event failed')
-      reason = error instanceof Error ? error.message : String(error)
+      reason =
+        error instanceof Error
+          ? withoutParams(error.message, error)
+          : String(error)
     }
     const rejected = outcome === 'rejected'
     if (outcome !== undefined && outcome !== 'parked' && !rejected) {

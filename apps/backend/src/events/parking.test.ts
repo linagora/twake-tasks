@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { eq, sql as raw } from 'drizzle-orm'
+import { DrizzleQueryError, eq, sql as raw } from 'drizzle-orm'
 import { pino } from 'pino'
 import { afterAll, describe, expect, inject, it, vi } from 'vitest'
 import { asOrganization, createDb } from '../infra/db.ts'
@@ -157,6 +157,22 @@ describe('parked events', () => {
 
     expect(deadLetter).toHaveBeenCalledWith(added, 'db down')
     expect(await parked(added)).toEqual([])
+  })
+
+  it('go to the dead letter queue with the failed query of their retry, without its parameters', async () => {
+    const added = memberAdded(aSpace(), randomUUID())
+    await handle(added)
+    await expire(added)
+    const deadLetter = vi.fn<DeadLetter>().mockResolvedValue()
+    const failing = vi
+      .fn<Handle>()
+      .mockRejectedValue(
+        new DrizzleQueryError('select $1', ['secret-token'], new Error('down'))
+      )
+
+    await retries(deadLetter, failing).retryOnce()
+
+    expect(deadLetter).toHaveBeenCalledWith(added, 'Failed query: select $1')
   })
 
   it('stay parked for a later pass when their retry fails early', async () => {
