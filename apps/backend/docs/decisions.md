@@ -306,3 +306,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: on the `linagora` runners, restoring that cache was slower than building: the backend release spent 21 of its 41 minutes downloading one cached layer.
 - Scope: `.github/workflows/reusable-image.yml`, both apps.
+
+## 2026-12-09, [Infra] CI runs on GitHub's runners again
+
+- Decision: every job runs on GitHub's `ubuntu-latest` again, and the image builds use GitHub's build cache again. This reverses "CI runs on Linagora's runners" and "Image builds run without GitHub's build cache". The Harbor pulls stay.
+- Decided by: Khaled Ferjani in chat
+- Why: the `linagora` pool is small; one pull request's seven jobs filled it, so releases queued behind our own checks, and on those runners a release took 30 to 41 minutes against 11 to 17 on GitHub's.
+- Scope: `.github/workflows`, both apps.

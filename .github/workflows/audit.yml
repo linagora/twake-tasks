@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audit:
-    runs-on: linagora
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       TITLE: npm audit reports advisories

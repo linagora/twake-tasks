@@ -38,7 +38,7 @@ on:
 
 jobs:
   image:
-    runs-on: linagora
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       DOCKERFILE: apps/${{ inputs.project }}/Dockerfile
@@ -63,6 +63,8 @@ jobs:
           file: ${{ env.DOCKERFILE }}
           tags: ${{ env.LOCAL_IMAGE }}
           load: true
+          cache-from: type=gha,scope=${{ inputs.project }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.project }}
 
       - name: Smoke test
         run: |
@@ -116,6 +118,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ inputs.project }}
 
       - name: Upload source maps to Sentry
         if: inputs.push && inputs.version != '' && inputs.sentry-project != ''
