@@ -107,8 +107,7 @@ export async function buildApp(deps: {
         db: deps.db,
         requireIdentity,
         searchAllowedOrigins: deps.searchAllowedOrigins,
-        searchMinLength: deps.searchMinLength,
-        appUrl: deps.appUrl
+        searchMinLength: deps.searchMinLength
       })
       registerNotifications(api, { db: deps.db, requireIdentity })
       registerSettings(api, { db: deps.db, requireIdentity })

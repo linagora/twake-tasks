@@ -5,7 +5,6 @@ import {
   type AgendaTask,
   type BoardPreset,
   type BoardsApi,
-  type CalendarFeed,
   type Comment,
   type CommentEdit,
   type DayCount,
@@ -336,8 +335,6 @@ export function fakeBoardsApi(boards: Board[] = []) {
     mutedEmail: [],
     emailFrequency: 'instant'
   }
-  let calendarFeed: CalendarFeed | null = null
-  let calendarLinks = 0
   // The ids each board's reads served, so that a read of its changes can say
   // which tasks are gone since.
   const seen = new Map<string, Set<string>>()
@@ -862,30 +859,6 @@ export function fakeBoardsApi(boards: Board[] = []) {
       })
     ),
     unsubscribe: vi.fn<BoardsApi['unsubscribe']>(() => Promise.resolve()),
-    calendarFeed: vi.fn<BoardsApi['calendarFeed']>(() =>
-      Promise.resolve(structuredClone(calendarFeed))
-    ),
-    openCalendarFeed: vi.fn<BoardsApi['openCalendarFeed']>(scope =>
-      Promise.resolve().then(() => {
-        calendarFeed = { scope, createdAt: new Date().toISOString() }
-        return {
-          ...calendarFeed,
-          url: `https://tasks.example.com/api/calendar/${String(++calendarLinks)}.ics`
-        }
-      })
-    ),
-    changeCalendarFeed: vi.fn<BoardsApi['changeCalendarFeed']>(scope =>
-      Promise.resolve().then(() => {
-        if (!calendarFeed) throw new ApiError(404, 'not_found')
-        calendarFeed = { ...calendarFeed, scope }
-        return structuredClone(calendarFeed)
-      })
-    ),
-    closeCalendarFeed: vi.fn<BoardsApi['closeCalendarFeed']>(() =>
-      Promise.resolve().then(() => {
-        calendarFeed = null
-      })
-    ),
     agenda: vi.fn<BoardsApi['agenda']>((_zone, days) =>
       Promise.resolve().then(() => {
         const today = new Intl.DateTimeFormat('en-CA').format(new Date())

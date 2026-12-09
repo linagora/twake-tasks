@@ -69,7 +69,6 @@ import {
 } from '@/ui/queries/agenda'
 import { useFilters } from '@/ui/queries/filters'
 import { useI18n } from '@/ui/i18n/useI18n'
-import { CalendarFeedDialog } from '@/ui/settings/CalendarFeedSettings'
 import { NotFoundScreen } from '@/ui/shell/Problems'
 import { agendaPreset, useNewTaskParam } from '@/ui/shell/useNewTaskParam'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -432,10 +431,7 @@ export function AgendaScreen(
     'actions' in props ? (
       props.actions
     ) : view === 'mine' ? (
-      <>
-        <CalendarFeedButton />
-        <NewTaskButton view={view} />
-      </>
+      <NewTaskButton view={view} />
     ) : view === 'upcoming' ? (
       <>
         <SpanToggle value={span} onChange={setSpan} />
@@ -572,31 +568,6 @@ function SpanToggle({
         </ToggleButton>
       ))}
     </ViewToggleGroup>
-  )
-}
-
-function CalendarFeedButton(): ReactElement {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <Button
-        variant="secondary"
-        startIcon={<Icon icon={Calendar} />}
-        onClick={() => {
-          setOpen(true)
-        }}
-      >
-        {t('calendarFeed.subscribe')}
-      </Button>
-      {open && (
-        <CalendarFeedDialog
-          onClose={() => {
-            setOpen(false)
-          }}
-        />
-      )}
-    </>
   )
 }
 

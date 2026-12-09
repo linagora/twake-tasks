@@ -1,4 +1,3 @@
-import { CircleFilled } from '@linagora/twake-icons'
 import {
   Box,
   Tab,
@@ -244,33 +243,6 @@ export function SettingsLine({
         </Typography>
       </Box>
       {control(titleId)}
-    </Box>
-  )
-}
-
-/** A short word in green saying the setting is on, such as "Active". */
-export function StatusChip({ label }: { label: string }): ReactElement {
-  return (
-    <Box
-      component="span"
-      sx={theme => ({
-        ...theme.typography.caption,
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.75,
-        px: 1.25,
-        py: 0.25,
-        borderRadius: 100,
-        whiteSpace: 'nowrap',
-        color: theme.vars.palette.success.dark,
-        bgcolor: theme.alpha(theme.vars.palette.success.main, 0.12),
-        ...theme.applyStyles('dark', {
-          color: theme.vars.palette.success.main
-        })
-      })}
-    >
-      <Icon icon={CircleFilled} size={8} />
-      {label}
     </Box>
   )
 }
