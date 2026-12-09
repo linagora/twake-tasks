@@ -231,6 +231,33 @@ describe('notification emails', () => {
     )
   })
 
+  it('leaves out the key of a blocking task on a board the follower cannot open', async () => {
+    const { alice, bob, board, task } = await aTask()
+    const closed = (
+      await api.as(alice).post('/boards', { name: 'Audit', keyPrefix: 'AUD' })
+    ).json<{ id: string }>()
+    const blocker = (
+      await api
+        .as(alice)
+        .post(`/boards/${closed.id}/tasks`, { sectionId: null, title: 'Leak' })
+    ).json<{ id: string; key: string }>()
+    const path = `/boards/${board.id}/tasks/${task.id}`
+    await api.as(bob).put(`${path}/follow`, {})
+    const mailbox = aMailbox()
+
+    await api
+      .as(alice)
+      .post(`${path}/links`, { kind: 'blockedBy', taskId: blocker.id })
+    await mailbox.deliver()
+
+    const [mail] = mailsTo(mailbox.sent, bob, board.id)
+    expect(mail?.text.split('\n')[0]).toBe('Alice Martin updated the task')
+    expect(mail?.text).not.toContain(blocker.key)
+    const listed = await notificationsOf(bob)
+    expect(listed).toHaveLength(1)
+    expect(JSON.stringify(listed)).not.toContain(blocker.key)
+  })
+
   it('announces a due date that has a time', async () => {
     const { alice, bob, board, task } = await aTask()
     await api.as(bob).post(`/boards/${board.id}/tasks/${task.id}/comments`, {

@@ -16,7 +16,12 @@ import {
 } from '../boards/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
 import { userSettings } from '../settings/index.ts'
-import { mentionedEmails, plainText, withNames } from '../tasks/index.ts'
+import {
+  mentionedEmails,
+  plainText,
+  shownName,
+  withNames
+} from '../tasks/index.ts'
 
 const EXCERPT_LENGTH = 120
 
@@ -163,7 +168,7 @@ export function createNotificationStore(db: Db) {
             field: taskHistory.field,
             from: taskHistory.from,
             to: taskHistory.to,
-            name: taskHistory.name,
+            name: shownName(tx, identity.userId),
             at: taskHistory.at,
             comment: comments.body,
             commentText: comments.bodyText

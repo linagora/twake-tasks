@@ -411,3 +411,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: the contacts search ran inside the shared transaction, so a slow contacts service held pooled connections for up to its timeout, and enough searches could empty the pool.
 - Scope: `infra/route.ts`, `GET /boards/:boardId/sharing/people`. That route pays for two transactions instead of one.
+
+## 2026-12-09, [Tech] A notification names a linked task only to those who can open its board
+
+- Decision: the notification list and the notification email apply the rule of "History names a linked task only to those who can open its board" (2026-12-09): the name of a `blockedBy`, `blocks` or `unblocked` change is null for a person who cannot open the linked task's board now. The email then says the task was updated.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: a follower of a task got the key of a task on a board they cannot open, in the app and by email.
+- Scope: `shownName` in `tasks/history.ts`, used by `historyEntries`, `notifications/store.ts` and `notifications/notificationEmails.ts`.
