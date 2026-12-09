@@ -43,6 +43,7 @@ export async function buildApp(deps: {
   redis?: Redis | undefined
   metrics?: Metrics | undefined
   contacts?: ContactSearch | undefined
+  liveRecheckMs?: number | undefined
   // Without them, nothing is limited per user.
   limits?:
     | Pick<
@@ -101,6 +102,7 @@ export async function buildApp(deps: {
         changes: deps.boardChanges,
         streamVersions,
         openStreams: deps.limits?.openStreams,
+        recheckMs: deps.liveRecheckMs,
         metrics: deps.metrics
       })
       registerViews(api, {

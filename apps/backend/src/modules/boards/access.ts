@@ -330,13 +330,14 @@ export const accessChecks = (db: Db) => ({
 })
 
 export const liveBoards: LiveBoards = {
-  version: async (tx, boardId) => {
+  version: async (tx, userId, boardId) => {
+    const access = accessibleBoards(tx, userId)
     const [row] = await tx
       .select({ version: boards.version })
       .from(boards)
+      .innerJoin(access, eq(access.boardId, boards.id))
       .where(eq(boards.id, boardId))
-    if (!row) throw new Error(`board ${boardId} is gone`)
-    return row.version
+    return row?.version ?? null
   }
 }
 

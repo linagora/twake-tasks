@@ -253,6 +253,39 @@ describe('the server', () => {
     expect(scraped.body).not.toContain('route="/events"}')
   })
 
+  it('reads the current version again at most once per recheck interval', async () => {
+    const app = createServer({
+      logger: pino({ level: 'silent' }),
+      isReady: () => Promise.resolve(true)
+    })
+    const streamVersions = versionStreams(app)
+    const changes = createChanges()
+    const current = vi.fn(() => Promise.resolve(1))
+    app.get('/events', { config: { stream: true } }, (request, reply) =>
+      streamVersions(request, reply, {
+        changes,
+        key: 'board',
+        current,
+        recheckMs: 60_000
+      })
+    )
+    const url = await app.listen({ host: '127.0.0.1', port: 0 })
+    const stream = openStream(`${url}/events`, 'token')
+    await stream.messages.next()
+
+    changes.emit('board', 2)
+    changes.emit('board', 3)
+    const sent = [
+      (await stream.messages.next()).value?.id,
+      (await stream.messages.next()).value?.id
+    ]
+    stream.close()
+    await app.close()
+
+    expect(sent).toEqual(['2', '3'])
+    expect(current).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves health checks and scrapes out of the request metrics', async () => {
     const metrics = createMetrics()
     const app = createServer({

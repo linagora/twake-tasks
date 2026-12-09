@@ -142,6 +142,19 @@ async function keepAnAdmin(tx: Tx, projectId: string, leaving: string) {
   }
 }
 
+// Only an admin invites, so the invites a member sent go once they stop being
+// one: a guest claiming one later would come in on a right that has ended.
+async function cancelInvitesBy(tx: Tx, projectId: string, userId: string) {
+  await tx
+    .delete(projectInvites)
+    .where(
+      and(
+        eq(projectInvites.projectId, projectId),
+        eq(projectInvites.invitedBy, userId)
+      )
+    )
+}
+
 // Serialises the invites to one project, so the cap holds in parallel. The
 // invite of this address is left out of the count, as inviting it again only
 // changes its role.
@@ -203,7 +216,12 @@ export function createSharingStore(db: Db, pendingInvites = 0) {
           })
           .onConflictDoUpdate({
             target: [projectInvites.projectId, projectInvites.email],
-            set: { role }
+            // Whoever changes the role answers for the invite from then on,
+            // so it goes with them when they stop being an admin.
+            set:
+              existing?.role === role
+                ? { role }
+                : { role, invitedBy: identity.userId }
           })
         // A new invite or a change of role is news to the board and sends an
         // e-mail, within the limits of mayEmail. The job reads the invite when
@@ -416,6 +434,7 @@ export function createSharingStore(db: Db, pendingInvites = 0) {
           )
           .returning({ userId: projectMembers.userId })
         if (updated.length === 0) throw new Refused('not_found')
+        if (role !== 'admin') await cancelInvitesBy(tx, project.id, userId)
         await bumpProjects(tx, [project.id])
       })
     },
@@ -532,6 +551,7 @@ export function createSharingStore(db: Db, pendingInvites = 0) {
         // visible to a member who has left.
         await bumpProjects(tx, [project.id])
         await endAccess(tx, [userId], project.id)
+        await cancelInvitesBy(tx, project.id, userId)
         const removed = await tx
           .delete(projectMembers)
           .where(

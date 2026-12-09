@@ -31,7 +31,15 @@ export function createChanges(): Changes {
 export type StreamVersions = (
   request: FastifyRequest,
   reply: FastifyReply,
-  stream: { changes: Changes; key: string; current: () => Promise<number> }
+  stream: {
+    changes: Changes
+    key: string
+    // Null once the caller may no longer follow the key, which ends the stream.
+    current: () => Promise<number | null>
+    // How long a read of `current` vouches for the versions after it. Without
+    // it, only the opening read checks.
+    recheckMs?: number
+  }
 ) => Promise<void>
 
 /** Streams a version as server-sent events: the current one, then each new one. */
@@ -43,7 +51,7 @@ export function versionStreams(app: HttpServer): StreamVersions {
     done()
   })
 
-  return async (request, reply, { changes, key, current }) => {
+  return async (request, reply, { changes, key, current, recheckMs }) => {
     reply.hijack()
     const stream = reply.raw
     stream.writeHead(200, {
@@ -52,25 +60,55 @@ export function versionStreams(app: HttpServer): StreamVersions {
       'x-accel-buffering': 'no'
     })
     const send = (version: number) => {
+      if (stream.writableEnded) return
       stream.write(
         `id: ${String(version)}\ndata: ${JSON.stringify({ version })}\n\n`
       )
     }
-    // Subscribed before reading, so a change committed in between still arrives.
-    const unsubscribe = changes.subscribe(key, send)
-    const heartbeat = setInterval(() => stream.write(':\n\n'), HEARTBEAT_MS)
     const end = () => stream.end()
+    let checkedAt = 0
+    let reading = false
+    // The newest version that arrived while `current` was read.
+    let held: number | undefined
+    async function read() {
+      reading = true
+      checkedAt = Date.now()
+      try {
+        const version = await current()
+        if (version === null) end()
+        else send(Math.max(version, held ?? version))
+      } catch (error) {
+        request.log.error({ err: error }, 'stream version unreadable')
+        end()
+      }
+      reading = false
+      held = undefined
+    }
+    const deliver = (version: number) => {
+      if (stream.writableEnded) return
+      if (reading) {
+        held = Math.max(held ?? version, version)
+      } else if (
+        recheckMs === undefined ||
+        Date.now() - checkedAt < recheckMs
+      ) {
+        send(version)
+      } else {
+        held = version
+        void read()
+      }
+    }
+    // Subscribed before reading, so a change committed in between still arrives.
+    const unsubscribe = changes.subscribe(key, deliver)
+    const heartbeat = setInterval(() => {
+      if (!stream.writableEnded) stream.write(':\n\n')
+    }, HEARTBEAT_MS)
     open.add(end)
     request.raw.on('close', () => {
       clearInterval(heartbeat)
       unsubscribe()
       open.delete(end)
     })
-    try {
-      send(await current())
-    } catch (error) {
-      request.log.error({ err: error }, 'stream version unreadable')
-      end()
-    }
+    await read()
   }
 }

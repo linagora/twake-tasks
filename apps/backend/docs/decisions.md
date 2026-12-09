@@ -313,3 +313,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: the `linagora` pool is small; one pull request's seven jobs filled it, so releases queued behind our own checks, and on those runners a release took 30 to 41 minutes against 11 to 17 on GitHub's.
 - Scope: `.github/workflows`, both apps.
+
+## 2026-12-09, [Product] The pending invites a member sent go when they stop being an admin
+
+- Decision: removing a member, or a member leaving, cancels the pending invites they sent to that project. So does a change of their role to editor or viewer, since only an admin invites. The invites other admins sent stay. An invite whose role an admin changes counts as sent by that admin from then on.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: an admin could invite a second address of their own before being removed, then come back through it.
+- Scope: `removeMember` and `setRole` of the sharing routes. Managed projects take no invites. Invites already pending from people who left before this change are kept.
+
+## 2026-12-09, [Product] A deleted account's pending invites go with it
+
+- Decision: deleting an account (`domain.user.deleted`, `user.deleted`) deletes the pending invites it sent, in the projects it still belongs to, before its memberships go.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the invites outlived the account, so a guest could still join on the word of a person who no longer exists.
+- Scope: `forget` in `accounts.ts`. A deletion that names the person by email only and finds no membership leaves their invites, as it leaves the rest.
+
+## 2026-12-09, [Architecture] A live stream checks its reader's access again before it sends a new version
+
+- Decision: a board's live stream reads the board's version again, through the reader's membership, before it sends a new version, when its last read is older than 10 seconds. A reader who can no longer open the board (removed, board or project deleted, session revoked) gets the stream ended. Versions that arrive during that read wait for it, and only the newest is sent. A stream that receives no version reads nothing.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the stream checked access only when it opened, so a removed person kept learning when the board changed. A read per version would cost one query per open stream for every write to a busy board; reading at most once per stream every 10 seconds bounds that, and keeps the RabbitMQ live exchange as it is.
+- Scope: `versionStreams` and the `/boards/:boardId/events` route, `liveBoards`. A removed reader may still get the versions of the next 10 seconds.

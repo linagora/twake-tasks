@@ -330,6 +330,29 @@ describe.each([
     expect(await rows()).toEqual([other])
   })
 
+  it('loses the pending invites it sent', async () => {
+    const gone = makeUser()
+    const owner = aUser({ organizationId: gone.organizationId })
+    const board = (
+      await api.as(owner).post('/boards', { name: 'Shared', keyPrefix: 'SHA' })
+    ).json<{ id: string }>()
+    const invite = (by: TestUser, email: string, role: string) =>
+      api.as(by).post(`/boards/${board.id}/invites`, { email, role })
+    const other = `other-${gone.userId}@example.com`
+    await invite(owner, gone.email, 'admin')
+    await boardsOf(gone)
+    await invite(gone, `second-${gone.userId}@example.com`, 'admin')
+    await invite(owner, other, 'viewer')
+
+    await deliver(routingKey, body(gone))
+
+    expect(
+      (await api.as(owner).get(`/boards/${board.id}/sharing`))
+        .json<{ invites: { email: string }[] }>()
+        .invites.map(row => row.email)
+    ).toEqual([other])
+  })
+
   it('loses its Twake Workplace settings', async () => {
     const gone = makeUser()
     await boardsOf(gone)
