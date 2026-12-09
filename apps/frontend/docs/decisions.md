@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, from the designers' feedback on the sidebar (Figma frame 84:5736 of the TwakeProject file), to be confirmed by Khaled Ferjani. Keeping the fold arrow follows the rule that the redesign removes no feature (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)). The frame's "All Board" and "Favorite" are read as "All boards" and "Favorites".
 - Why: the sidebar's icons, names and section titles did not match the design, and the title moved down by 8px on pages with actions, such as Upcoming next to Today.
 - Scope: `AppShell`, `ds/AppFrame` (`SidebarNav`, `SidebarSection`, `SidebarShelves`), `ds/CrumbBar` `CrumbRow` (every page header, the embed's too), `Crumbs`, `Shortcuts`, `BoardsScreen`, `Embed`, the name of Upcoming in every locale. The board search results keep "Boards"; the toasts saying a board is "back in Boards" keep their wording.
+
+## 2026-12-09, [UI] The page keeps room for its scrollbar, so switching a board's layout moves nothing
+
+- Decision: the frame's scrolling area always keeps the room of its scrollbar, scrolled or not. A Gantt or a calendar that fits the window, and a page that runs past it, put the header, the layout buttons and the content at the same place.
+- Decided by: agent, from Khaled Ferjani's report on dev, to be confirmed by Khaled Ferjani
+- Why: the Gantt, and the calendar on a tall window, fit the window and scroll inside their own box, so the page's scrollbar went away and everything on the right moved by its width when switching from Kanban or List.
+- Scope: `ds/AppFrame`, every page of the frame. With scrollbars that overlay the content, as on phones and in macOS by default, the room is nil and nothing changes. A page that fits shows an empty strip where the bar would be. The embed grows its frame's page and is unchanged.
