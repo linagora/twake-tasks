@@ -1,0 +1,32 @@
+name: Cancel the runs of a closed pull request
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  cancel:
+    runs-on: linagora
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
+              ...context.repo,
+              event: 'pull_request',
+              head_sha: context.payload.pull_request.head.sha,
+              per_page: 100
+            })
+            const live = ['queued', 'in_progress', 'waiting', 'pending', 'requested']
+            // The closing also starts these, on the same commit.
+            const onClose = [
+              '.github/workflows/cancel-closed-pr-runs.yml',
+              '.github/workflows/delete-branch-on-merge.yml'
+            ]
+            for (const run of runs) {
+              if (onClose.includes(run.path) || !live.includes(run.status)) continue
+              await github.rest.actions.cancelWorkflowRun({ ...context.repo, run_id: run.id })
+              console.log(`Cancelled ${run.name} (${run.id})`)
+            }
