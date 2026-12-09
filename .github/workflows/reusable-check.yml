@@ -46,4 +46,4 @@ jobs:
         run: npx knip
       - run: npm run check --workspace "@twake-tasks/${{ inputs.project }}"
         env:
-          VITEST_SHARD: ${{ strategy.job-total > 1 && format('{0}/{1}', strategy.job-index + 1, strategy.job-total) || '' }}
+          VITEST_SHARD: ${{ strategy.job-total > 1 && format('{0}/{1}', matrix.shard, strategy.job-total) || '' }}
