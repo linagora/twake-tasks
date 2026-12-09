@@ -1,12 +1,14 @@
 import {
   Box,
+  Button,
   DialogActions,
   DialogContent,
   Divider,
   InputAdornment,
   MenuItem,
   Select,
-  Stack
+  Stack,
+  styled
 } from '@linagora/twake-mui'
 import type { ReactElement, ReactNode, SubmitEvent } from 'react'
 
@@ -87,6 +89,18 @@ export function ToolbarSelect({
     </Select>
   )
 }
+
+/** A menu button drawn as the `ToolbarSelect`s beside it. */
+export const ToolbarMenuButton = styled(Button)(({ theme }) => ({
+  height: 48,
+  padding: theme.spacing(0, 1.75),
+  borderRadius: 4,
+  borderColor: theme.vars.palette.divider,
+  color: theme.vars.palette.text.primary,
+  fontSize: theme.typography.pxToRem(16),
+  fontWeight: 400,
+  '&:hover': { borderColor: theme.vars.palette.text.primary }
+}))
 
 /** The content of a dialog that ends clear of a divider under it. */
 export function DialogBody({

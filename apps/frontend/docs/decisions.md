@@ -227,3 +227,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)): the redesign improves the design without removing features. The done count as text in the bar's place is the agent's reading, to be confirmed by Khaled Ferjani.
 - Why: without an end date a card no longer said how many tasks were done, the sidebar lists lost their names, and a board of another project opened in the embed dropped out of Recent although the app still opens it.
 - Scope: `BoardsScreen` (and Archives), `AppShell`, `ds/AppFrame` `SidebarShelves`, `BoardScreen`.
+
+## 2026-12-09, [UI] A visual pass against the Figma frames
+
+- Decision: a page's subtitle sits right under its title, in the header beside its actions. The create task dialog draws its title as plain text, its description without a frame, the formatting toolbar under the text with Write and Markdown at its end, and Template as a select like the board and section ones. A board card's footer keeps its open count whole. The sidebar scrolls without a scrollbar, so its buttons keep their width. On a phone, the task panel's "Mark as completed" shows its check alone, its name kept for screen readers. A deleted board's row in the Bin says when it was deleted once, as "Deleted … ago".
+- Decided by: Khaled Ferjani in chat (every redesigned screen is checked against its Figma frame; no widget the design does not have).
+- Why: the subtitle stood a strip below its title, the dialog's boxed title, framed editor and blue Template button were not the design's, the card cut "10 open" short, the sidebar's scrollbar narrowed it on long pages, the phone panel's button covered the task key, and the Bin row showed the same date twice.
+- Scope: `PageCrumbs` and the pages that had a subtitle, `NewTaskDialog`, `TemplatePicker`, `ds/RichText`, `ds/TileGrid`, `ds/AppFrame`, `ds/SidePanel` `DoneToggle`, `ds/BoardRows`, `BinnedBoards`.

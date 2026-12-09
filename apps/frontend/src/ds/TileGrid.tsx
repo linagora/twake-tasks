@@ -234,7 +234,7 @@ export function BoardCard({
         sx={{
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
+          gap: 0.5,
           minHeight: 24,
           mt: 'auto'
         }}
@@ -248,7 +248,12 @@ export function BoardCard({
             mr: 'auto'
           }}
         >
-          <Typography variant="caption" color="textSecondary" noWrap>
+          <Typography
+            variant="caption"
+            color="textSecondary"
+            noWrap
+            sx={{ flexShrink: 0 }}
+          >
             {meta}
           </Typography>
           {forYou && <TintChip label={forYou} tint="primary" />}

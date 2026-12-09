@@ -9,18 +9,16 @@ export function BoardRows({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
-/** A board on a line: its icon, its name over a subtitle, a date on wide screens, then its actions. */
+/** A board on a line: its icon, its name over a subtitle, then its actions. */
 export function BoardRow({
   icon,
   name,
   subtitle,
-  date,
   actions
 }: {
   icon: ReactNode
   name: string
   subtitle: ReactNode
-  date: string
   actions: ReactNode
 }): ReactElement {
   return (
@@ -47,13 +45,6 @@ export function BoardRow({
           {subtitle}
         </Typography>
       </Box>
-      <Typography
-        variant="caption"
-        color="textSecondary"
-        sx={{ display: { xs: 'none', md: 'block' } }}
-      >
-        {date}
-      </Typography>
       {actions}
     </Box>
   )

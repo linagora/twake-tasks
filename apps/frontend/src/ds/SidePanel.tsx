@@ -389,7 +389,10 @@ function Panel({
   )
 }
 
-/** A toggle of the panel's header, tinted green while `done`. */
+/**
+ * A toggle of the panel's header, tinted green while `done`. A phone shows its
+ * icon alone, which leaves the breadcrumb beside it room to be read.
+ */
 export function DoneToggle({
   done,
   disabled,
@@ -406,11 +409,17 @@ export function DoneToggle({
       variant="text"
       size="small"
       aria-pressed={done}
+      aria-label={children}
       startIcon={<Icon icon={Check} size={14} />}
       disabled={disabled}
       onClick={onClick}
       sx={theme => ({
         px: 1.25,
+        flexShrink: 0,
+        [theme.breakpoints.down('sm')]: {
+          minWidth: 32,
+          '& .MuiButton-startIcon': { m: 0 }
+        },
         color: done
           ? theme.vars.palette.success.main
           : theme.vars.palette.text.primary,
@@ -424,7 +433,9 @@ export function DoneToggle({
         }
       })}
     >
-      {children}
+      <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+        {children}
+      </Box>
     </Button>
   )
 }
@@ -535,6 +546,11 @@ export const TitleInput = styled(InputBase)(({ theme }) => ({
     boxShadow: `inset 0 0 0 2px ${theme.vars.palette.error.main}`
   }
 }))
+
+/** A title as plain text, as in a dialog that opens focused on it. */
+export const PlainTitleInput = styled(TitleInput)({
+  '&.Mui-focused:not(.Mui-error)': { boxShadow: 'none' }
+})
 
 /** A property's text value, which wraps a long name rather than widen the row. */
 export const PropertyText = styled(Typography)({

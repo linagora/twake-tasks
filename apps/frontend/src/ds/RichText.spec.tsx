@@ -292,6 +292,28 @@ describe('markdown tab', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('puts the toolbar and the tabs after the text when bare', async () => {
+    renderWithProviders(
+      <RichTextEditor
+        label="Description"
+        initial=""
+        labels={LABELS}
+        bare
+        onChange={vi.fn()}
+      />
+    )
+
+    const text = await screen.findByRole('textbox', { name: 'Description' })
+    for (const control of [
+      screen.getByRole('toolbar', { name: 'Formatting' }),
+      screen.getByRole('tab', { name: 'Markdown' })
+    ]) {
+      expect(
+        text.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    }
+  })
+
   it('reports the markdown typed, and formats it back on the write tab', async () => {
     const onChange = vi.fn()
     renderWithProviders(

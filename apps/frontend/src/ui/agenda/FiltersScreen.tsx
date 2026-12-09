@@ -116,6 +116,7 @@ export function FiltersScreen(): ReactElement {
       <PageCrumbs
         origin={{ icon: Filter, label: t('filters.title'), to: '/filters' }}
         heading
+        subtitle={t('filters.subtitle')}
         actions={
           <Button
             ref={newButton}
@@ -130,9 +131,6 @@ export function FiltersScreen(): ReactElement {
           </Button>
         }
       />
-      <Typography color="textSecondary" className="u-mb-2">
-        {t('filters.subtitle')}
-      </Typography>
       {form && (
         <FilterForm
           key={form === 'new' ? form : form.id}

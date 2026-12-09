@@ -245,6 +245,7 @@ export function BoardsScreen({
         origin={boardsOrigin}
         current={archives ? origin.label : undefined}
         heading
+        subtitle={!archives && t('boards.subtitle')}
         actions={
           archives ? (
             <ArchivesActions archived={shown} />
@@ -272,11 +273,6 @@ export function BoardsScreen({
           )
         }
       />
-      {!archives && (
-        <Typography color="textSecondary" className="u-mb-1">
-          {t('boards.subtitle')}
-        </Typography>
-      )}
       {boards.isError && (
         <Typography role="alert">{t('boards.loadFailed')}</Typography>
       )}
