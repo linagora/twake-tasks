@@ -122,6 +122,21 @@ const MESSAGES: Record<Language, Messages> = {
   }
 }
 
+const NAME_LENGTH = 32
+
+// The inviter names themselves and the board, so in the subject and preheader
+// a name holds no link and no long sentence: it cannot pose as a message from
+// the app. An address is kept whole, since it names the inviter.
+const LINK =
+  /\b[a-z][a-z\d+.-]*:\/\/\S*|\bwww\.\S*|(?<![@\p{L}\p{N}.-])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}(?![\p{L}\p{N}._%+-]*@[\p{L}\p{N}-]+\.)(?:\/\S*)?/giu
+
+function bounded(name: string): string {
+  const chars = Array.from(plain(name.replace(LINK, ' ')))
+  return chars.length > NAME_LENGTH
+    ? `${chars.slice(0, NAME_LENGTH).join('').trimEnd()}…`
+    : chars.join('')
+}
+
 // Runs as the person who shared. Any app load can claim the invite into a
 // membership before delivery, so nothing is sent only when the address is
 // neither invited nor a member.
@@ -187,15 +202,24 @@ export function emailInvite(deps: {
     const name = plain(board.name)
     const project = plain(board.project)
     const body = messages.body(who, name, messages.as(role), project)
+    const shortWho = bounded(who) || messages.someone
+    const shortName = bounded(name) || '…'
     const mail = {
       to: email,
-      subject: messages.subject(who, name),
+      subject: messages.subject(shortWho, shortName),
       text: `${body}\n\n${link}\n`,
       html: layout({
         lang,
         appName: APP_NAME,
         context: escape(project),
-        preheader: escape(body),
+        preheader: escape(
+          messages.body(
+            shortWho,
+            shortName,
+            messages.as(role),
+            bounded(project) || '…'
+          )
+        ),
         body: `<p class="m-ink" style="margin:0 0 20px;font-size:15px;line-height:1.5;color:${COLORS.ink};">${escape(body)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td class="m-soft" style="background:${COLORS.soft};border:1px solid ${COLORS.line};border-radius:10px;padding:16px 18px;">

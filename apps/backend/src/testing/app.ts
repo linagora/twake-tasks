@@ -183,9 +183,14 @@ export async function startApp(
     logger?: pino.Logger
     contacts?: ContactSearch
     liveRecheckMs?: number
+    poolMax?: number
   } = {}
 ) {
-  const { sql, db } = createDb(inject('databaseUrl'))
+  const { sql, db } = createDb(
+    inject('databaseUrl'),
+    undefined,
+    options.poolMax === undefined ? {} : { poolMax: options.poolMax }
+  )
   const broker = inMemoryBroker()
   const boardChanges = createChanges()
   await listenForBoardChanges(

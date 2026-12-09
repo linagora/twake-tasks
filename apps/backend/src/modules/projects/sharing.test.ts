@@ -612,6 +612,39 @@ describe('sharing a board', () => {
         )
       ).toEqual([`friend-${tag}@elsewhere.test`, partner.email])
     })
+
+    it('holds no database connection while the contacts service answers', async () => {
+      let freeConnection: boolean | undefined
+      const onePool = await startApp({
+        poolMax: 1,
+        contacts: {
+          search: async () => {
+            freeConnection = await Promise.race([
+              onePool.db.execute('select 1').then(() => true),
+              new Promise<boolean>(resolve =>
+                setTimeout(() => {
+                  resolve(false)
+                }, 2000)
+              )
+            ])
+            return []
+          }
+        }
+      })
+      try {
+        const owner = aUser()
+        const boardId = await aBoardOf(owner)
+
+        const response = await onePool
+          .as(owner)
+          .get(`/boards/${boardId}/sharing/people?q=ada`)
+
+        expect(response.statusCode).toBe(200)
+        expect(freeConnection).toBe(true)
+      } finally {
+        await onePool.close()
+      }
+    })
   })
 
   describe('followers', () => {

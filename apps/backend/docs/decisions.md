@@ -382,7 +382,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: the backend logs the path of a request without its query string, as the frontend's nginx already does.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: an unsubscribe link carries its token in the query string, and anyone who reads the logs could replay it.
-- Scope: the request serializer of `infra/http.ts`, for every route. Sentry already drops query strings.
+- Scope: the request serializer of `infra/http.ts`, for every route, and the line logged when no route answers a request. Sentry already drops query strings.
 
 ## 2026-12-09, [Tech] An unsubscribe link stops only its kind of email, and changes when that kind is turned back on
 
@@ -390,3 +390,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: a token taken from one email could stop every email, and a token that leaked kept working for good. The unsubscribe page offers `all` only on the links of the daily summary and the digest, which are made for `all`.
 - Scope: `settings/notificationPreferences.ts`, the notification emails, the daily summary and the digest. The old column goes in a later contract migration, which ends the links of the emails sent before.
+
+## 2026-12-09, [Tech] An invite email names the inviter and the board in short, without links
+
+- Decision: in the subject and the preheader of an invite email, the inviter's name, the board and the project lose any URL, `www.` text and domain name, and are cut to 32 characters. An email address stays whole. The body keeps the full names. An address gets at most one invite email a day for each project and for each inviter, and three a day in all, within the inviter's organization as row level security shows it.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: anyone can name a board or themselves with a sentence and a link and send it from the app's address. The limit per address and project let one sender send one email per project they made.
+- Scope: `projects/inviteEmails.ts`, `mayEmail` in `projects/sharing.ts`. A board name that holds a domain like text (`notes.md`) loses it in the subject.
+
+## 2026-12-09, [Tech] History names a linked task only to those who can open its board
+
+- Decision: a `blockedBy`, `blocks` or `unblocked` history entry answers with a null `name` when the reader cannot open the linked task's board now, or when that task is gone. The key stays stored in `task_history`. The frontend already shows "a task" for a null name.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the links hide a task on a board the person cannot open, but the history showed its key.
+- Scope: `historyEntries` in `tasks/history.ts`, used by the history and the task details routes.
+
+## 2026-12-09, [Architecture] A read that calls another service shares no transaction
+
+- Decision: amends "A read checks access and answers in one transaction" (2026-11-24). A GET route marked `callsOut` runs its access check and its stores in their own transactions, and waits on the other service between them, holding no connection. The people search of the share dialog is the only one: it waits on the common contacts search.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the contacts search ran inside the shared transaction, so a slow contacts service held pooled connections for up to its timeout, and enough searches could empty the pool.
+- Scope: `infra/route.ts`, `GET /boards/:boardId/sharing/people`. That route pays for two transactions instead of one.

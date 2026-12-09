@@ -78,7 +78,8 @@ export function registerProjects(
       params: boardParams,
       query: peopleQuery,
       // The route has checked the admin, so their contacts are searched here,
-      // outside the store's transaction.
+      // outside any transaction.
+      callsOut: true,
       handler: async ({ identity, params, query }) =>
         under(
           'people',

@@ -27,7 +27,7 @@ export function taskDetails(
         version: task.descriptionVersion
       },
       comments: await commentsOf(tx, taskId, looksOf),
-      history: await historyEntries(tx, taskId, looksOf),
+      history: await historyEntries(tx, identity.userId, taskId, looksOf),
       links: await linksOf(tx, identity.userId, taskId),
       reminders: await remindersOf(tx, identity.userId, taskId),
       following: await follows(tx, identity.userId, taskId)

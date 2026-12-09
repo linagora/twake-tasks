@@ -245,6 +245,47 @@ describe('task history', () => {
     expect((await api.as(aUser()).get(path)).statusCode).toBe(404)
   })
 
+  it('names a linked task only to those who can open its board', async () => {
+    const alice = aUser()
+    const bob = aUser({ organizationId: alice.organizationId })
+    const events = await aBoardOf(alice)
+    const security = (
+      await api
+        .as(alice)
+        .post('/boards', { name: 'Security', keyPrefix: 'SEC' })
+    ).json<{ id: string; sections: { id: string }[] }>()
+    await joinBoard(db, alice, events.id, bob, 'viewer')
+    const review = (
+      await api.as(alice).post(`/boards/${security.id}/tasks`, {
+        sectionId: security.sections[0]?.id,
+        title: 'Security review'
+      })
+    ).json<{ id: string }>()
+    const deploy = (
+      await api.as(alice).post(`/boards/${events.id}/tasks`, {
+        sectionId: events.sections[0]?.id,
+        title: 'Deploy'
+      })
+    ).json<{ id: string }>()
+    await api.as(alice).post(`/boards/${events.id}/tasks/${deploy.id}/links`, {
+      kind: 'blockedBy',
+      taskId: review.id
+    })
+
+    const linked = (entries: Entry[]) =>
+      entries.filter(entry => entry.field === 'blockedBy')
+    expect(linked(await historyOf(alice, events.id, deploy.id))).toMatchObject([
+      { to: review.id, name: 'SEC-1' }
+    ])
+    expect(linked(await historyOf(bob, events.id, deploy.id))).toMatchObject([
+      { to: review.id, name: null }
+    ])
+    const details = (
+      await api.as(bob).get(`/boards/${events.id}/tasks/${deploy.id}/details`)
+    ).json<{ history: Entry[] }>()
+    expect(linked(details.history)).toMatchObject([{ name: null }])
+  })
+
   it('lists only the newest entries past the cap', async () => {
     const alice = aUser()
     const board = await aBoardOf(alice)
