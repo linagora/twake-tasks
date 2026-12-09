@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mentionedEmails, plainText } from './markdown.ts'
+import { mentionedEmails, plainText, plainTexts } from './markdown.ts'
 
 // The frontend's RichText.spec.tsx reads the same cases.
 const SHARED_CASES = JSON.parse(
@@ -248,6 +248,17 @@ describe('plainText', () => {
       outAfterOnePart()
       const markdown = `**a**\n\n${'p\n'.repeat(600)}\n**b**\n`
       expect(plainText(markdown, 10)).toBe(`a\n${'p\n'.repeat(600)}**b**`)
+    })
+
+    it('shares one deadline between the documents of a batch', () => {
+      // The batch's deadline, then the first document's two checks.
+      vi.spyOn(performance, 'now')
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(0)
+        .mockReturnValue(1000)
+      expect(plainTexts(['**a**', '**b**'], 10)).toEqual(['a', '**b**'])
     })
 
     it('parses a long line a part at a time', () => {

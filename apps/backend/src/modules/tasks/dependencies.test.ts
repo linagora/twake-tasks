@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
-import { createDb } from '../../infra/db.ts'
+import { sql as drizzleSql } from 'drizzle-orm'
+import { createDb, inTenant } from '../../infra/db.ts'
 import {
   aB2cUser,
   aUser,
@@ -442,5 +443,112 @@ describe('task dependencies', () => {
 
     await expect(writer).resolves.toBeUndefined()
     expect((await link).statusCode).toBe(204)
+  })
+
+  it.each([
+    ['waits for a board', 'boards'],
+    ['waits inside the cycle check', 'tasks']
+  ] as const)(
+    'adds a link without an organization while another person’s link %s',
+    async (_, table) => {
+      const alice = aB2cUser()
+      const bob = aB2cUser()
+      const alices = await aBoard(alice, 'ALI')
+      const [plan, book] = [
+        await alices.task('Plan'),
+        await alices.task('Book')
+      ]
+      const bobs = await aBoard(bob, 'BOB')
+      const [draft, send] = [await bobs.task('Draft'), await bobs.task('Send')]
+      const holds = Promise.withResolvers<number>()
+      const release = Promise.withResolvers<undefined>()
+      // Locking the task row stalls the insert of the link, whose foreign key
+      // takes a share lock on it, once the link passed every check.
+      const holder = inTenant(db, alice, async tx => {
+        const [held] = await tx.execute<{ pid: number }>(
+          table === 'boards'
+            ? drizzleSql`select pg_backend_pid() as pid from boards where id = ${alices.id} for update`
+            : drizzleSql`select pg_backend_pid() as pid from tasks where id = ${plan.id} for update`
+        )
+        holds.resolve(held?.pid ?? 0)
+        await release.promise
+      })
+      const holderPid = await holds.promise
+      const alicesLink = api
+        .as(alice)
+        .post(`${plan.at}/links`, { kind: 'blocks', taskId: book.id })
+      await expect
+        .poll(
+          async () =>
+            (
+              await sql`select 1 from pg_locks
+                where not granted and ${holderPid} = any(pg_blocking_pids(pid))`
+            ).length
+        )
+        .toBeGreaterThan(0)
+
+      const bobsLink = await Promise.race([
+        api
+          .as(bob)
+          .post(`${draft.at}/links`, { kind: 'blocks', taskId: send.id })
+          .then(answer => answer.statusCode),
+        new Promise(resolve => setTimeout(resolve, 3000, 'still waiting'))
+      ])
+      release.resolve(undefined)
+      await holder
+
+      expect(bobsLink).toBe(204)
+      expect((await alicesLink).statusCode).toBe(204)
+    }
+  )
+
+  it('adds two links whose components a third link joined while they waited', async () => {
+    const alice = aUser()
+    const made = await Promise.all(
+      ['ONE', 'TWO', 'TRI', 'FOR'].map(async prefix =>
+        (await aBoard(alice, prefix)).task(`Task ${prefix}`)
+      )
+    )
+    type Made = (typeof made)[number]
+    const [a, c, d, e] = made.sort((one, two) =>
+      one.id < two.id ? -1 : 1
+    ) as [Made, Made, Made, Made]
+    await api.as(alice).post(`${c.at}/links`, { kind: 'blocks', taskId: e.id })
+    const waitingFor = async (pid: number) =>
+      (
+        await sql`select 1 from pg_locks
+          where not granted and ${pid} = any(pg_blocking_pids(pid))`
+      ).length
+    const holds = Promise.withResolvers<number>()
+    const release = Promise.withResolvers<undefined>()
+    const joiner = sql.begin(async tx => {
+      await tx`select set_config('app.org_id', ${alice.organizationId ?? ''}, true)`
+      const [held] = await tx<{ pid: number }[]>`
+        select pg_backend_pid() as pid,
+          pg_advisory_xact_lock(hashtextextended('task_links:' || ${a.id}, 0)),
+          pg_advisory_xact_lock(hashtextextended('task_links:' || ${d.id}, 0))`
+      await tx`insert into task_links (blocking_task_id, blocked_task_id, org_id)
+        values (${a.id}, ${d.id}, ${alice.organizationId ?? null})`
+      holds.resolve(held?.pid ?? 0)
+      await release.promise
+    })
+    const joinerPid = await holds.promise
+
+    // The first holds the lock of c and waits for d's; the second waits for
+    // a's, then for c's. Once a and d are joined, the first needs a's as well:
+    // taking it while it keeps c's would deadlock with the second.
+    const first = api
+      .as(alice)
+      .post(`${c.at}/links`, { kind: 'blocks', taskId: d.id })
+    await expect.poll(() => waitingFor(joinerPid)).toBe(1)
+    const second = api
+      .as(alice)
+      .post(`${a.at}/links`, { kind: 'blocks', taskId: e.id })
+    await expect.poll(() => waitingFor(joinerPid)).toBe(2)
+    release.resolve(undefined)
+    await joiner
+
+    expect((await first).statusCode).toBe(204)
+    expect((await second).statusCode).toBe(204)
   })
 })

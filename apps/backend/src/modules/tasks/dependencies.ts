@@ -49,14 +49,55 @@ async function check(tx: Tx, condition: SQL) {
   return row?.yes === true
 }
 
-// The cycle check reads every link of the organization, so its links are added
-// one at a time. B2C links share one lock: a moved task or board keeps its
-// links, so a cycle can cross projects. Taken before any board lock, so that
-// rolling back the board locks to take them again keeps it.
-async function lockLinkGraph(tx: Tx, identity: Identity) {
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${`task_links:${identity.organizationId ?? ''}`}, 0))`
-  )
+// The smallest task id of the tasks linked to each one, in either direction
+// and through other tasks: a key for each of their components of the graph.
+async function componentKeys(tx: Tx, taskId: string, otherId: string) {
+  const rows = await tx.execute<{ key: string }>(sql`
+    with recursive component(start, id) as (
+      select start, start from unnest(array[${taskId}::uuid, ${otherId}::uuid]) start
+      union
+      select component.start, case when ${taskLinks.blockingTaskId} = component.id
+        then ${taskLinks.blockedTaskId} else ${taskLinks.blockingTaskId} end
+      from ${taskLinks}
+      join component on component.id in (${taskLinks.blockingTaskId}, ${taskLinks.blockedTaskId})
+    )
+    select min(id::text) as key from component group by start`)
+  return [...new Set(rows.map(row => row.key))].sort()
+}
+
+// A cycle closed by two links added together runs through tasks already
+// linked to each of their ends, so links that join or split the same
+// components of the graph are written one at a time. Taken after the board
+// locks, so that a link waiting for a board holds up no other link.
+async function lockComponents(tx: Tx, taskId: string, otherId: string) {
+  let keys = await componentKeys(tx, taskId, otherId)
+  for (;;) {
+    await tx.execute(sql`savepoint link_components`)
+    for (const key of keys) {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`task_links:${key}`}, 0))`
+      )
+    }
+    // A link committed while this waited can have joined another component.
+    const now = await componentKeys(tx, taskId, otherId)
+    if (now.every(key => keys.includes(key))) {
+      await tx.execute(sql`release savepoint link_components`)
+      return
+    }
+    // Taking the new key while keeping the others would break their order,
+    // and deadlock with a link that takes them in order.
+    await tx.execute(sql`rollback to savepoint link_components`)
+    keys = now
+  }
+}
+
+// The cycle check, and the components it locks, run through links of tasks
+// the person cannot see.
+async function withEveryLink<T>(tx: Tx, work: () => Promise<T>) {
+  await tx.execute(sql`select set_config('app.link_cycle_check', 'on', true)`)
+  const result = await work()
+  await tx.execute(sql`select set_config('app.link_cycle_check', '', true)`)
+  return result
 }
 
 // A linked task on a board the person cannot open shows as such, without its
@@ -168,7 +209,6 @@ export function createDependencyStore(db: Db) {
     ) {
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
-        await lockLinkGraph(tx, identity)
         await lockBothBoards(tx, boardId, link.taskId)
         const board = await bumpBoard(tx, boardId)
         const task = await shownTaskOf(tx, boardId, taskId)
@@ -200,13 +240,10 @@ export function createDependencyStore(db: Db) {
         }
         const [blocking, blocked] =
           link.kind === 'blockedBy' ? [other.id, taskId] : [taskId, other.id]
-        await tx.execute(
-          sql`select set_config('app.link_cycle_check', 'on', true)`
-        )
-        const cycle = await check(tx, blocksInTurn(blocked, blocking))
-        await tx.execute(
-          sql`select set_config('app.link_cycle_check', '', true)`
-        )
+        const cycle = await withEveryLink(tx, async () => {
+          await lockComponents(tx, taskId, other.id)
+          return check(tx, blocksInTurn(blocked, blocking))
+        })
         if (cycle) throw new Refused('link_cycle')
         await tx
           .insert(taskLinks)
@@ -234,6 +271,7 @@ export function createDependencyStore(db: Db) {
         const otherBoardId = await lockBothBoards(tx, boardId, otherId)
         await bumpBoard(tx, boardId)
         await shownTaskOf(tx, boardId, taskId)
+        await withEveryLink(tx, () => lockComponents(tx, taskId, otherId))
         const removed = await tx
           .delete(taskLinks)
           .where(
