@@ -34,6 +34,9 @@ jobs:
     uses: ./.github/workflows/reusable-check.yml
     with:
       project: backend
+    secrets:
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   publish:
     needs: [verify, check]
@@ -45,6 +48,9 @@ jobs:
       project: backend
       push: true
       version: ${{ needs.verify.outputs.version }}
+    secrets:
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   release:
     needs: [verify, publish]

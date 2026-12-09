@@ -46,6 +46,9 @@ jobs:
     uses: ./.github/workflows/reusable-check.yml
     with:
       project: backend
+    secrets:
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   image:
     needs: changes
@@ -54,6 +57,9 @@ jobs:
     with:
       project: backend
       previous-release: true
+    secrets:
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   backend-image-passed:
     needs: [changes, image]

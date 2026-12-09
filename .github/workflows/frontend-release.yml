@@ -34,6 +34,9 @@ jobs:
     uses: ./.github/workflows/reusable-check.yml
     with:
       project: frontend
+    secrets:
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   publish:
     needs: [verify, check]
@@ -48,6 +51,8 @@ jobs:
       sentry-project: twake-tasks
     secrets:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   manifest:
     needs: [verify, check]

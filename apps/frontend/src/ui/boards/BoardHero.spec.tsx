@@ -316,6 +316,7 @@ describe('the board hero', () => {
       '2 members',
       'Kanban',
       'List',
+      'Gantt',
       'Calendar',
       'Progress',
       'Filter'

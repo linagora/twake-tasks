@@ -1,0 +1,39 @@
+name: Docker Hub through Harbor
+description: >
+  Pulls Docker Hub images through Linagora's Harbor cache, as the runners share
+  one anonymous Docker Hub quota. Sets HUB (compose, smoke test), the
+  Testcontainers prefix and a BuildKit mirror (BUILDKITD_CONFIG, for
+  setup-buildx). Without credentials (a fork's pull request) it does nothing and
+  the images come from Docker Hub.
+
+inputs:
+  username:
+    description: Harbor user
+    required: false
+    default: ''
+  password:
+    description: Harbor token
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.username != '' && inputs.password != ''
+      uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+      with:
+        registry: harbor.linagora.com
+        username: ${{ inputs.username }}
+        password: ${{ inputs.password }}
+    - if: inputs.username != '' && inputs.password != ''
+      shell: bash
+      run: |
+        echo "HUB=harbor.linagora.com/docker-hub-proxy" >> "$GITHUB_ENV"
+        echo "TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX=harbor.linagora.com/docker-hub-proxy/library/" >> "$GITHUB_ENV"
+        # Not an official image, so not under library/; the version testcontainers 12 pins.
+        echo "RYUK_CONTAINER_IMAGE=harbor.linagora.com/docker-hub-proxy/testcontainers/ryuk:0.14.0" >> "$GITHUB_ENV"
+        # Image builds keep their Dockerfiles as Renovate pins them: BuildKit asks
+        # the cache first, then Docker Hub.
+        config="$RUNNER_TEMP/buildkitd.toml"
+        printf '[registry."docker.io"]\n  mirrors = ["harbor.linagora.com/docker-hub-proxy"]\n' > "$config"
+        echo "BUILDKITD_CONFIG=$config" >> "$GITHUB_ENV"
