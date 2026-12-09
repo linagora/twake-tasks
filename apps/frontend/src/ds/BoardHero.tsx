@@ -94,32 +94,17 @@ function PhoneHidden({
   )
 }
 
-function Pill({
-  glass,
-  children
-}: {
-  glass: boolean
-  children: ReactNode
-}): ReactElement {
+/** A group of actions, laid on the page itself like the title. */
+function Actions({ children }: { children: ReactNode }): ReactElement {
   return (
     <Box
-      sx={theme => ({
+      sx={{
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'flex-end',
-        gap: 1,
-        borderRadius: 100,
-        p: 0.5,
-        m: -0.5,
-        ...(glass && {
-          // A frosted ground over the picture keeps the buttons readable.
-          bgcolor: theme.alpha(theme.vars.palette.background.paper, 0.8),
-          backdropFilter: 'blur(10px)',
-          boxShadow: theme.shadows[1]
-        }),
-        ...motion(theme, ['background-color', 'box-shadow'])
-      })}
+        gap: 1
+      }}
     >
       {children}
     </Box>
@@ -160,7 +145,6 @@ export function BoardHero({
   const collapsed = useCollapsed()
   const expandedHeight = useExpandedHeight(hero, collapsed)
   const loaded = useLoaded(picture)
-  const glass = picture !== null && !collapsed
   const embedded = use(CrumbHostContext) === null
   return (
     <>
@@ -274,14 +258,14 @@ export function BoardHero({
               }}
             >
               <PhoneHidden hidden={collapsed}>
-                <Pill glass={glass}>{people}</Pill>
+                <Actions>{people}</Actions>
               </PhoneHidden>
-              <Pill glass={glass}>
+              <Actions>
                 <PhoneHidden hidden={collapsed}>{share}</PhoneHidden>
                 {filter}
                 <PhoneHidden hidden={collapsed}>{views}</PhoneHidden>
                 {menu}
-              </Pill>
+              </Actions>
             </Box>
           </Box>
           {numbers && (
