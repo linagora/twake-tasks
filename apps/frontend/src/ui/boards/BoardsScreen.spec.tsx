@@ -253,7 +253,7 @@ describe('BoardsScreen', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the open tasks, the progress and the late tasks of each board', async () => {
+  it('shows the open and late tasks of each board, and no progress', async () => {
     const me = { userId: 'me', email: 'me@example.com', name: 'Me' }
     const design = aBoard({
       name: 'Design',
@@ -295,17 +295,13 @@ describe('BoardsScreen', () => {
     expect(designCard.getByText('2 open')).toBeVisible()
     expect(designCard.getByText('1 for you')).toBeVisible()
     expect(designCard.getByText('1 late')).toBeVisible()
-    expect(
-      designCard.getByRole('progressbar', { name: '1 of 3 tasks done' })
-    ).toHaveAttribute('aria-valuenow', '33')
+    // Not even with an end date.
+    expect(designCard.queryByRole('progressbar')).toBeNull()
+    expect(designCard.queryByText(/done/)).toBeNull()
     expect(opsCard.getByText('No open tasks')).toBeVisible()
     expect(opsCard.queryByText(/late|for you|done/)).toBeNull()
-    // No tasks at all: no progress to show.
-    expect(opsCard.queryByRole('progressbar')).toBeNull()
-    // The bar shows only with an end date; without one, the count stays.
     expect(launchCard.getByText('1 open')).toBeVisible()
-    expect(launchCard.getByText('0 of 1 task done')).toBeVisible()
-    expect(launchCard.queryByText(/for you/)).toBeNull()
+    expect(launchCard.queryByText(/for you|done/)).toBeNull()
     expect(launchCard.queryByRole('progressbar')).toBeNull()
   })
 

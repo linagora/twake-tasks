@@ -95,11 +95,6 @@ function BoardItem({
   const { t } = useI18n()
   const name = useBoardName()(board)
   const subtitle = useBoardSubtitle(board)
-  const barred = board.endDate !== null && board.totalTasks > 0
-  const doneLabel = t('boards.progress', {
-    done: board.doneTasks,
-    smart_count: board.totalTasks
-  })
   const meta =
     fresh && board.sharedBy
       ? t('boards.sharedBy', {
@@ -139,14 +134,11 @@ function BoardItem({
           />
         )
       }
-      done={barred ? board.doneTasks / board.totalTasks : null}
-      doneLabel={doneLabel}
       late={
         board.lateTasks > 0 && !board.archived
           ? t('boards.lateTasks', { smart_count: board.lateTasks })
           : undefined
       }
-      doneText={!barred && board.totalTasks > 0 ? doneLabel : undefined}
       meta={meta}
       forYou={
         board.myOpenTasks > 0 && !board.archived

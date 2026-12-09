@@ -233,7 +233,6 @@
     "openTasks": "%{smart_count} open",
     "noOpenTasks": "No open tasks",
     "lateTasks": "%{smart_count} late",
-    "progress": "%{done} of %{smart_count} task done |||| %{done} of %{smart_count} tasks done",
     "newlyShared": "New",
     "sharedBy": "Shared by %{name}"
   },
