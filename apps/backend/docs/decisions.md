@@ -299,3 +299,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat, after a security audit
 - Why: the feed was the only route that answered a person's tasks without a session. Its rate limit counted per link, so requests with a new link each time were never limited, each one left a key in the shared Redis for an hour, and a valid link sat in that key in clear. The link also outlived a logout.
 - Scope: the views module, the API contract, the web app's Settings and My tasks; this changes the tabs of the frontend decision "Settings show one tab at a time" to Notifications and Templates. Due dates in a calendar are left for a later design.
+
+## 2026-12-09, [Infra] Image builds run without GitHub's build cache
+
+- Decision: the image builds in CI start without a cache; they no longer read or write GitHub's Actions cache.
+- Decided by: Khaled Ferjani in chat
+- Why: on the `linagora` runners, restoring that cache was slower than building: the backend release spent 21 of its 41 minutes downloading one cached layer.
+- Scope: `.github/workflows/reusable-image.yml`, both apps.
