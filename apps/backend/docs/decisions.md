@@ -397,3 +397,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: anyone can name a board or themselves with a sentence and a link and send it from the app's address. The limit per address and project let one sender send one email per project they made.
 - Scope: `projects/inviteEmails.ts`, `mayEmail` in `projects/sharing.ts`. A board name that holds a domain like text (`notes.md`) loses it in the subject.
+
+## 2026-12-09, [Tech] History names a linked task only to those who can open its board
+
+- Decision: a `blockedBy`, `blocks` or `unblocked` history entry answers with a null `name` when the reader cannot open the linked task's board now, or when that task is gone. The key stays stored in `task_history`. The frontend already shows "a task" for a null name.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the links hide a task on a board the person cannot open, but the history showed its key.
+- Scope: `historyEntries` in `tasks/history.ts`, used by the history and the task details routes.
