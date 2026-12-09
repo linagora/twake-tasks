@@ -34,7 +34,7 @@ on:
 
 jobs:
   image:
-    runs-on: ubuntu-latest
+    runs-on: linagora
     timeout-minutes: 30
     env:
       DOCKERFILE: apps/${{ inputs.project }}/Dockerfile

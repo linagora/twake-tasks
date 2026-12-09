@@ -6,7 +6,7 @@ on:
 
 jobs:
   delete-branch:
-    runs-on: ubuntu-latest
+    runs-on: linagora
     if: github.event.pull_request.merged == true
     permissions:
       contents: write

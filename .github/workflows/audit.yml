@@ -11,10 +11,9 @@ permissions:
 
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: linagora
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ github.token }}
       TITLE: npm audit reports advisories
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,14 +31,7 @@ jobs:
             exit 1
           fi
           cat audit.txt
-      - name: Close the security issue
-        if: steps.audit.outputs.found == 'false'
-        run: |
-          issue=$(gh issue list --label security --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
-          if [ -n "$issue" ]; then
-            gh issue close "$issue" --comment "The weekly audit on $(date -u +%F) found no moderate or worse advisories."
-          fi
-      - name: Open or update the security issue
+      - name: Write the issue body
         if: steps.audit.outputs.found == 'true'
         run: |
           {
@@ -49,10 +41,38 @@ jobs:
             head -c 60000 audit.txt
             echo '```'
           } > body.md
-          gh label create security --color B60205 --force
-          issue=$(gh issue list --label security --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
-          if [ -n "$issue" ]; then
-            gh issue edit "$issue" --body-file body.md
-          else
-            gh issue create --title "$TITLE" --label security --body-file body.md
-          fi
+      - name: Open, update or close the security issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          FOUND: ${{ steps.audit.outputs.found }}
+        with:
+          script: |
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              labels: 'security',
+              state: 'open',
+              per_page: 100
+            })
+            const issue = open.find(each => !each.pull_request && each.title === process.env.TITLE)
+            if (process.env.FOUND !== 'true') {
+              if (!issue) return
+              const today = new Date().toISOString().slice(0, 10)
+              await github.rest.issues.createComment({
+                ...context.repo,
+                issue_number: issue.number,
+                body: `The weekly audit on ${today} found no moderate or worse advisories.`
+              })
+              await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: 'closed' })
+              return
+            }
+            const body = require('fs').readFileSync('body.md', 'utf8')
+            await github.rest.issues
+              .createLabel({ ...context.repo, name: 'security', color: 'B60205' })
+              .catch(error => {
+                if (error.status !== 422) throw error
+              })
+            if (issue) {
+              await github.rest.issues.update({ ...context.repo, issue_number: issue.number, body })
+            } else {
+              await github.rest.issues.create({ ...context.repo, title: process.env.TITLE, labels: ['security'], body })
+            }

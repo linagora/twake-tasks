@@ -271,3 +271,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier
 - Why: see the frontend log, "A Gantt layout plans a roadmap from the board".
 - Scope: the layout enum of the contract and the schema; a frontend older than this release receiving `gantt` is not expected, as both ship together.
+
+## 2026-12-09, [Infra] CI runs on Linagora's runners
+
+- Decision: every job of the repository's workflows runs on the `linagora` runners, not GitHub's `ubuntu-latest`. A reusable workflow from another repository keeps its own runners.
+- Decided by: Khaled Ferjani in chat
+- Why: GitHub's hosted runners are shared by the whole organization; when other repositories fill them, the checks and the release images wait in the queue.
+- Scope: `.github/workflows`, both apps.
