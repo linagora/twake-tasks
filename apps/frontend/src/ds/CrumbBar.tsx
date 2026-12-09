@@ -1,4 +1,4 @@
-import { Box, Breadcrumbs, Link, styled } from '@linagora/twake-mui'
+import { Box, Breadcrumbs, Link, styled, Typography } from '@linagora/twake-mui'
 import {
   createContext,
   useContext,
@@ -51,9 +51,11 @@ export function CrumbSlot({ children }: { children: ReactNode }): ReactElement {
 /** A breadcrumb with the page's actions beside it, or under it when short of room. */
 export function CrumbRow({
   actions,
+  subtitle,
   children
 }: {
   actions?: ReactNode
+  subtitle?: ReactNode
   children: ReactNode
 }): ReactElement {
   return (
@@ -69,7 +71,20 @@ export function CrumbRow({
         py: actions ? 1 : 0
       }}
     >
-      <Box sx={{ flex: TITLE_FLEX, minWidth: 0 }}>{children}</Box>
+      <Box
+        sx={{
+          flex: TITLE_FLEX,
+          minWidth: 0,
+          ...(subtitle && { pt: 2, pb: 1 })
+        }}
+      >
+        {children}
+        {subtitle && (
+          <Typography variant="body2" color="textSecondary">
+            {subtitle}
+          </Typography>
+        )}
+      </Box>
       {actions && <Box sx={HEADER_ACTIONS}>{actions}</Box>}
     </Box>
   )

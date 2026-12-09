@@ -58,10 +58,7 @@ export function BinScreen(): ReactElement {
 
   return (
     <main className="u-ph-2 u-pt-half u-pb-2">
-      <PageCrumbs origin={origin} heading />
-      <Typography color="textSecondary" className="u-mb-1">
-        {t('archive.retention')}
-      </Typography>
+      <PageCrumbs origin={origin} heading subtitle={t('archive.retention')} />
       {failed && (
         <Alert severity="error" className="u-mb-1">
           {t('archive.loadFailed')}

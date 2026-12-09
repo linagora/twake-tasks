@@ -50,7 +50,7 @@ import { Icon } from '@/ds/Icon'
 import { Menu } from '@/ds/Menu'
 import { EditorActions, EditorPopover } from '@/ds/Pickers'
 import { RichTextEditor } from '@/ds/RichText'
-import { Inline, Properties, Property, TitleInput } from '@/ds/SidePanel'
+import { Inline, PlainTitleInput, Properties, Property } from '@/ds/SidePanel'
 import { Toast } from '@/ds/Toast'
 import { isShareable, type Priority, type Template } from '@/domain/board'
 import { displayName } from '@/domain/person'
@@ -569,7 +569,7 @@ export function NewTaskDialog({
         <DialogBody>
           <Stack spacing={2} useFlexGap>
             <div>
-              <TitleInput
+              <PlainTitleInput
                 placeholder={t('board.taskTitle')}
                 value={title}
                 onChange={event => {
@@ -641,6 +641,7 @@ export function NewTaskDialog({
               placeholder={t('newTask.descriptionPlaceholder')}
               labels={richTextLabels}
               minHeight={120}
+              bare
               onChange={setDescription}
               onSubmit={handleSubmit}
             />

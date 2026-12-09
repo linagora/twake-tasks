@@ -464,13 +464,9 @@ export function AgendaScreen(
           origin={origin}
           current={'origin' in props ? title || '…' : undefined}
           heading
+          subtitle={typeof view === 'string' && t(EMPTY_AGENDA[view].scope)}
           actions={actions}
         />
-        {typeof view === 'string' && (
-          <Typography variant="body2" color="textSecondary" className="u-mb-1">
-            {t(EMPTY_AGENDA[view].scope)}
-          </Typography>
-        )}
         {form}
         {agenda.isError && (
           <Typography role="alert">{t('agenda.loadFailed')}</Typography>

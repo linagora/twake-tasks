@@ -18,7 +18,6 @@ import type { BinnedBoard } from '@/domain/board'
 import { ago } from '@/ui/boards/Archive'
 import { useBoardBackground } from '@/ui/boards/Backgrounds'
 import { useProjectName } from '@/ui/boards/BoardsScreen'
-import { momentFormat } from '@/ui/boards/dueLabel'
 import { useDeleteBoardForGood, useRestoreBoard } from '@/ui/queries/boards'
 import { useI18n } from '@/ui/i18n/useI18n'
 
@@ -131,7 +130,6 @@ function BinnedBoardRow({
       subtitle={
         projectName === board.name ? deleted : `${projectName} · ${deleted}`
       }
-      date={momentFormat(lang).format(new Date(board.deletedAt))}
       actions={
         <>
           <Button

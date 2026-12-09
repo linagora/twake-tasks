@@ -226,7 +226,8 @@ export function RichTextEditor({
   linkPicker,
   emoji,
   footer,
-  focusOnOpen = false
+  focusOnOpen = false,
+  bare = false
 }: {
   label: string
   initial: string
@@ -244,6 +245,8 @@ export function RichTextEditor({
   footer?: ReactNode
   /** Takes the focus once created, the caret at the end of the text. */
   focusOnOpen?: boolean
+  /** No frame, the text flush with what is above it, the toolbar under it. */
+  bare?: boolean
 }): ReactElement {
   // The editor keeps the callbacks it was created with, so it reads the latest ones here.
   const latest = useRef({ onChange, onSubmit, mentions })
@@ -395,69 +398,84 @@ export function RichTextEditor({
     setSource(null)
   }
 
+  const tabs = (
+    <Tabs
+      value={source === null ? 'write' : 'markdown'}
+      onChange={(_event, tab: 'write' | 'markdown') => {
+        showTab(tab)
+      }}
+      aria-label={labels.mode}
+      sx={{
+        minHeight: 0,
+        px: 0.5,
+        ...(bare && { ml: 'auto' }),
+        '& .MuiTab-root': {
+          minHeight: 40,
+          minWidth: 0,
+          px: 1,
+          textTransform: 'none'
+        }
+      }}
+    >
+      <Tab
+        value="write"
+        label={labels.write}
+        id={`${tabsId}-write`}
+        aria-controls={`${tabsId}-panel`}
+      />
+      <Tab
+        value="markdown"
+        label={labels.markdown}
+        id={`${tabsId}-markdown`}
+        aria-controls={`${tabsId}-panel`}
+      />
+    </Tabs>
+  )
+  const bar = (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        minHeight: 41,
+        ...(!bare && { borderBottom: 1, borderColor: 'divider' })
+      }}
+    >
+      {!bare && tabs}
+      {source === null && (
+        <Toolbar
+          editor={editor}
+          labels={labels}
+          linkPicker={linkPicker}
+          emoji={emoji}
+        />
+      )}
+      {bare && tabs}
+    </Box>
+  )
+
   return (
     <Box
-      sx={theme => ({
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1,
-        bgcolor: 'background.paper',
-        transition: theme.transitions.create(['border-color', 'box-shadow']),
-        '&:focus-within': {
-          borderColor: 'primary.main',
-          boxShadow: `0 0 0 1px ${theme.vars.palette.primary.main}`
-        }
-      })}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          minHeight: 41,
-          borderBottom: 1,
-          borderColor: 'divider'
-        }}
-      >
-        <Tabs
-          value={source === null ? 'write' : 'markdown'}
-          onChange={(_event, tab: 'write' | 'markdown') => {
-            showTab(tab)
-          }}
-          aria-label={labels.mode}
-          sx={{
-            minHeight: 0,
-            px: 0.5,
-            '& .MuiTab-root': {
-              minHeight: 40,
-              minWidth: 0,
-              px: 1,
-              textTransform: 'none'
+      sx={theme =>
+        bare
+          ? {}
+          : {
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 1,
+              bgcolor: 'background.paper',
+              transition: theme.transitions.create([
+                'border-color',
+                'box-shadow'
+              ]),
+              '&:focus-within': {
+                borderColor: 'primary.main',
+                boxShadow: `0 0 0 1px ${theme.vars.palette.primary.main}`
+              }
             }
-          }}
-        >
-          <Tab
-            value="write"
-            label={labels.write}
-            id={`${tabsId}-write`}
-            aria-controls={`${tabsId}-panel`}
-          />
-          <Tab
-            value="markdown"
-            label={labels.markdown}
-            id={`${tabsId}-markdown`}
-            aria-controls={`${tabsId}-panel`}
-          />
-        </Tabs>
-        {source === null && (
-          <Toolbar
-            editor={editor}
-            labels={labels}
-            linkPicker={linkPicker}
-            emoji={emoji}
-          />
-        )}
-      </Box>
+      }
+    >
+      {!bare && bar}
       <Box
         id={`${tabsId}-panel`}
         role="tabpanel"
@@ -480,7 +498,7 @@ export function RichTextEditor({
             inputProps={{ 'aria-label': label }}
             sx={theme => ({
               alignItems: 'flex-start',
-              px: 1.5,
+              px: bare ? 0 : 1.5,
               py: 1,
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
               fontSize: '0.8125rem',
@@ -493,9 +511,15 @@ export function RichTextEditor({
           hidden={source !== null}
           sx={theme => ({
             ...prose(theme),
-            px: 1.5,
+            px: bare ? 0 : 1.5,
             py: 1,
             cursor: 'text',
+            // Bare, a line under the text says where the focus is.
+            ...(bare && {
+              '&:focus-within': {
+                boxShadow: `inset 0 -2px 0 ${theme.vars.palette.primary.main}`
+              }
+            }),
             '& .ProseMirror': { outline: 'none', minHeight }
           })}
           onClick={() => editor.commands.focus()}
@@ -504,6 +528,7 @@ export function RichTextEditor({
           <EditorContent editor={editor} />
         </Box>
       </Box>
+      {bare && bar}
       {open && (
         <SuggestionList
           editor={editor}

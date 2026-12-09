@@ -1,6 +1,5 @@
 import { Bottom, Copy, Gear } from '@linagora/twake-icons'
 import {
-  Button,
   Divider,
   ListItemIcon,
   ListItemText,
@@ -9,6 +8,7 @@ import {
 import { useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router'
 
+import { ToolbarMenuButton } from '@/ds/DialogForm'
 import { Icon } from '@/ds/Icon'
 import { Menu } from '@/ds/Menu'
 import type { Template } from '@/domain/board'
@@ -35,9 +35,9 @@ export function TemplatePicker({
 
   return (
     <>
-      <Button
+      <ToolbarMenuButton
         variant="secondary"
-        startIcon={<Icon icon={Copy} size={14} />}
+        startIcon={<Icon icon={Copy} size={16} />}
         endIcon={<Icon icon={Bottom} size={12} />}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
@@ -46,7 +46,7 @@ export function TemplatePicker({
         }}
       >
         {t('newTask.useTemplate')}
-      </Button>
+      </ToolbarMenuButton>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={close}>
         {templates.map(template => (
           <MenuItem

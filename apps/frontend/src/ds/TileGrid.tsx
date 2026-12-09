@@ -234,7 +234,7 @@ export function BoardCard({
         sx={{
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
+          gap: 0.5,
           minHeight: 24,
           mt: 'auto'
         }}
@@ -248,7 +248,12 @@ export function BoardCard({
             mr: 'auto'
           }}
         >
-          <Typography variant="caption" color="textSecondary" noWrap>
+          <Typography
+            variant="caption"
+            color="textSecondary"
+            noWrap
+            sx={{ flexShrink: 0 }}
+          >
             {meta}
           </Typography>
           {forYou && <TintChip label={forYou} tint="primary" />}
@@ -277,8 +282,9 @@ function TintChip({
     <Chip
       size="small"
       label={label}
+      // Cut short before the open count beside it, on a narrow card.
       sx={{
-        flexShrink: 0,
+        minWidth: 0,
         height: 20,
         fontSize: 11,
         color: `${tint}.main`,

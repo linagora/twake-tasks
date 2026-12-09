@@ -132,6 +132,7 @@ export function PageCrumbs({
   steps,
   current,
   heading = false,
+  subtitle,
   actions
 }: {
   origin: Origin
@@ -139,12 +140,14 @@ export function PageCrumbs({
   current?: ReactNode
   /** The breadcrumb is the page's title, with its actions beside it. */
   heading?: boolean
+  /** A line right under the title. */
+  subtitle?: ReactNode
   actions?: ReactNode
 }): ReactElement {
   const { t } = useI18n()
   return (
     <CrumbSlot>
-      <CrumbRow actions={actions}>
+      <CrumbRow actions={actions} subtitle={subtitle}>
         <Crumbs
           label={t('page.breadcrumb')}
           origin={origin}
