@@ -290,13 +290,14 @@ export function CountBadge({
   children: ReactNode
 }): ReactElement {
   if (count === 0) return <>{children}</>
-  // Clear of the 12px right margin of the nav icon.
+  // Clear of the 12px right margin of the nav icon. The doubled `&` outranks
+  // the active nav link's rule that paints every span in the primary color.
   return (
     <Badge
       color="error"
       badgeContent={count}
       max={99}
-      sx={{ '& .MuiBadge-badge': { right: 12 } }}
+      sx={{ '&& .MuiBadge-badge': { right: 12, color: 'error.contrastText' } }}
     >
       {children}
     </Badge>
