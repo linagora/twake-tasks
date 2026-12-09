@@ -80,6 +80,9 @@ interface Route<I, P, Q, B, T, E extends string> {
   onRequest?: onRequestHookHandler
   config?: FastifyContextConfig
   logSerializers?: Record<string, (value: never) => unknown>
+  // A read whose handler waits on another service: its access check and its
+  // stores take their own transactions, so no connection waits with it.
+  callsOut?: boolean
   handler: (request: {
     identity: I
     params: P
@@ -142,7 +145,10 @@ export function registerRoutes<I, E extends string>(
       projectAccessCheck(route, deps.checkProjectAccess)
     // A stream would hold its transaction open for as long as it lasts.
     const share =
-      checkAccess && route.method === 'GET' && !route.config?.stream
+      checkAccess &&
+      route.method === 'GET' &&
+      !route.config?.stream &&
+      !route.callsOut
         ? deps.shareTransaction
         : undefined
     const status = route.status ?? 200

@@ -404,3 +404,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: the links hide a task on a board the person cannot open, but the history showed its key.
 - Scope: `historyEntries` in `tasks/history.ts`, used by the history and the task details routes.
+
+## 2026-12-09, [Architecture] A read that calls another service shares no transaction
+
+- Decision: amends "A read checks access and answers in one transaction" (2026-11-24). A GET route marked `callsOut` runs its access check and its stores in their own transactions, and waits on the other service between them, holding no connection. The people search of the share dialog is the only one: it waits on the common contacts search.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the contacts search ran inside the shared transaction, so a slow contacts service held pooled connections for up to its timeout, and enough searches could empty the pool.
+- Scope: `infra/route.ts`, `GET /boards/:boardId/sharing/people`. That route pays for two transactions instead of one.
