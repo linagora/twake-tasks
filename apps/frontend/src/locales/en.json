@@ -1111,7 +1111,7 @@
   "agenda": {
     "subtaskOf": "Sub-task of %{title}",
     "today": "Today",
-    "upcoming": "Upcoming",
+    "upcoming": "Future",
     "mine": "My tasks",
     "noDate": "No date",
     "overdue": "Late",

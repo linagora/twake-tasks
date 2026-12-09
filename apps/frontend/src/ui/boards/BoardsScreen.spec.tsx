@@ -23,7 +23,7 @@ describe('BoardsScreen', () => {
       await screen.findByRole('navigation', { name: 'Where the page is' })
     )
     expect(
-      crumbs.getByRole('heading', { level: 1, name: 'Boards' })
+      crumbs.getByRole('heading', { level: 1, name: 'All boards' })
     ).toHaveAttribute('aria-current', 'page')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(
@@ -53,7 +53,7 @@ describe('BoardsScreen', () => {
     const { router } = renderRoute('/', { boardsApi })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Boards' })
+      await screen.findByRole('heading', { level: 1, name: 'All boards' })
     ).toBeInTheDocument()
     expect(
       boardNames(await screen.findByRole('list', { name: 'All boards' }))

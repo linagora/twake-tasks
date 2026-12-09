@@ -262,3 +262,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier
 - Why: to fill a roadmap without leaving the Gantt layout.
 - Scope: the Gantt layout only; the other details of the task (assignees, labels, priority) are set from its panel, as for a task added from a Kanban column.
+
+## 2026-12-09, [UI] The sidebar takes the designers' icons and names, and a page title keeps its place
+
+- Decision: the sidebar's Boards entry is named "All boards" and Upcoming "Future", as are their page titles, breadcrumbs and shortcut help; the URLs stay `/` and `/upcoming`. All boards and every board the sidebar lists (under All boards, in Recent and in Favorites) show the designers' board icon, a check circle in a rounded square, which twake-icons lacks and the app draws from the frame; Future shows twake-icons' calendar with its grid of days, and Settings its outlined gear. The Recent and Favorites titles take the caption type in the secondary text colour, with 16px around them as in the frame, and the divider before Archives 24px. A page's title row has the same padding with or without actions or a subtitle, so that the title sits at the same height on every page. All boards keeps its fold arrow beside the +, which the frame does not show.
+- Decided by: agent, from the designers' feedback on the sidebar (Figma frame 84:5736 of the TwakeProject file), to be confirmed by Khaled Ferjani. Keeping the fold arrow follows the rule that the redesign removes no feature (epic [#1002](https://github.com/linagora/twake-tasks/issues/1002)). The frame's "All Board" and "Favorite" are read as "All boards" and "Favorites".
+- Why: the sidebar's icons, names and section titles did not match the design, and the title moved down by 8px on pages with actions, such as Upcoming next to Today.
+- Scope: `AppShell`, `ds/AppFrame` (`SidebarNav`, `SidebarSection`, `SidebarShelves`), `ds/CrumbBar` `CrumbRow` (every page header, the embed's too), `Crumbs`, `Shortcuts`, the name of Upcoming in every locale. The board search results and the embed's list of boards keep "Boards"; the toasts saying a board is "back in Boards" keep their wording.

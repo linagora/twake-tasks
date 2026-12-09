@@ -2,17 +2,16 @@ import {
   Archive,
   Bell,
   Bottom,
-  Calendar,
+  CalendarPermissions,
   CalendarToday,
   Check,
   Filter,
-  Gear,
   HelpOutlined,
   Logout,
-  Mosaic,
   Plus,
   Profile,
   Right,
+  Setting,
   Trash
 } from '@linagora/twake-icons'
 import {
@@ -23,7 +22,6 @@ import {
   ListItemText,
   MenuItem,
   MenuList,
-  Nav,
   NavIcon,
   NavItem,
   NavText,
@@ -54,13 +52,14 @@ import {
   NavActions,
   OneLineNavText,
   SidebarButton,
+  SidebarNav,
   SidebarSection,
   SidebarShelves,
   TopBar,
   TopBarSearch
 } from '@/ds/AppFrame'
 import { useContrast } from '@/ds/contrast'
-import { HomeIcon } from '@/ds/HomeIcon'
+import { BoardNavIcon } from '@/ds/BoardNavIcon'
 import { Icon } from '@/ds/Icon'
 import { MenuButton, PhoneFab } from '@/ds/PhoneShell'
 import { displayName } from '@/domain/person'
@@ -366,10 +365,14 @@ function AppNav({
   const unread = useUnreadNotifications().data ?? 0
 
   return (
-    <Nav aria-label={t('app.mainMenu')}>
+    <SidebarNav aria-label={t('app.mainMenu')}>
       <BoardsNav boardsLit={boardsLit} boardLit={boardLit} />
       <AppNavLink to="/today" icon={CalendarToday} label={t('agenda.today')} />
-      <AppNavLink to="/upcoming" icon={Calendar} label={t('agenda.upcoming')} />
+      <AppNavLink
+        to="/upcoming"
+        icon={CalendarPermissions}
+        label={t('agenda.upcoming')}
+      />
       <AppNavLink to="/mine" icon={Profile} label={t('agenda.mine')} />
       <FiltersNav />
       <AppNavLink
@@ -379,7 +382,7 @@ function AppNav({
         count={unread}
         countLabel={t('notifications.unread', { count: unread })}
       />
-    </Nav>
+    </SidebarNav>
   )
 }
 
@@ -429,7 +432,7 @@ function ShelfLinks({ archivesLit }: { archivesLit: boolean }): ReactElement {
       <SidebarShelves label={t('settings.title')} divided={false}>
         <NavItem>
           <SidebarLink to="/settings">
-            <NavIcon icon={Gear} />
+            <NavIcon icon={Setting} />
             <NavText>{t('settings.title')}</NavText>
           </SidebarLink>
         </NavItem>
@@ -490,9 +493,9 @@ function FoldButton({
   )
 }
 
-// Boards, then each active board under it, as the address books of Twake
-// Contacts; its arrow folds them away and its + makes a board. Folded, Boards
-// stays lit on a board.
+// All boards, then each active board under it, as the address books of Twake
+// Contacts; its arrow folds them away and its + makes a board. Folded, All
+// boards stays lit on a board.
 function BoardsNav({
   boardsLit,
   boardLit
@@ -535,8 +538,8 @@ function BoardsNav({
         }
       >
         <SidebarLink to="/" active={boardsLit && (folded || !boardLit)}>
-          <NavIcon icon={HomeIcon} />
-          <NavText>{t('boards.title')}</NavText>
+          <NavIcon icon={BoardNavIcon} />
+          <NavText>{t('boards.allBoards')}</NavText>
         </SidebarLink>
       </NavItem>
       {!folded &&
@@ -546,7 +549,7 @@ function BoardsNav({
               to={`/boards/${board.id}`}
               active={board.id === boardLit}
             >
-              <NavIcon icon={Mosaic} />
+              <NavIcon icon={BoardNavIcon} />
               <OneLineNavText>{board.name}</OneLineNavText>
             </SidebarLink>
           </NavItem>
@@ -626,7 +629,7 @@ function Recent(): ReactElement | null {
       {recent.map(board => (
         <NavItem key={board.id}>
           <SidebarLink to={`/boards/${board.id}`} active={false}>
-            <NavIcon icon={Mosaic} />
+            <NavIcon icon={BoardNavIcon} />
             <NavText>{boardName(board)}</NavText>
           </SidebarLink>
         </NavItem>
@@ -667,7 +670,7 @@ function Favorites({
                 onOpen(board.id)
             }}
           >
-            <NavIcon icon={Mosaic} />
+            <NavIcon icon={BoardNavIcon} />
             <NavText>{boardName(board)}</NavText>
           </SidebarLink>
         </NavItem>

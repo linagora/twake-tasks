@@ -279,11 +279,19 @@ describe('AppShell', () => {
           .map(link => link.getAttribute('href'))
       )
     ).toEqual([['/archives'], ['/settings'], ['/bin']])
-    expect(nav.getByRole('link', { name: 'Upcoming' })).toHaveAttribute(
+    expect(nav.getAllByRole('link').map(link => link.textContent)).toEqual([
+      'All boards',
+      'Today',
+      'Future',
+      'My tasks',
+      'Filters',
+      'Notifications'
+    ])
+    expect(nav.getByRole('link', { name: 'Future' })).toHaveAttribute(
       'aria-current',
       'page'
     )
-    expect(nav.getByRole('link', { name: 'Boards' })).not.toHaveAttribute(
+    expect(nav.getByRole('link', { name: 'All boards' })).not.toHaveAttribute(
       'aria-current'
     )
   })
@@ -301,7 +309,7 @@ describe('AppShell', () => {
     expect(
       within(screen.getByRole('list', { name: 'Main menu' })).getByRole(
         'link',
-        { name: 'Boards' }
+        { name: 'All boards' }
       )
     ).not.toHaveAttribute('aria-current')
   })
@@ -362,7 +370,7 @@ describe('AppShell', () => {
       await screen.findByRole('list', { name: 'Favorites' })
     )
     const favourite = await favourites.findByRole('link', { name: 'Launch' })
-    const boards = nav.getByRole('link', { name: 'Boards' })
+    const boards = nav.getByRole('link', { name: 'All boards' })
     expect(boards).toHaveAttribute('aria-current', 'page')
     fireEvent.click(nav.getByRole('button', { name: 'Unfold boards' }))
     const listed = await nav.findByRole('link', { name: 'Launch' })
@@ -406,7 +414,7 @@ describe('AppShell', () => {
       expect(
         within(screen.getByRole('list', { name: 'Main menu' })).getByRole(
           'link',
-          { name: 'Boards' }
+          { name: 'All boards' }
         )
       ).not.toHaveAttribute('aria-current')
     }
@@ -463,7 +471,7 @@ describe('AppShell', () => {
       'aria-current',
       'page'
     )
-    expect(nav.getByRole('link', { name: 'Boards' })).not.toHaveAttribute(
+    expect(nav.getByRole('link', { name: 'All boards' })).not.toHaveAttribute(
       'aria-current'
     )
   })
@@ -666,7 +674,7 @@ describe('AppShell', () => {
     ).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('fr')
     await waitFor(() => {
-      expect(document.title).toBe('Tableaux - Twake Project')
+      expect(document.title).toBe('Tous les tableaux - Twake Project')
     })
   })
 })

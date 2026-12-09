@@ -4,8 +4,8 @@ import { createContext, type ReactElement, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router'
 
 import { CrumbRow, CrumbSlot, CrumbStep, CrumbTrail } from '@/ds/CrumbBar'
+import { BoardNavIcon } from '@/ds/BoardNavIcon'
 import { CutTooltip } from '@/ds/CutTooltip'
-import { HomeIcon } from '@/ds/HomeIcon'
 import { Icon, type IconProps } from '@/ds/Icon'
 import { PageTitle } from '@/ds/PageHeader'
 import { useI18n } from '@/ui/i18n/useI18n'
@@ -33,7 +33,7 @@ export const BoardStepsContext = createContext<Crumb[] | null>(null)
 
 export function useBoardsOrigin(): Origin {
   const { t } = useI18n()
-  return { icon: HomeIcon, label: t('boards.title'), to: '/' }
+  return { icon: BoardNavIcon, label: t('boards.allBoards'), to: '/' }
 }
 
 export function useArchivesOrigin(): Origin {

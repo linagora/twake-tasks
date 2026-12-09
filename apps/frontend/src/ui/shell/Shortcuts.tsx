@@ -22,7 +22,7 @@ import { useNavigate } from 'react-router'
 import { useI18n } from '@/ui/i18n/useI18n'
 
 const GO = {
-  b: { path: '/', label: 'boards.title' },
+  b: { path: '/', label: 'boards.allBoards' },
   t: { path: '/today', label: 'agenda.today' },
   u: { path: '/upcoming', label: 'agenda.upcoming' },
   m: { path: '/mine', label: 'agenda.mine' },

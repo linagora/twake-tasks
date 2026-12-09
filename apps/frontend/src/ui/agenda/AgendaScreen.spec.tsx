@@ -381,7 +381,7 @@ describe('AgendaScreen', () => {
     expect(router.state.location.search).toBe(`?new=task&due=${day(1)}`)
   })
 
-  it('shows the next seven days on Upcoming', async () => {
+  it('shows the next seven days on Future', async () => {
     const { boardsApi } = boards()
     renderRoute('/today', { boardsApi })
 
@@ -389,7 +389,7 @@ describe('AgendaScreen', () => {
       within(await screen.findByRole('list', { name: 'Main menu' })).getByRole(
         'link',
         {
-          name: 'Upcoming'
+          name: 'Future'
         }
       )
     )

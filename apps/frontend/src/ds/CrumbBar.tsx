@@ -68,16 +68,12 @@ export function CrumbRow({
         alignItems: 'center',
         columnGap: 2,
         rowGap: 1,
-        py: actions ? 1 : 0
+        py: 1
       }}
     >
-      <Box
-        sx={{
-          flex: TITLE_FLEX,
-          minWidth: 0,
-          ...(subtitle && { pt: 2, pb: 1 })
-        }}
-      >
+      {/* With or without actions or a subtitle, so that the title stays put
+          from page to page: a title alone fills the strip's 72px. */}
+      <Box sx={{ flex: TITLE_FLEX, minWidth: 0, pt: 2, pb: 1.5 }}>
         {children}
         {subtitle && (
           <Typography variant="body2" color="textSecondary">

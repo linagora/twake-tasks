@@ -301,7 +301,7 @@ describe('the board hero', () => {
     const crumbs = within(
       hero.getByRole('navigation', { name: 'Where the page is' })
     )
-    expect(crumbs.getByRole('link', { name: 'Boards' })).toBeInTheDocument()
+    expect(crumbs.getByRole('link', { name: 'All boards' })).toBeInTheDocument()
     expect(
       crumbs.getByRole('heading', { level: 1, name: 'Launch' })
     ).toHaveAttribute('aria-current', 'page')
@@ -336,7 +336,7 @@ describe('the board hero', () => {
       ).toHaveFocus()
     })
 
-    fireEvent.click(hero.getByRole('link', { name: 'Boards' }))
+    fireEvent.click(hero.getByRole('link', { name: 'All boards' }))
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -395,7 +395,7 @@ describe('the board hero', () => {
     expect(
       await crumbs.findByRole('heading', { level: 1, name: 'Launch' })
     ).toBeInTheDocument()
-    expect(crumbs.getByRole('link', { name: 'Boards' })).toBeInTheDocument()
+    expect(crumbs.getByRole('link', { name: 'All boards' })).toBeInTheDocument()
     expect(hero.getByTestId('board-icon')).toBeInTheDocument()
   })
 
