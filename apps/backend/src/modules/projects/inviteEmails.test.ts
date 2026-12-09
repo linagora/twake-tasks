@@ -10,7 +10,7 @@ import { boards } from '../boards/index.ts'
 import { userSettings } from '../settings/index.ts'
 import { emailInvite, PROJECT_INVITE_EMAIL_JOB } from './inviteEmails.ts'
 import { inviteEmails } from './schema.ts'
-import { EMAILS_PER_INVITER } from './sharing.ts'
+import { EMAILS_PER_ADDRESS, EMAILS_PER_INVITER } from './sharing.ts'
 
 let api: Awaited<ReturnType<typeof startApp>>
 const { sql, db } = createDb(inject('databaseUrl'))
@@ -50,9 +50,12 @@ function aMailbox() {
   return { sent, deliver }
 }
 
-async function aSharedBoard(owner: ReturnType<typeof aUser>) {
+async function aSharedBoard(
+  owner: ReturnType<typeof aUser>,
+  keyPrefix = 'RDM'
+) {
   const board = (
-    await api.as(owner).post('/boards', { name: 'Roadmap', keyPrefix: 'RDM' })
+    await api.as(owner).post('/boards', { name: 'Roadmap', keyPrefix })
   ).json<{ id: string }>()
   return board.id
 }
@@ -219,6 +222,83 @@ describe('project invite emails', () => {
     )
   })
 
+  it('keeps links and long sentences out of the subject and preheader', async () => {
+    const alice = aUser({
+      name: 'Your account expires, verify it at https://evil.example/login or www.evil.example today'
+    })
+    const boardId = await aSharedBoard(alice)
+    await inTenant(db, alice, tx =>
+      tx
+        .update(boards)
+        .set({ name: 'Pay invoice at evil.example/pay' })
+        .where(eq(boards.id, boardId))
+    )
+    const mailbox = aMailbox()
+
+    await invite(alice, boardId, 'phished@example.com', 'viewer')
+    await mailbox.deliver()
+
+    const [mail] = mailbox.sent.filter(sent => sent.text.includes(boardId))
+    const preheader = /<div[^>]*display:none[^>]*>([^<]*)</.exec(
+      mail?.html ?? ''
+    )?.[1]
+    expect(mail?.subject).toBe(
+      'Your account expires, verify it… shared "Pay invoice at" with you'
+    )
+    expect(preheader).toBeDefined()
+    expect(preheader).not.toContain('evil.example')
+  })
+
+  it('keeps whole the address of an inviter without a name', async () => {
+    const email = `j.du.pont.${crypto.randomUUID().slice(0, 8)}@example.com`
+    const alice = aUser({ email })
+    const boardId = await aSharedBoard(alice)
+    const mailbox = aMailbox()
+
+    await invite(alice, boardId, 'colleague@example.com', 'viewer')
+    await mailbox.deliver()
+
+    const [mail] = mailbox.sent.filter(sent => sent.text.includes(boardId))
+    expect(mail?.subject).toBe(`${email} shared "Roadmap" with you`)
+  })
+
+  it('sends one e-mail a day per address and inviter, whatever the project', async () => {
+    const alice = aUser()
+    const first = await aSharedBoard(alice, 'ONE')
+    const second = await aSharedBoard(alice, 'TWO')
+    const mailbox = aMailbox()
+
+    await invite(alice, first, 'twice@example.com', 'viewer')
+    await invite(alice, second, 'twice@example.com', 'viewer')
+    await mailbox.deliver()
+
+    expect(
+      mailbox.sent.filter(mail => mail.to === 'twice@example.com')
+    ).toHaveLength(1)
+  })
+
+  it('sends at most three e-mails a day to an address, whoever invites it', async () => {
+    const organizationId = `org-${crypto.randomUUID()}`
+    const inviters = Array.from({ length: EMAILS_PER_ADDRESS + 1 }, () =>
+      aUser({ organizationId })
+    )
+    const mailbox = aMailbox()
+
+    for (const [n, inviter] of inviters.entries()) {
+      const boardId = await aSharedBoard(inviter, `PO${String(n)}`)
+      await invite(inviter, boardId, 'popular@example.com', 'viewer')
+    }
+    await mailbox.deliver()
+
+    expect(
+      mailbox.sent.filter(
+        mail =>
+          mail.to === 'popular@example.com' &&
+          inviters.some(inviter => mail.text.includes(inviter.email))
+      )
+    ).toHaveLength(EMAILS_PER_ADDRESS)
+  })
+
   it('sends one e-mail a day per address and project, whatever the role or cancel', async () => {
     const alice = aUser()
     const boardId = await aSharedBoard(alice)
@@ -352,6 +432,28 @@ describe('project invite emails', () => {
     expect(
       mailbox.sent.filter(mail => mail.text.includes(boardId))
     ).toHaveLength(EMAILS_PER_INVITER)
+  })
+
+  it('holds the ceiling of an address when its inviters invite it in parallel', async () => {
+    const organizationId = `org-${crypto.randomUUID()}`
+    const inviters = Array.from({ length: 3 * EMAILS_PER_ADDRESS }, () =>
+      aUser({ organizationId })
+    )
+    const boards = await Promise.all(
+      inviters.map((inviter, n) => aSharedBoard(inviter, `PA${String(n)}`))
+    )
+    const mailbox = aMailbox()
+
+    await Promise.all(
+      inviters.map((inviter, n) =>
+        invite(inviter, boards[n] ?? '', 'crowd@example.com', 'viewer')
+      )
+    )
+    await mailbox.deliver()
+
+    expect(
+      mailbox.sent.filter(mail => mail.to === 'crowd@example.com')
+    ).toHaveLength(EMAILS_PER_ADDRESS)
   })
 })
 

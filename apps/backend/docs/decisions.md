@@ -390,3 +390,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: a token taken from one email could stop every email, and a token that leaked kept working for good. The unsubscribe page offers `all` only on the links of the daily summary and the digest, which are made for `all`.
 - Scope: `settings/notificationPreferences.ts`, the notification emails, the daily summary and the digest. The old column goes in a later contract migration, which ends the links of the emails sent before.
+
+## 2026-12-09, [Tech] An invite email names the inviter and the board in short, without links
+
+- Decision: in the subject and the preheader of an invite email, the inviter's name, the board and the project lose any URL, `www.` text and domain name, and are cut to 32 characters. An email address stays whole. The body keeps the full names. An address gets at most one invite email a day for each project and for each inviter, and three a day in all, within the inviter's organization as row level security shows it.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: anyone can name a board or themselves with a sentence and a link and send it from the app's address. The limit per address and project let one sender send one email per project they made.
+- Scope: `projects/inviteEmails.ts`, `mayEmail` in `projects/sharing.ts`. A board name that holds a domain like text (`notes.md`) loses it in the subject.

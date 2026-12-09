@@ -83,10 +83,13 @@ type Suggestion = z.infer<typeof suggestedPerson>
 export const EMAILS_PER_ADDRESS_WINDOW_MS = 24 * 60 * 60 * 1000
 export const EMAILS_PER_INVITER_WINDOW_MS = 60 * 60 * 1000
 export const EMAILS_PER_INVITER = 20
+export const EMAILS_PER_ADDRESS = 3
 
 // Anyone can make a board and invite any address, so the e-mail is limited
-// to one per address and project a day, and 20 an hour per inviter. The
-// invite itself is recorded either way.
+// to one per address a day for each project and for each inviter, three per
+// address a day in all, and 20 an hour per inviter. Row level security
+// counts the e-mails of the inviter's tenant only. The invite itself is
+// recorded either way.
 async function mayEmail(
   tx: Tx,
   projectId: string,
@@ -100,16 +103,28 @@ async function mayEmail(
     .delete(inviteEmails)
     .where(lt(inviteEmails.sentAt, since(EMAILS_PER_ADDRESS_WINDOW_MS)))
   const [sameAddress] = await tx
-    .select({ n: count() })
+    .select({
+      n: count(),
+      here: count(
+        sql`case when ${or(
+          eq(inviteEmails.projectId, projectId),
+          eq(inviteEmails.invitedBy, inviter)
+        )} then 1 end`
+      )
+    })
     .from(inviteEmails)
     .where(
       and(
-        eq(inviteEmails.projectId, projectId),
         eq(inviteEmails.email, email),
         gt(inviteEmails.sentAt, since(EMAILS_PER_ADDRESS_WINDOW_MS))
       )
     )
-  if (sameAddress && sameAddress.n > 0) return false
+  if (
+    sameAddress &&
+    (sameAddress.here > 0 || sameAddress.n >= EMAILS_PER_ADDRESS)
+  ) {
+    return false
+  }
   const [byInviter] = await tx
     .select({ n: count() })
     .from(inviteEmails)
@@ -228,9 +243,13 @@ export function createSharingStore(db: Db, pendingInvites = 0) {
         // it runs, so it tells the role current at delivery.
         if (existing?.role === role) return
         await bumpProjects(tx, [project.id])
-        // Serialises one inviter's requests, so the ceiling holds in parallel.
+        // Serialises one inviter's requests, then the e-mails to one address,
+        // so both ceilings hold in parallel.
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtextextended(${identity.userId}, 0))`
+        )
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`invite_emails:${email}`}, 0))`
         )
         if (!(await mayEmail(tx, project.id, email, identity.userId))) return
         await tx.insert(inviteEmails).values({
