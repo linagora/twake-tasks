@@ -1,9 +1,11 @@
+import { DrizzleQueryError } from 'drizzle-orm'
 import { readFileSync } from 'node:fs'
 import { pino } from 'pino'
 import { describe, expect, it, vi } from 'vitest'
 import { openStream } from '../testing/stream.ts'
 import { createChanges, versionStreams } from './changes.ts'
 import { createServer } from './http.ts'
+import { loggedError } from './logger.ts'
 import { createMetrics } from './metrics.ts'
 
 interface LogLine {
@@ -15,7 +17,7 @@ interface LogLine {
 function serverLoggingTo(lines: LogLine[], proxyHops?: number) {
   return createServer({
     logger: pino(
-      {},
+      { serializers: { err: loggedError } },
       {
         write: (line: string) => {
           lines.push(JSON.parse(line) as LogLine)
@@ -130,6 +132,69 @@ describe('the server', () => {
       'Route GET:/unsubscribe not found'
     )
     expect(JSON.stringify(lines)).not.toContain('secret-token')
+  })
+
+  it('logs a failed query with its SQL and its cause, without its parameters', async () => {
+    const lines: LogLine[] = []
+    const app = serverLoggingTo(lines)
+    app.post('/unsubscribe', () => {
+      throw new Error('store failed', {
+        cause: new DrizzleQueryError(
+          'update preferences set muted = $1 where token = $2',
+          ['all', 'secret-token\n    at a line of its own'],
+          new Error('connection refused')
+        )
+      })
+    })
+
+    const response = await app.inject({ method: 'POST', url: '/unsubscribe' })
+
+    expect(response.statusCode).toBe(500)
+    const logged = JSON.stringify(lines)
+    expect(logged).toContain('update preferences set muted = $1')
+    expect(logged).toContain('connection refused')
+    expect(logged).not.toContain('secret-token')
+    expect(logged).not.toContain('a line of its own')
+  })
+
+  it('logs a failed query without its parameters wherever the error holds it', () => {
+    const failed = (query: string) =>
+      new DrizzleQueryError(query, ['secret-token'], new Error('refused'))
+    const holding = Object.assign(new Error('wrapped'), {
+      original: failed('select $1')
+    })
+    let deep: Error = failed('select $2')
+    for (let depth = 0; depth < 10; depth++) {
+      deep = new Error('deeper', { cause: deep })
+    }
+    const lines: LogLine[] = []
+    const { log } = serverLoggingTo(lines)
+
+    for (const err of [
+      new AggregateError([failed('select $3')], 'several'),
+      holding,
+      deep,
+      failed("select name ~ 'a$&' and $4")
+    ]) {
+      log.error({ err }, 'failed')
+    }
+
+    const logged = JSON.stringify(lines)
+    expect(logged).not.toContain('secret-token')
+    for (const kept of ['$1', '$2', '$3', "name ~ 'a$&' and $4"]) {
+      expect(logged).toContain(`Failed query: select ${kept}`)
+    }
+  })
+
+  it('logs what was thrown when it is not an error', () => {
+    const lines: (LogLine & { err?: unknown })[] = []
+    const { log } = serverLoggingTo(lines)
+    const thrown = { code: 'E1', params: ['kept'] }
+
+    for (const err of ['a string', null, thrown]) log.error({ err }, 'failed')
+
+    expect(lines.map(line => line.err)).toEqual(['a string', null, thrown])
+    expect(thrown.params).toEqual(['kept'])
   })
 
   it('answers a query cut off by a timeout as unavailable, and logs it', async () => {

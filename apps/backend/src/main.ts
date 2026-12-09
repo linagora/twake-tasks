@@ -17,6 +17,7 @@ import {
 } from './infra/db.ts'
 import { ldapRestClient } from './infra/ldapRest.ts'
 import { startErrorReporting } from './infra/errorReporting.ts'
+import { loggedError } from './infra/logger.ts'
 import { createMailer } from './infra/mail.ts'
 import { createMetrics } from './infra/metrics.ts'
 import { connectRedis } from './infra/rateLimit.ts'
@@ -57,7 +58,10 @@ const stopErrorReporting = config.SENTRY_DSN
     })
   : undefined
 const limits = rateLimits(config)
-const logger = pino({ level: config.LOG_LEVEL })
+const logger = pino({
+  level: config.LOG_LEVEL,
+  serializers: { err: loggedError }
+})
 const spaces = config.SPACE_INTEGRATION === 'true'
 const metrics = config.METRICS_ENABLED ? createMetrics() : undefined
 

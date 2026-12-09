@@ -418,3 +418,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: a follower of a task got the key of a task on a board they cannot open, in the app and by email.
 - Scope: `shownName` in `tasks/history.ts`, used by `historyEntries`, `notifications/store.ts` and `notifications/notificationEmails.ts`.
+
+## 2026-12-09, [Tech] A logged query error keeps its SQL, not its parameters
+
+- Decision: the backend's logger writes a failed query with its SQL and its cause, without the parameters. This holds for every log line that carries an error, for the message of a request answered 500 or 503, and for the reason a parked event takes to the dead letter queue when its retry fails.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the parameters hold what people wrote and the tokens of their links, such as the unsubscribe token, and anyone who reads the logs could read them. Sentry already gets the error without them.
+- Scope: `infra/logger.ts`, the logger made in `main.ts`, the error handler of `infra/http.ts`, the retries of `events/parking.ts`. A failed query is harder to replay from the logs alone.
