@@ -376,3 +376,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: nothing bounded them, and `GET /filters` counts the tasks of every saved filter in one statement, which grows with each filter.
 - Scope: `views/filters.ts`, `too_many_filters` in the API contract, the frontend filter dialog, `docs/configuration.md`.
+
+## 2026-12-09, [Tech] The request log leaves out the query string
+
+- Decision: the backend logs the path of a request without its query string, as the frontend's nginx already does.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: an unsubscribe link carries its token in the query string, and anyone who reads the logs could replay it.
+- Scope: the request serializer of `infra/http.ts`, for every route. Sentry already drops query strings.
