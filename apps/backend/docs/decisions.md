@@ -278,3 +278,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: GitHub's hosted runners are shared by the whole organization; when other repositories fill them, the checks and the release images wait in the queue.
 - Scope: `.github/workflows`, both apps.
+
+## 2026-12-09, [Infra] Closing a pull request cancels its runs
+
+- Decision: when a pull request is merged or closed, the runs still queued or running on its last commit are cancelled, except those the closing itself starts.
+- Decided by: Khaled Ferjani in chat
+- Why: a merged pull request's checks kept the runners busy while the release images waited.
+- Scope: `.github/workflows`; runs on `main` and on tags are not touched.
