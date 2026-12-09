@@ -54,6 +54,7 @@ export async function buildApp(deps: {
         | 'mentionsPerComment'
         | 'pendingReminders'
         | 'pendingInvites'
+        | 'savedFilters'
       >
     | undefined
 }) {
@@ -109,7 +110,8 @@ export async function buildApp(deps: {
         db: deps.db,
         requireIdentity,
         searchAllowedOrigins: deps.searchAllowedOrigins,
-        searchMinLength: deps.searchMinLength
+        searchMinLength: deps.searchMinLength,
+        savedFilters: deps.limits?.savedFilters ?? 0
       })
       registerNotifications(api, { db: deps.db, requireIdentity })
       registerSettings(api, { db: deps.db, requireIdentity })

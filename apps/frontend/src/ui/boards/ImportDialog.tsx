@@ -17,6 +17,8 @@ import { isAdmin, type Board } from '@/domain/board'
 import {
   guessMapping,
   IMPORT_FIELDS,
+  IMPORT_LABEL_LIMIT,
+  labelCount,
   readRow,
   type ImportedRow,
   type ImportField,
@@ -187,6 +189,8 @@ function MapStep({
     header.trim() === '' ? t('csv.column', { number: index + 1 }) : header
   )
   const titled = mapping.title !== undefined
+  const tooManyLabels =
+    labelCount(rows.map(({ row }) => row)) > IMPORT_LABEL_LIMIT
 
   return (
     <>
@@ -238,6 +242,11 @@ function MapStep({
             {t('csv.willSkip', { smart_count: skipped.length })}
           </Typography>
         )}
+        {tooManyLabels && (
+          <Typography role="alert" color="error" className="u-mt-1">
+            {t('csv.tooManyLabels', { max: IMPORT_LABEL_LIMIT })}
+          </Typography>
+        )}
         {importing.isError && (
           <Typography role="alert" color="error" className="u-mt-1">
             {t('csv.failed')}
@@ -251,7 +260,9 @@ function MapStep({
         </Button>
         <Button
           variant="contained"
-          disabled={importing.isPending || !titled || rows.length === 0}
+          disabled={
+            importing.isPending || !titled || rows.length === 0 || tooManyLabels
+          }
           onClick={() => {
             importing.mutate(
               rows.map(({ row }) => row),

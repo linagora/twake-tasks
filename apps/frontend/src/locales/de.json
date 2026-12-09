@@ -1055,6 +1055,7 @@
     "due": "Fällig",
     "save": "Filter speichern",
     "saveFailed": "Der Filter konnte nicht gespeichert werden.",
+    "tooMany": "Sie haben zu viele gespeicherte Filter. Löschen Sie einige, bevor Sie einen weiteren speichern.",
     "assignees": {
       "any": "Beliebig",
       "me": "Mich",
@@ -1195,6 +1196,7 @@
     "needTitle": "Wählen Sie die Spalte mit den Titeln.",
     "previewMore": "Und %{smart_count} weitere Aufgabe |||| Und %{smart_count} weitere Aufgaben",
     "willSkip": "%{smart_count} Zeile wird übersprungen. |||| %{smart_count} Zeilen werden übersprungen.",
+    "tooManyLabels": "Die Datei nennt mehr als %{max} Labels. Importieren Sie höchstens %{max} verschiedene Labels auf einmal.",
     "failed": "Der Import ist fehlgeschlagen. Es wurde nichts importiert.",
     "submit": "%{smart_count} Aufgabe importieren |||| %{smart_count} Aufgaben importieren",
     "done": "%{smart_count} Aufgabe importiert. |||| %{smart_count} Aufgaben importiert.",

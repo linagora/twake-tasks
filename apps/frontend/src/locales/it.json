@@ -1055,6 +1055,7 @@
     "due": "Scadenza",
     "save": "Salva filtro",
     "saveFailed": "Impossibile salvare il filtro.",
+    "tooMany": "Hai troppi filtri salvati. Eliminane alcuni prima di salvarne un altro.",
     "assignees": {
       "any": "Qualsiasi",
       "me": "Io",
@@ -1195,6 +1196,7 @@
     "needTitle": "Scegli la colonna che contiene i titoli.",
     "previewMore": "E %{smart_count} altra attività |||| E altre %{smart_count} attività",
     "willSkip": "%{smart_count} riga verrà saltata. |||| %{smart_count} righe verranno saltate.",
+    "tooManyLabels": "Il file nomina più di %{max} etichette. Importa al massimo %{max} etichette diverse alla volta.",
     "failed": "L’importazione non è riuscita. Non è stato importato nulla.",
     "submit": "Importa %{smart_count} attività |||| Importa %{smart_count} attività",
     "done": "%{smart_count} attività importata. |||| %{smart_count} attività importate.",

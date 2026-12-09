@@ -134,6 +134,7 @@ const configSchema = z
     RATE_LIMIT_MENTIONS_PER_COMMENT: limit(20),
     RATE_LIMIT_PENDING_REMINDERS: limit(100),
     RATE_LIMIT_PENDING_INVITES: limit(200),
+    RATE_LIMIT_SAVED_FILTERS: limit(100),
     RATE_LIMIT_NOTIFICATION_EMAILS_MAX: limit(10),
     RATE_LIMIT_NOTIFICATION_EMAILS_WINDOW_SECONDS: seconds(600),
     RATE_LIMIT_REFUSED_TOKENS_MAX: limit(30),
@@ -213,6 +214,7 @@ export interface RateLimits {
   mentionsPerComment: number
   pendingReminders: number
   pendingInvites: number
+  savedFilters: number
   notificationEmails: Budget
   address: {
     refusedTokens: Budget
@@ -235,6 +237,7 @@ export function rateLimits(config: Config): RateLimits {
     mentionsPerComment: config.RATE_LIMIT_MENTIONS_PER_COMMENT,
     pendingReminders: config.RATE_LIMIT_PENDING_REMINDERS,
     pendingInvites: config.RATE_LIMIT_PENDING_INVITES,
+    savedFilters: config.RATE_LIMIT_SAVED_FILTERS,
     notificationEmails: budget(config, 'NOTIFICATION_EMAILS'),
     address: {
       refusedTokens: budget(config, 'REFUSED_TOKENS'),

@@ -264,6 +264,26 @@ describe('importing tasks', () => {
     expect((await boardOf(alice, board.id)).tasks).toEqual([])
   })
 
+  it('refuses more than a hundred labels, counting a name once in any case', async () => {
+    const alice = aUser()
+    const board = await aBoard(alice)
+    const labelled = (count: number) =>
+      Array.from({ length: 3 }, (_, row) => ({
+        title: `Task ${String(row)}`,
+        labels: Array.from(
+          { length: 50 },
+          (_, index) => `Label  ${String((row * 50 + index) % count)}`
+        ).map((name, index) => (index % 2 ? name.toUpperCase() : name))
+      }))
+
+    const tooMany = await importRows(alice, board.id, labelled(101))
+    const enough = await importRows(alice, board.id, labelled(100))
+
+    expect(tooMany.statusCode).toBe(400)
+    expect(enough.statusCode).toBe(200)
+    expect((await boardOf(alice, board.id)).labels).toHaveLength(100)
+  })
+
   it('imports a thousand rows in one request', async () => {
     const alice = aUser()
     const board = await aBoard(alice)

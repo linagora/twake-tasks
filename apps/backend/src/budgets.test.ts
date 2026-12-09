@@ -24,12 +24,14 @@ beforeAll(async () => {
   api = await startApp({
     limits: limitsWith({
       RATE_LIMIT_COMMENTS_MAX: '2',
+      RATE_LIMIT_TASK_CREATES_MAX: '3',
       RATE_LIMIT_SEARCH_MAX: '3',
       RATE_LIMIT_OTHER_APP_SEARCH_MAX: '1',
       RATE_LIMIT_OPEN_STREAMS: '2',
       RATE_LIMIT_MENTIONS_PER_COMMENT: '2',
       RATE_LIMIT_PENDING_REMINDERS: '2',
-      RATE_LIMIT_PENDING_INVITES: '2'
+      RATE_LIMIT_PENDING_INVITES: '2',
+      RATE_LIMIT_SAVED_FILTERS: '2'
     })
   })
   baseUrl = await api.listen()
@@ -82,6 +84,25 @@ describe('per user budgets', () => {
     expect(Number(third.headers['retry-after'])).toBeGreaterThan(0)
     expect(task.statusCode).toBe(201)
     expect(elsewhere.statusCode).toBe(201)
+  })
+
+  it('count a duplicated task as a created one', async () => {
+    const alice = aUser()
+    const { boardId, taskId } = await aTaskOf(alice)
+    const duplicate = () =>
+      api
+        .as(alice)
+        .post(`/boards/${boardId}/tasks/${taskId}/duplicate`, { title: 'Copy' })
+    await duplicate()
+    await duplicate()
+
+    const third = await duplicate()
+    const created = await api
+      .as(alice)
+      .post(`/boards/${boardId}/tasks`, { sectionId: null, title: 'Next' })
+
+    expect(third.statusCode).toBe(429)
+    expect(created.statusCode).toBe(429)
   })
 
   it('give a search token of another app the lower budget', async () => {
@@ -157,6 +178,27 @@ describe('caps', () => {
     expect(third.json()).toEqual({ error: 'too_many_invites' })
     expect(newRole.statusCode).toBe(202)
     expect(again.statusCode).toBe(202)
+  })
+
+  it('refuse a saved filter past the cap of a user, and free a place when one goes', async () => {
+    const alice = aUser()
+    const bob = aUser()
+    const save = (user: TestUser) =>
+      api
+        .as(user)
+        .post('/filters', { name: 'Urgent', criteria: { priority: [1] } })
+    const first = (await save(alice)).json<{ id: string }>()
+    await save(alice)
+
+    const third = await save(alice)
+    const bobs = await save(bob)
+    await api.as(alice).delete(`/filters/${first.id}`)
+    const again = await save(alice)
+
+    expect(third.statusCode).toBe(409)
+    expect(third.json()).toEqual({ error: 'too_many_filters' })
+    expect(bobs.statusCode).toBe(201)
+    expect(again.statusCode).toBe(201)
   })
 })
 

@@ -18,6 +18,7 @@ export type Refusal =
   | 'too_many_mentions'
   | 'too_many_reminders'
   | 'too_many_invites'
+  | 'too_many_filters'
   | 'label_taken'
   | 'section_name_taken'
   | 'last_admin'

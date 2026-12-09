@@ -38,7 +38,11 @@ import {
 } from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 
-import type { FilterCriteria, SavedFilter } from '@/application/boards'
+import {
+  ApiError,
+  type FilterCriteria,
+  type SavedFilter
+} from '@/application/boards'
 import { ClosableTitle } from '@/ds/ClosableTitle'
 import { DialogForm } from '@/ds/DialogForm'
 import { DiscardDialog } from '@/ds/DiscardDialog'
@@ -678,7 +682,10 @@ export function FilterForm({
             </Properties>
             {save.isError && (
               <Typography role="alert" variant="body2" color="error">
-                {t('filters.saveFailed')}
+                {save.error instanceof ApiError &&
+                save.error.code === 'too_many_filters'
+                  ? t('filters.tooMany')
+                  : t('filters.saveFailed')}
               </Typography>
             )}
           </Stack>

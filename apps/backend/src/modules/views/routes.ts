@@ -36,10 +36,11 @@ export function registerViews(
     requireIdentity: RequireIdentity
     searchAllowedOrigins: readonly string[]
     searchMinLength: number
+    savedFilters: number
   }
 ): ViewRoute[] {
   const store = createViewStore(deps.db)
-  const filterStore = createFilterStore(deps.db)
+  const filterStore = createFilterStore(deps.db, deps.savedFilters)
   const routes: ViewRoute[] = [
     defineRoute({
       method: 'GET',

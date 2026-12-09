@@ -174,7 +174,7 @@ const filtersOf = (identity: Identity) =>
 const filterOf = (identity: Identity, filterId: string) =>
   and(eq(savedFilters.id, filterId), filtersOf(identity))
 
-export function createFilterStore(db: Db) {
+export function createFilterStore(db: Db, savedFiltersCap = 0) {
   return {
     listFilters(identity: Identity, zone: string | null) {
       const today = todayIn(zone)
@@ -229,6 +229,19 @@ export function createFilterStore(db: Db) {
 
     createFilter(identity: Identity, name: string, criteria: Criteria) {
       return writeOrRefuse(db, identity, async tx => {
+        if (savedFiltersCap > 0) {
+          // Two filters saved together would both count one place left.
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtextextended(${`saved_filters:${identity.organizationId ?? ''}:${identity.userId}`}, 0))`
+          )
+          const [saved] = await tx
+            .select({ count: count() })
+            .from(savedFilters)
+            .where(filtersOf(identity))
+          if ((saved?.count ?? 0) >= savedFiltersCap) {
+            throw new Refused('too_many_filters')
+          }
+        }
         const [row] = await tx
           .insert(savedFilters)
           .values({

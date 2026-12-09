@@ -1055,6 +1055,7 @@
     "due": "Échéance",
     "save": "Enregistrer le filtre",
     "saveFailed": "Impossible d’enregistrer le filtre.",
+    "tooMany": "Vous avez trop de filtres enregistrés. Supprimez-en avant d’en enregistrer un autre.",
     "assignees": {
       "any": "Tous",
       "me": "Moi",
@@ -1195,6 +1196,7 @@
     "needTitle": "Choisissez la colonne qui contient les titres.",
     "previewMore": "Et %{smart_count} autre tâche |||| Et %{smart_count} autres tâches",
     "willSkip": "%{smart_count} ligne sera ignorée. |||| %{smart_count} lignes seront ignorées.",
+    "tooManyLabels": "Le fichier nomme plus de %{max} étiquettes. Importez au plus %{max} étiquettes différentes à la fois.",
     "failed": "L'import a échoué. Rien n'a été importé.",
     "submit": "Importer %{smart_count} tâche |||| Importer %{smart_count} tâches",
     "done": "%{smart_count} tâche importée. |||| %{smart_count} tâches importées.",

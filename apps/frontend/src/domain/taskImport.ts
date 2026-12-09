@@ -1,7 +1,18 @@
 import type { Priority } from '@/domain/board'
 
 export const IMPORT_LIMIT = 1000
+export const IMPORT_LABEL_LIMIT = 100
 export const IMPORT_MAX_BYTES = 2 * 1024 * 1024
+
+/** The different label names of the rows, case and spacing ignored. */
+export const labelCount = (rows: { labels?: string[] }[]): number =>
+  new Set(
+    rows.flatMap(row =>
+      (row.labels ?? [])
+        .map(name => name.trim().replace(/\s+/g, ' ').toLowerCase())
+        .filter(Boolean)
+    )
+  ).size
 
 export const IMPORT_FIELDS = [
   'title',

@@ -39,9 +39,26 @@ export const importRow = z.strictObject({
   dueTime: z.iso.time({ precision: -1 }).optional()
 })
 
-export const boardImport = z.object({
-  rows: z.array(importRow).min(1).max(IMPORT_LIMIT)
-})
+/** Different label names one import may name, case and spacing ignored. */
+export const IMPORT_LABEL_LIMIT = 100
+
+const labelKey = (name: string) =>
+  name.trim().replace(/\s+/g, ' ').toLowerCase()
+
+export const boardImport = z
+  .object({
+    rows: z.array(importRow).min(1).max(IMPORT_LIMIT)
+  })
+  .refine(
+    ({ rows }) =>
+      new Set(
+        rows
+          .flatMap(row => row.labels ?? [])
+          .map(labelKey)
+          .filter(key => key !== '')
+      ).size <= IMPORT_LABEL_LIMIT,
+    { message: `At most ${String(IMPORT_LABEL_LIMIT)} labels`, path: ['rows'] }
+  )
 
 export const importResponse = z.object({
   imported: z.number(),
