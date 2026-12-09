@@ -341,3 +341,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: each description parsed for up to 250 ms inside the transaction that holds the board lock, so one import of 1,000 rows could hold the board and the event loop for minutes.
 - Scope: `importTasks`, `plainTexts` in `tasks/markdown.ts`. Search reads the markdown of a description past the budget until it is edited.
+
+## 2026-12-09, [Architecture] Task links are written one at a time per component of the link graph
+
+- Decision: adding or removing a task link takes a transaction advisory lock on each component of the link graph its two tasks belong to, keyed by the smallest task id of the component. It reads the components over every link of the tenant, as the cycle check does, and reads them again once the locks are held, until it holds them all. When a component changed meanwhile, it releases its locks through a savepoint and takes them all again, so the locks are always taken in the order of their keys. It takes them after the board locks and after its checks, and takes no board lock after them. This replaces "Task links of an organization are added one at a time", and the part of "A link locks the other task's board again when that task moved meanwhile" that takes the advisory lock first.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the lock was keyed by the organization, so every B2C link shared one key, and it was taken before the board locks. A link waiting for a busy board held up every other B2C person's links until they timed out. Two links can only close a cycle together through tasks already linked to their ends, so they always share a component; a removal can split one, so it takes the lock too.
+- Scope: `addLink`, `removeLink`. Links in unrelated components no longer wait for each other, in an organization or without one. A trashed task purged for good drops its links without the lock.
