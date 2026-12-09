@@ -591,9 +591,11 @@ describe('AppShell', () => {
       name: 'Mark all as read'
     })
     await act(() => Promise.resolve())
-    expect(
-      nav.getByRole('link', { name: 'Notifications, 1 unread' })
-    ).toBeInTheDocument()
+    const active = nav.getByRole('link', { name: 'Notifications, 1 unread' })
+    // The count stays readable on its red badge while the link is active.
+    expect(within(active).getByText('1')).not.toHaveStyle({
+      color: 'var(--twake-palette-primary-main)'
+    })
 
     fireEvent.click(markAll)
 
