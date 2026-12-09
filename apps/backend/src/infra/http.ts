@@ -43,7 +43,20 @@ export function createServer(deps: {
     )
   }
   const app = Fastify({
-    loggerInstance: deps.logger,
+    // The query string is not logged: an unsubscribe link carries its token in it.
+    loggerInstance: deps.logger.child(
+      {},
+      {
+        serializers: {
+          req: (request: FastifyRequest) => ({
+            method: request.method,
+            url: pathOf(request.url),
+            host: request.host,
+            remoteAddress: request.ip
+          })
+        }
+      }
+    ),
     trustProxy: (_address, hop) => hop < proxyHops,
     // Only a uuid is taken from the caller, since the id ends up in events
     // and in a uuid column.
@@ -53,7 +66,7 @@ export function createServer(deps: {
         ? sent.toLowerCase()
         : randomUUID()
     },
-    logController: new LogController({
+    logController: new PathLogController({
       disableRequestLogging: request => isProbe(request.url)
     })
   })
@@ -146,6 +159,16 @@ export function createServer(deps: {
 }
 
 const uuid = z.uuid()
+
+const pathOf = (url: string) => url.split('?', 1)[0] ?? ''
+
+// Fastify's own line for a request no route answers holds the whole URL.
+class PathLogController extends LogController {
+  override routeNotFound(request: FastifyRequest) {
+    if (this.isLogDisabled(request)) return
+    request.log.info(`Route ${request.method}:${pathOf(request.url)} not found`)
+  }
+}
 
 const isProbe = (url: string) =>
   url.startsWith('/health/') || url === '/metrics'

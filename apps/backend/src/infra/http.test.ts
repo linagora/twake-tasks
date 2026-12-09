@@ -104,6 +104,34 @@ describe('the server', () => {
     ).toEqual(['Failed query: select title from tasks'])
   })
 
+  it('logs the path of a request without its query string, which may hold a token', async () => {
+    const lines: LogLine[] = []
+    const app = serverLoggingTo(lines)
+    app.post('/unsubscribe', () => {
+      throw new Error('Failed query')
+    })
+
+    await app.inject({ method: 'POST', url: '/unsubscribe?token=secret-token' })
+
+    const logged = JSON.stringify(lines)
+    expect(logged).toContain('"url":"/unsubscribe"')
+    expect(logged).not.toContain('secret-token')
+  })
+
+  it('logs a request no route answers without its query string', async () => {
+    const lines: LogLine[] = []
+    const app = serverLoggingTo(lines)
+    app.post('/unsubscribe', () => ({}))
+
+    const response = await app.inject('/unsubscribe?token=secret-token')
+
+    expect(response.statusCode).toBe(404)
+    expect(lines.map(line => line.msg)).toContain(
+      'Route GET:/unsubscribe not found'
+    )
+    expect(JSON.stringify(lines)).not.toContain('secret-token')
+  })
+
   it('answers a query cut off by a timeout as unavailable, and logs it', async () => {
     const lines: LogLine[] = []
     const app = serverLoggingTo(lines)

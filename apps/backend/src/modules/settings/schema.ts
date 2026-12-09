@@ -1,5 +1,12 @@
 import type { NotificationKind } from '@twake-tasks/api-contract'
-import { integer, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import {
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  unique,
+  uuid
+} from 'drizzle-orm/pg-core'
 
 export const theme = pgEnum('theme', ['light', 'dark', 'auto'])
 
@@ -27,9 +34,27 @@ export const notificationPreferences = pgTable('notification_preferences', {
   emailFrequency: emailFrequency('email_frequency')
     .notNull()
     .default('instant'),
-  // Proves an unsubscribe link came from an email sent to this person.
+  // The token of the links of emails sent before unsubscribeTokens, which
+  // stops any kind. New emails carry a token of unsubscribeTokens.
   unsubscribeToken: uuid('unsubscribe_token').notNull().unique().defaultRandom()
 })
+
+// Proves an unsubscribe link came from an email of that kind sent to this
+// person. Dropped when the person turns that kind back on, so a link that
+// leaked stops working.
+export const unsubscribeTokens = pgTable(
+  'unsubscribe_tokens',
+  {
+    token: uuid().primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => notificationPreferences.userId, {
+        onDelete: 'cascade'
+      }),
+    kind: text().$type<NotificationKind | 'all'>().notNull()
+  },
+  table => [unique().on(table.userId, table.kind)]
+)
 
 // A person's Twake Workplace settings follow them across organizations, so
 // they sit outside row level security, keyed by email as common settings is.

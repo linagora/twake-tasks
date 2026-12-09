@@ -4,7 +4,7 @@ import { createDb } from '../../infra/db.ts'
 import type { Mail } from '../../infra/mail.ts'
 import { createScheduler } from '../../scheduler/scheduler.ts'
 import { aUser, joinBoard, startApp, type TestUser } from '../../testing/app.ts'
-import { userSettings } from '../settings/index.ts'
+import { unsubscribeTokenOf, userSettings } from '../settings/index.ts'
 import {
   emailDailySummary,
   NOTIFICATION_DAILY_JOB
@@ -676,6 +676,67 @@ describe('notification settings', () => {
     expect(
       (await api.as(bob).get('/settings/notifications')).json()
     ).toMatchObject({ mutedEmail: ['changes'], emailFrequency: 'instant' })
+  })
+
+  async function aOneClickLink() {
+    const { alice, bob, board, path } = await aFollowedTask()
+    const mailbox = aMailbox()
+    await api.as(alice).patch(path, { priority: 1 })
+    await mailbox.deliver()
+    const [mail] = mailsTo(mailbox.sent, bob, board.id)
+    const url = /<https:\/\/tasks\.example\.com(\/api\/[^>]+)>/.exec(
+      mail?.headers?.['List-Unsubscribe'] ?? ''
+    )?.[1]
+    return { bob, url: url ?? '' }
+  }
+
+  it('stops only the kind of email its link came from', async () => {
+    const { bob, url } = await aOneClickLink()
+
+    const response = await api.inject({
+      method: 'POST',
+      url: url.replace('kind=changes', 'kind=all')
+    })
+
+    expect(response.statusCode).toBe(404)
+    expect(
+      (await api.as(bob).get('/settings/notifications')).json()
+    ).toMatchObject({ mutedEmail: [], emailFrequency: 'instant' })
+  })
+
+  it('makes a new link once the person turns the email back on', async () => {
+    const { bob, url } = await aOneClickLink()
+    await api.inject({ method: 'POST', url })
+    await api.as(bob).put('/settings/notifications', {
+      mutedInApp: [],
+      mutedEmail: [],
+      emailFrequency: 'instant'
+    })
+
+    const again = await api.inject({ method: 'POST', url })
+    const fresh = await db.transaction(tx =>
+      unsubscribeTokenOf(tx, bob.userId, 'changes')
+    )
+
+    expect(again.statusCode).toBe(404)
+    expect(url).not.toContain(fresh)
+  })
+
+  it('still takes the link of an email sent before links were bound to a kind', async () => {
+    const { bob } = await aOneClickLink()
+    const [kept] = await sql<{ token: string }[]>`
+      select unsubscribe_token as token from notification_preferences
+      where user_id = ${bob.userId}`
+
+    const response = await api.inject({
+      method: 'POST',
+      url: `/api/settings/notifications/unsubscribe?token=${kept?.token ?? ''}&kind=comments`
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(
+      (await api.as(bob).get('/settings/notifications')).json()
+    ).toMatchObject({ mutedEmail: ['comments'] })
   })
 
   it('refuses a link no email carried', async () => {
