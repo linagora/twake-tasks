@@ -197,6 +197,7 @@
     "deleteBoardForGood": "Supprimer définitivement %{name}",
     "deleteBoardForGoodTitle": "Supprimer définitivement « %{name} » ?",
     "deleteBoardForGoodText": "Le tableau et toutes ses tâches sont supprimés pour tout le monde. Il ne pourra pas être restauré.",
+    "emptyBoardTrash": "Vider la corbeille de %{name}",
     "boardRestored": "« %{name} » est restauré"
   },
   "boards": {

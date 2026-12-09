@@ -197,6 +197,7 @@
     "deleteBoardForGood": "Elimina definitivamente %{name}",
     "deleteBoardForGoodTitle": "Eliminare definitivamente “%{name}”?",
     "deleteBoardForGoodText": "La bacheca e tutte le sue attività vengono eliminate per tutti. Non potrà essere ripristinata.",
+    "emptyBoardTrash": "Svuota il cestino di %{name}",
     "boardRestored": "“%{name}” ripristinata"
   },
   "boards": {

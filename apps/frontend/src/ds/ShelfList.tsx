@@ -9,7 +9,8 @@ const shelfGrid = {
   columnGap: 2,
   gridTemplateColumns: {
     xs: 'minmax(0, 1fr) auto',
-    md: '5rem minmax(0, 1fr) 6rem 4rem 10rem 11rem 7rem'
+    // Room for Restore and Delete for good side by side.
+    md: '5rem minmax(0, 1fr) 6rem 4rem 10rem 11rem 9.5rem'
   },
   px: 1.5
 } as const

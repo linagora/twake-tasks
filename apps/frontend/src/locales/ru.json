@@ -197,6 +197,7 @@
     "deleteBoardForGood": "Удалить %{name} навсегда",
     "deleteBoardForGoodTitle": "Удалить «%{name}» навсегда?",
     "deleteBoardForGoodText": "Доска и все её задачи будут удалены для всех. Её нельзя будет восстановить.",
+    "emptyBoardTrash": "Очистить корзину доски %{name}",
     "boardRestored": "«%{name}» восстановлена"
   },
   "boards": {

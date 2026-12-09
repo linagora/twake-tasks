@@ -197,6 +197,7 @@
     "deleteBoardForGood": "Delete %{name} for good",
     "deleteBoardForGoodTitle": "Delete “%{name}” for good?",
     "deleteBoardForGoodText": "The board and all its tasks are deleted for everyone. It can't be restored.",
+    "emptyBoardTrash": "Empty the trash of %{name}",
     "boardRestored": "“%{name}” is restored"
   },
   "boards": {

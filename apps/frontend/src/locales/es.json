@@ -197,6 +197,7 @@
     "deleteBoardForGood": "Eliminar %{name} definitivamente",
     "deleteBoardForGoodTitle": "¿Eliminar «%{name}» definitivamente?",
     "deleteBoardForGoodText": "El tablero y todas sus tareas se eliminan para todos. No se podrá restaurar.",
+    "emptyBoardTrash": "Vaciar la papelera de %{name}",
     "boardRestored": "«%{name}» restaurado"
   },
   "boards": {

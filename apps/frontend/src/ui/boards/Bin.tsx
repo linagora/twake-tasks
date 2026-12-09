@@ -1,15 +1,23 @@
 import { Restore, Trash } from '@linagora/twake-icons'
-import { Alert, Button, Link, Typography } from '@linagora/twake-mui'
+import {
+  Alert,
+  Button,
+  IconButton,
+  Link,
+  Tooltip,
+  Typography
+} from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
 
 import type { HiddenTask } from '@/application/boards'
 import { LabelChip } from '@/ds/Columns'
+import { ConfirmDialog } from '@/ds/ConfirmDialog'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { Icon } from '@/ds/Icon'
 import { ShelfHeader, ShelfList, ShelfRow, ShelfWhen } from '@/ds/ShelfList'
 import { Toast } from '@/ds/Toast'
-import { isEditable, type BoardSummary } from '@/domain/board'
+import { isAdmin, isEditable, type BoardSummary } from '@/domain/board'
 import { listBoards } from '@/domain/boardList'
 import { ago, daysLeft } from '@/ui/boards/Archive'
 import { BinnedBoards } from '@/ui/boards/BinnedBoards'
@@ -146,18 +154,61 @@ function BoardTrash({
   onRestored: (task: HiddenTask, failed: boolean) => void
 }): ReactElement {
   const { t } = useI18n()
+  // As on the board's own trash: only its admins delete for good.
+  const purgeable = isAdmin(board.role)
+  const [emptying, setEmptying] = useState(false)
+  const empty = useBoardChange(board.id, api => api.emptyTrash(board.id))
   return (
     <section className="u-mb-2">
-      <Typography variant="subtitle1" component="h2" className="u-mb-half">
-        <Link
-          component={RouterLink}
-          to={`/boards/${board.id}/trash`}
-          color="inherit"
-          underline="hover"
-        >
-          {name}
-        </Link>
-      </Typography>
+      <div className="u-flex u-flex-items-center u-mb-half">
+        <Typography variant="subtitle1" component="h2">
+          <Link
+            component={RouterLink}
+            to={`/boards/${board.id}/trash`}
+            color="inherit"
+            underline="hover"
+          >
+            {name}
+          </Link>
+        </Typography>
+        {purgeable && (
+          <Button
+            variant="text"
+            size="small"
+            color="error"
+            className="u-ml-auto"
+            aria-label={t('bin.emptyBoardTrash', { name })}
+            onClick={() => {
+              empty.reset()
+              setEmptying(true)
+            }}
+          >
+            {t('archive.emptyTrashAction')}
+          </Button>
+        )}
+      </div>
+      {emptying && (
+        <ConfirmDialog
+          labels={{
+            title: t('archive.emptyTrashTitle'),
+            text: t('archive.emptyTrashText', { smart_count: tasks.length }),
+            cancel: t('archive.cancel'),
+            confirm: t('archive.emptyTrashAction')
+          }}
+          pending={empty.isPending}
+          error={empty.isError && t('archive.purgeFailed')}
+          onCancel={() => {
+            setEmptying(false)
+          }}
+          onConfirm={() => {
+            empty.mutate(undefined, {
+              onSuccess: () => {
+                setEmptying(false)
+              }
+            })
+          }}
+        />
+      )}
       <ShelfHeader
         columns={[
           t('layout.task'),
@@ -173,6 +224,7 @@ function BoardTrash({
             key={task.id}
             boardId={board.id}
             task={task}
+            purgeable={purgeable}
             onRestored={failed => {
               onRestored(task, failed)
             }}
@@ -186,10 +238,12 @@ function BoardTrash({
 function BinTask({
   boardId,
   task,
+  purgeable,
   onRestored
 }: {
   boardId: string
   task: HiddenTask
+  purgeable: boolean
   onRestored: (failed: boolean) => void
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -197,65 +251,110 @@ function BinTask({
   const restore = useBoardChange(boardId, api =>
     api.restoreTask(boardId, task.id)
   )
+  const [purging, setPurging] = useState(false)
+  const purge = useBoardChange(boardId, api =>
+    api.deleteForGood(boardId, task.id)
+  )
   const left = daysLeft(task.at)
 
   return (
-    <ShelfRow
-      label={`${task.key} ${task.title}`}
-      taskKey={task.key}
-      title={
-        <Link
-          component="button"
-          variant="body2"
-          color="inherit"
-          underline="none"
-          className="u-ta-left"
-          onClick={() => {
-            void navigate(`/boards/${boardId}/trash?task=${task.key}`)
+    <>
+      <ShelfRow
+        label={`${task.key} ${task.title}`}
+        taskKey={task.key}
+        title={
+          <Link
+            component="button"
+            variant="body2"
+            color="inherit"
+            underline="none"
+            className="u-ta-left"
+            onClick={() => {
+              void navigate(`/boards/${boardId}/trash?task=${task.key}`)
+            }}
+          >
+            {task.title}
+          </Link>
+        }
+        people={
+          task.assignees.length > 0 && <Assignees people={task.assignees} />
+        }
+        priority={
+          task.priority !== null && <PriorityChip priority={task.priority} />
+        }
+        labels={task.labels.map(label => (
+          <LabelChip key={label.id} name={label.name} color={label.color} />
+        ))}
+        when={
+          <ShelfWhen
+            date={momentFormat(lang).format(new Date(task.at))}
+            ago={ago(task.at, lang)}
+            note={t('archive.daysLeft', { smart_count: left })}
+            tone={left <= 3 ? 'error' : left <= 7 ? 'warning' : 'textSecondary'}
+          />
+        }
+        action={
+          <>
+            <Button
+              variant="secondary"
+              size="small"
+              startIcon={<Icon icon={Restore} />}
+              disabled={restore.isPending}
+              aria-label={t('archive.restoreTask', { key: task.key })}
+              onClick={() => {
+                // Not mutate's callbacks, which the row's unmounting drops.
+                restore.mutateAsync(undefined).then(
+                  () => {
+                    onRestored(false)
+                  },
+                  () => {
+                    onRestored(true)
+                  }
+                )
+              }}
+            >
+              {t('archive.restore')}
+            </Button>
+            {purgeable && (
+              <Tooltip title={t('archive.deleteForGood')}>
+                <IconButton
+                  size="small"
+                  className="u-ml-half"
+                  aria-label={t('archive.deleteForGoodTask', { key: task.key })}
+                  onClick={() => {
+                    purge.reset()
+                    setPurging(true)
+                  }}
+                >
+                  <Icon icon={Trash} />
+                </IconButton>
+              </Tooltip>
+            )}
+          </>
+        }
+      />
+      {purging && (
+        <ConfirmDialog
+          labels={{
+            title: t('archive.deleteForGoodTitle', { key: task.key }),
+            text: t('archive.deleteForGoodText'),
+            cancel: t('archive.cancel'),
+            confirm: t('archive.deleteForGood')
           }}
-        >
-          {task.title}
-        </Link>
-      }
-      people={
-        task.assignees.length > 0 && <Assignees people={task.assignees} />
-      }
-      priority={
-        task.priority !== null && <PriorityChip priority={task.priority} />
-      }
-      labels={task.labels.map(label => (
-        <LabelChip key={label.id} name={label.name} color={label.color} />
-      ))}
-      when={
-        <ShelfWhen
-          date={momentFormat(lang).format(new Date(task.at))}
-          ago={ago(task.at, lang)}
-          note={t('archive.daysLeft', { smart_count: left })}
-          tone={left <= 3 ? 'error' : left <= 7 ? 'warning' : 'textSecondary'}
-        />
-      }
-      action={
-        <Button
-          variant="secondary"
-          size="small"
-          startIcon={<Icon icon={Restore} />}
-          disabled={restore.isPending}
-          aria-label={t('archive.restoreTask', { key: task.key })}
-          onClick={() => {
-            // Not mutate's callbacks, which the row's unmounting drops.
-            restore.mutateAsync(undefined).then(
-              () => {
-                onRestored(false)
-              },
-              () => {
-                onRestored(true)
+          pending={purge.isPending}
+          error={purge.isError && t('archive.purgeFailed')}
+          onCancel={() => {
+            setPurging(false)
+          }}
+          onConfirm={() => {
+            purge.mutate(undefined, {
+              onSuccess: () => {
+                setPurging(false)
               }
-            )
+            })
           }}
-        >
-          {t('archive.restore')}
-        </Button>
-      }
-    />
+        />
+      )}
+    </>
   )
 }
