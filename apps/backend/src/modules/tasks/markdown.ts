@@ -457,3 +457,14 @@ export function plainText(markdown: string, budget = BUDGET): string {
     ''
   )
 }
+
+// One deadline for the whole batch: the documents after it keep their markup.
+export function plainTexts(markdowns: string[], budget: number): string[] {
+  const deadline = performance.now() + budget
+  return markdowns.map(markdown =>
+    plainText(
+      markdown,
+      Math.max(0, Math.min(BUDGET, deadline - performance.now()))
+    )
+  )
+}

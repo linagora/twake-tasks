@@ -22,8 +22,11 @@ import {
   tasks
 } from '../boards/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
-import { plainText } from './markdown.ts'
+import { plainTexts } from './markdown.ts'
 import { MAX_DEPTH } from './tasks.ts'
+
+// In milliseconds of the event loop, for every description of one import.
+const PARSE_BUDGET = 1000
 
 type ImportRow = z.output<typeof wire.importRow>
 
@@ -341,6 +344,11 @@ export function createImportExportStore(db: Db) {
 
     // One transaction: every row that can be placed is created, or none.
     importTasks(identity: Identity, boardId: string, rows: ImportRow[]) {
+      // Parsed before the transaction, which holds the board lock.
+      const descriptionTexts = plainTexts(
+        rows.map(row => row.description ?? ''),
+        PARSE_BUDGET
+      )
       return writeOrRefuse(db, identity, async tx => {
         await checkRole(tx, identity, boardId, 'editor')
         const admin = (await roleOn(tx, identity.userId, boardId)) === 'admin'
@@ -459,7 +467,7 @@ export function createImportExportStore(db: Db) {
                   number: numbers.get(index) ?? 0,
                   title: row.title,
                   description,
-                  descriptionText: plainText(description),
+                  descriptionText: descriptionTexts[index] ?? '',
                   priority: row.priority ?? null,
                   dueDate: row.dueDate ?? null,
                   dueTime: row.dueDate ? (row.dueTime ?? null) : null,

@@ -334,3 +334,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: the stream checked access only when it opened, so a removed person kept learning when the board changed. A read per version would cost one query per open stream for every write to a busy board; reading at most once per stream every 10 seconds bounds that, and keeps the RabbitMQ live exchange as it is.
 - Scope: `versionStreams` and the `/boards/:boardId/events` route, `liveBoards`. A removed reader may still get the versions of the next 10 seconds.
+
+## 2026-12-09, [Tech] An import reads its descriptions before its transaction, within one budget
+
+- Decision: `importTasks` reads the plain text of every description before it opens its transaction, so before it locks the board. All descriptions of one import share one budget of 1 s of parsing; a description past it keeps its markdown as its plain text, as one past its own 250 ms budget already did.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: each description parsed for up to 250 ms inside the transaction that holds the board lock, so one import of 1,000 rows could hold the board and the event loop for minutes.
+- Scope: `importTasks`, `plainTexts` in `tasks/markdown.ts`. Search reads the markdown of a description past the budget until it is edited.
