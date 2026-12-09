@@ -145,7 +145,7 @@ describe('board backgrounds', () => {
     expect(dialog.queryByRole('list', { name: 'Covers' })).toBeNull()
   })
 
-  it('fades the cover out to the left, the title on the page itself', async () => {
+  it('fades the cover out to the right, the title on the page itself', async () => {
     const board = aBoard({ background: 'dawn' })
     renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
 
@@ -155,7 +155,7 @@ describe('board backgrounds', () => {
       screen.getByRole('navigation', { name: 'Where the page is' })
     )
     expect(cover).toHaveStyle({
-      maskImage: 'linear-gradient(to right, transparent, black 75%)'
+      maskImage: 'linear-gradient(to left, transparent, black 75%)'
     })
   })
 

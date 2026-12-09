@@ -128,7 +128,7 @@ function Pill({
 
 /**
  * A board's header: its title and numbers on the page, its cover filling the
- * right part and fading out to the left. It collapses into a bar while the
+ * left part and fading out to the right. It collapses into a bar while the
  * page scrolls, and expands back at the top.
  */
 export function BoardHero({
@@ -179,11 +179,11 @@ export function BoardHero({
             minWidth: 0,
             // The frame's page has room at its top, under the strip; an embed none.
             ...(embedded && { mb: 1 }),
-            // To the right edge of the content, where the picture ends.
+            // To the left edge of the content, where the picture starts.
             ...(picture && {
               flexBasis: { xs: 'calc(100% + 16px)', sm: 'calc(100% + 24px)' },
-              mr: { xs: -2, sm: -3 },
-              pr: { xs: 2, sm: 3 }
+              ml: { xs: -2, sm: -3 },
+              pl: { xs: 2, sm: 3 }
             })
           }}
         >
@@ -194,14 +194,14 @@ export function BoardHero({
               sx={theme => ({
                 ...backdropOf(picture),
                 position: 'absolute',
-                inset: '0 0 0 40%',
-                maskImage: 'linear-gradient(to right, transparent, black 75%)',
+                inset: '0 40% 0 0',
+                maskImage: 'linear-gradient(to left, transparent, black 75%)',
                 // On a phone the numbers span the width: the picture fades out
                 // above them too.
                 ...(numbers && {
                   [theme.breakpoints.down('sm')]: {
                     maskImage:
-                      'linear-gradient(to right, transparent, black 75%), linear-gradient(black calc(100% - 128px), transparent calc(100% - 80px))',
+                      'linear-gradient(to left, transparent, black 75%), linear-gradient(black calc(100% - 128px), transparent calc(100% - 80px))',
                     maskComposite: 'intersect'
                   }
                 }),
