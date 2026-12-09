@@ -17,7 +17,7 @@ export interface Crumb {
   relative?: boolean
 }
 
-/** Where a page starts the breadcrumb from: Boards, Today, My tasks… */
+/** Where a page starts the breadcrumb from: All boards, Today, My tasks… */
 export interface Origin extends Crumb {
   icon: IconProps['icon']
 }

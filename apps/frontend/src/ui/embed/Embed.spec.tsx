@@ -45,7 +45,7 @@ describe('the embedded view', () => {
       ])
     })
 
-    const list = await screen.findByRole('list', { name: 'Boards' })
+    const list = await screen.findByRole('list', { name: 'All boards' })
     expect(
       within(list)
         .getAllByRole('link')

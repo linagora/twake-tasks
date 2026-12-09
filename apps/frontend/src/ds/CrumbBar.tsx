@@ -58,6 +58,12 @@ export function CrumbRow({
   subtitle?: ReactNode
   children: ReactNode
 }): ReactElement {
+  // The same padding with or without actions, so that the title stays put
+  // from page to page. From md up, in the frame, a title alone fills the
+  // strip's 72px, as one with a subtitle does; phones and the embed stay
+  // compact.
+  const framed = useContext(CrumbHostContext) !== null
+  const wide = (space: number) => (framed ? { xs: 0, md: space } : 0)
   return (
     <Box
       sx={{
@@ -68,12 +74,17 @@ export function CrumbRow({
         alignItems: 'center',
         columnGap: 2,
         rowGap: 1,
-        py: 1
+        py: wide(1)
       }}
     >
-      {/* With or without actions or a subtitle, so that the title stays put
-          from page to page: a title alone fills the strip's 72px. */}
-      <Box sx={{ flex: TITLE_FLEX, minWidth: 0, pt: 2, pb: 1.5 }}>
+      <Box
+        sx={{
+          flex: TITLE_FLEX,
+          minWidth: 0,
+          pt: subtitle ? 2 : wide(2),
+          pb: subtitle ? (framed ? { xs: 1, md: 1.5 } : 1) : wide(1.5)
+        }}
+      >
         {children}
         {subtitle && (
           <Typography variant="body2" color="textSecondary">

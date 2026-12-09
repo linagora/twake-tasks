@@ -412,6 +412,7 @@ export function SidebarSection({
       subheader={
         <ListSubheader
           component="div"
+          disableSticky
           sx={{
             bgcolor: 'transparent',
             px: 2,

@@ -307,7 +307,7 @@ export function BoardsScreen({
           </BoardSection>
         )}
         {!archives && all.length > 0 && (
-          <BoardSection title={t('boards.allBoards')}>
+          <BoardSection title={t('boards.title')}>
             <CreateCard
               icon={<Icon icon={Plus} size={20} />}
               title={t('boards.createCard')}

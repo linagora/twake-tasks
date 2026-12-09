@@ -56,7 +56,7 @@ describe('BoardsScreen', () => {
       await screen.findByRole('heading', { level: 1, name: 'All boards' })
     ).toBeInTheDocument()
     expect(
-      boardNames(await screen.findByRole('list', { name: 'All boards' }))
+      boardNames(await screen.findByRole('list', { name: 'Boards' }))
     ).toEqual(['Design', 'Front UI'])
     expect(screen.queryByRole('tab')).toBeNull()
 
@@ -154,7 +154,7 @@ describe('BoardsScreen', () => {
       lang: 'fr'
     })
 
-    const list = await screen.findByRole('list', { name: 'Tous les tableaux' })
+    const list = await screen.findByRole('list', { name: 'Tableaux' })
     expect(boardNames(list)).toEqual([
       'Boîte de réception',
       'Notes',
@@ -305,7 +305,7 @@ describe('BoardsScreen', () => {
     expect(launchCard.queryByRole('progressbar')).toBeNull()
   })
 
-  it('moves a starred board to Favorites, above All boards, until it is unstarred', async () => {
+  it('moves a starred board to Favorites, above Boards, until it is unstarred', async () => {
     const project = aProject({ name: 'Product' })
     const boardsApi = fakeBoardsApi([
       aBoard({ name: 'Design', project }),
@@ -314,7 +314,7 @@ describe('BoardsScreen', () => {
     renderRoute('/', { boardsApi })
 
     expect(
-      await screen.findByRole('list', { name: 'All boards' })
+      await screen.findByRole('list', { name: 'Boards' })
     ).toBeInTheDocument()
     const main = within(screen.getByRole('main'))
     expect(main.queryByRole('list', { name: 'Favorites' })).toBeNull()
@@ -334,11 +334,11 @@ describe('BoardsScreen', () => {
       main
         .getAllByRole('heading', { level: 2 })
         .map(heading => heading.textContent)
-    ).toEqual(['Favorites', 'All boards'])
+    ).toEqual(['Favorites', 'Boards'])
     expect(boardNames(main.getByRole('list', { name: 'Favorites' }))).toEqual([
       'Front UI'
     ])
-    const all = screen.getByRole('list', { name: 'All boards' })
+    const all = screen.getByRole('list', { name: 'Boards' })
     expect(within(all).getAllByRole('listitem')[0]).toHaveTextContent(
       /^Create a board/
     )
@@ -349,9 +349,10 @@ describe('BoardsScreen', () => {
       await screen.findByRole('button', { name: 'Add Front UI to favorites' })
     ).toBeInTheDocument()
     expect(main.queryByRole('list', { name: 'Favorites' })).toBeNull()
-    expect(
-      boardNames(screen.getByRole('list', { name: 'All boards' }))
-    ).toEqual(['Design', 'Front UI'])
+    expect(boardNames(screen.getByRole('list', { name: 'Boards' }))).toEqual([
+      'Design',
+      'Front UI'
+    ])
   })
 
   it('shows the whole name of a board when hovered', async () => {
@@ -593,7 +594,7 @@ describe('BoardsScreen', () => {
     })
 
     expect(
-      boardNames(await screen.findByRole('list', { name: 'Tous les tableaux' }))
+      boardNames(await screen.findByRole('list', { name: 'Tableaux' }))
     ).toEqual(['Boîte de réception', 'Design'])
     expect(
       screen.getByRole('link', { name: 'Boîte de réception', current: false })

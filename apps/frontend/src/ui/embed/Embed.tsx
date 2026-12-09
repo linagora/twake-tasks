@@ -118,7 +118,7 @@ export function EmbedProjectScreen(): ReactElement {
         <Typography>{t('boards.empty')}</Typography>
       )}
       {shown.length > 0 && (
-        <TileGrid label={t('boards.title')}>
+        <TileGrid label={t('boards.allBoards')}>
           {shown.map(board => (
             <Tile key={board.id}>
               <Link
