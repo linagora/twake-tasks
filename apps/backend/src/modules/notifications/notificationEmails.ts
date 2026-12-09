@@ -30,7 +30,12 @@ import {
   unsubscribeTokenOf,
   userSettings
 } from '../settings/index.ts'
-import { mentionedEmails, plainText, withNames } from '../tasks/index.ts'
+import {
+  mentionedEmails,
+  plainText,
+  shownName,
+  withNames
+} from '../tasks/index.ts'
 import { planDailySummary } from './notificationDaily.ts'
 import { sendCounted, takeEmail } from './notificationDigest.ts'
 import {
@@ -243,7 +248,7 @@ export function emailNotification(deps: {
         historyField: taskHistory.field,
         historyFrom: taskHistory.from,
         historyTo: taskHistory.to,
-        historyName: taskHistory.name,
+        historyName: shownName(tx, job.userId),
         historyActorEmail: taskHistory.actorEmail,
         commentBody: comments.body,
         commentText: comments.bodyText,
