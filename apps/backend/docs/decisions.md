@@ -320,3 +320,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: an admin could invite a second address of their own before being removed, then come back through it.
 - Scope: `removeMember` and `setRole` of the sharing routes. Managed projects take no invites. Invites already pending from people who left before this change are kept.
+
+## 2026-12-09, [Product] A deleted account's pending invites go with it
+
+- Decision: deleting an account (`domain.user.deleted`, `user.deleted`) deletes the pending invites it sent, in the projects it still belongs to, before its memberships go.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the invites outlived the account, so a guest could still join on the word of a person who no longer exists.
+- Scope: `forget` in `accounts.ts`. A deletion that names the person by email only and finds no membership leaves their invites, as it leaves the rest.

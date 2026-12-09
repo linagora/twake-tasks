@@ -18,6 +18,7 @@ import { jobs } from '../../scheduler/schema.ts'
 import {
   eraseOrganization,
   forgetPerson,
+  projectInvites,
   projectMembers
 } from '../boards/index.ts'
 import { commentReactions } from '../collaboration/index.ts'
@@ -131,8 +132,10 @@ async function forget(
       )
     )
   if (userId) {
-    // Before forgetPerson ends the memberships that show B2C comments.
+    // Before forgetPerson ends the memberships that show B2C comments and
+    // invites.
     await tx.delete(commentReactions).where(eq(commentReactions.userId, userId))
+    await tx.delete(projectInvites).where(eq(projectInvites.invitedBy, userId))
     await forgetPerson(tx, userId)
     await tx.delete(savedFilters).where(eq(savedFilters.userId, userId))
     await tx
