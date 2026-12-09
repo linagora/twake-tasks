@@ -547,10 +547,17 @@ export const TitleInput = styled(InputBase)(({ theme }) => ({
   }
 }))
 
-/** A title as plain text, as in a dialog that opens focused on it. */
-export const PlainTitleInput = styled(TitleInput)({
-  '&.Mui-focused:not(.Mui-error)': { boxShadow: 'none' }
-})
+/**
+ * A title as plain text, as in a dialog that opens focused on it: a line
+ * under it, not a frame, says where the focus is.
+ */
+export const PlainTitleInput = styled(TitleInput)(({ theme }) => ({
+  '&:hover': { backgroundColor: 'transparent' },
+  '&.Mui-focused:not(.Mui-error)': {
+    borderRadius: 0,
+    boxShadow: `inset 0 -2px 0 ${theme.vars.palette.primary.main}`
+  }
+}))
 
 /** A property's text value, which wraps a long name rather than widen the row. */
 export const PropertyText = styled(Typography)({

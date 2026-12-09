@@ -514,6 +514,12 @@ export function RichTextEditor({
             px: bare ? 0 : 1.5,
             py: 1,
             cursor: 'text',
+            // Bare, a line under the text says where the focus is.
+            ...(bare && {
+              '&:focus-within': {
+                boxShadow: `inset 0 -2px 0 ${theme.vars.palette.primary.main}`
+              }
+            }),
             '& .ProseMirror': { outline: 'none', minHeight }
           })}
           onClick={() => editor.commands.focus()}

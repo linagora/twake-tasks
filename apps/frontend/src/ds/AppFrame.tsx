@@ -51,7 +51,10 @@ const FrameContent = styled(Content)(({ theme }) => ({
 
 // Scrolls without a bar: one would take its room from the buttons, which
 // would narrow on the pages where the list runs past the window.
-const FrameSidebar = styled(Sidebar)({ scrollbarWidth: 'none' })
+const FrameSidebar = styled(Sidebar)({
+  scrollbarWidth: 'none',
+  '&::-webkit-scrollbar': { display: 'none' }
+})
 
 // Off screen until the keyboard reaches it.
 const SKIP_LINK = {

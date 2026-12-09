@@ -282,8 +282,9 @@ function TintChip({
     <Chip
       size="small"
       label={label}
+      // Cut short before the open count beside it, on a narrow card.
       sx={{
-        flexShrink: 0,
+        minWidth: 0,
         height: 20,
         fontSize: 11,
         color: `${tint}.main`,

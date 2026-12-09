@@ -93,6 +93,8 @@ export function ToolbarSelect({
 /** A menu button drawn as the `ToolbarSelect`s beside it. */
 export const ToolbarMenuButton = styled(Button)(({ theme }) => ({
   height: 48,
+  minWidth: 0,
+  maxWidth: '100%',
   padding: theme.spacing(0, 1.75),
   borderRadius: 4,
   borderColor: theme.vars.palette.divider,
