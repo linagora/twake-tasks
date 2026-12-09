@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "730f6a34-6832-489c-aa42-929762c314de",
+  "id": "c527e06d-5404-49aa-be47-737bd0279903",
   "prevIds": [
-    "da077e15-d9c8-4c33-8c7c-4abe37cbf8ff"
+    "a4564859-547c-42c2-a0bf-8bad4ea3c8b7"
   ],
   "ddl": [
     {
@@ -1011,6 +1011,19 @@
       "table": "boards"
     },
     {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "deleted_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "boards"
+    },
+    {
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1070,6 +1083,19 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "icon",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "boards"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "background_color",
       "entityType": "columns",
       "schema": "public",
@@ -1084,6 +1110,19 @@
       "generated": null,
       "identity": null,
       "name": "background_image",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "boards"
+    },
+    {
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "end_date",
       "entityType": "columns",
       "schema": "public",
       "table": "boards"
