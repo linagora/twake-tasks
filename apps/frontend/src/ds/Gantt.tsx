@@ -6,9 +6,10 @@ import {
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import type { ReactElement, ReactNode, Ref, UIEvent } from 'react'
+import type { ReactElement, ReactNode, Ref, RefObject, UIEvent } from 'react'
 
 import { Icon } from '@/ds/Icon'
+import { ROOM_TO_BOTTOM, useRoomToBottom } from '@/ds/useRoomToBottom'
 
 /** The height of a task's row. */
 export const GANTT_ROW = 40
@@ -40,12 +41,13 @@ export function GanttFrame({
   label: string
   labelWidth: number
   trackWidth: number
-  scrollRef: Ref<HTMLDivElement>
+  scrollRef: RefObject<HTMLDivElement | null>
   onScroll: (event: UIEvent<HTMLDivElement>) => void
   header: ReactNode
   grid: ReactNode
   children: ReactNode
 }): ReactElement {
+  useRoomToBottom(scrollRef)
   return (
     <Box
       ref={scrollRef}
@@ -55,7 +57,9 @@ export function GanttFrame({
       onScroll={onScroll}
       sx={{
         overflow: 'auto',
-        maxHeight: 'calc(100dvh - 308px)',
+        // Down to the bottom of the page, whatever the header above it holds:
+        // the page itself never scrolls too. An embed keeps a fixed guess.
+        maxHeight: `var(${ROOM_TO_BOTTOM}, calc(100dvh - 308px))`,
         minHeight: 320,
         border: 1,
         borderColor: 'divider',

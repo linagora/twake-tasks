@@ -297,3 +297,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier in chat
 - Why: a task added under the "Calendar" filter came without the Calendar label, so it had to be labelled by hand right after, though it stayed in sight.
 - Scope: `filterDetails` (the rule), `useShownTasks`, `useCreateTask` and `AddTask`, `BoardGantt`. The New task dialog, quick add, sub-tasks and the saved filters' pages are left as they were. A task still stays in sight until the filter changes, matching or not.
+
+## 2026-12-09, [UI] The Gantt fills the page down to its bottom, so the page shows one scrollbar
+
+- Decision: the Gantt's box is as tall as the room from its top to the bottom of the page's scrolling area, less what the page holds under it, measured in the page and measured again when the window, the header above it or the page's scroll change. A long board scrolls in the Gantt alone; the page does not scroll too. Under 320px of room the Gantt keeps 320px and the page scrolls, as before.
+- Decided by: Benoit Tellier in chat, from a report on production (two scrollbars on the right of a Gantt with many tasks)
+- Why: the box's height was the window's less a fixed 308px, which only held for the header it was measured with: opening the filter bar, or a taller header, pushed the Gantt past the page, which then scrolled with a second bar beside the Gantt's.
+- Scope: `ds/Gantt` `GanttFrame` and the new `ds/useRoomToBottom`. The embed, which has no scrolling area of its own, keeps the window's height less 308px.
