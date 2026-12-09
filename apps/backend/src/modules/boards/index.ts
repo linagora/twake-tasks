@@ -1,6 +1,7 @@
 export {
   accessChecks,
   accessibleBoards,
+  bumpBoardAs,
   checkBoardAccess,
   checkRole,
   liveBoards,

@@ -7,7 +7,7 @@ import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import {
   boards,
-  bumpBoard,
+  bumpBoardAs,
   checkRole,
   completionFor,
   describeTasks,
@@ -363,12 +363,9 @@ export function createImportExportStore(db: Db) {
           const place = places[index]
           return place ? [{ row, index, place }] : []
         })
-        const board = await bumpBoard(tx, boardId, {
+        const board = await bumpBoardAs(tx, identity, boardId, 'editor', {
           taskCounter: sql`${boards.taskCounter} + ${kept.length}`
         })
-        // Again once the bump waited out a removal in flight, or the importer
-        // would follow tasks on a board they no longer see.
-        await checkRole(tx, identity, boardId, 'editor')
 
         const sectionNames = new Map(
           kept.map(({ row, index }) => [index, valid(sectionName, row.section)])
