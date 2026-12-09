@@ -1105,6 +1105,7 @@
     "clear": "Xóa",
     "count": "%{shown} / %{total}",
     "noMatch": "Không có công việc nào trên bảng này khớp với các bộ lọc.",
+    "detailsFailed": "Công việc đã được thêm, nhưng không có đủ các tiêu chí của bộ lọc.",
     "clearAll": "Xóa bộ lọc",
     "shortcut": "Lọc bảng",
     "values": {

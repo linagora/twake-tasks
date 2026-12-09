@@ -1105,6 +1105,7 @@
     "clear": "Borrar",
     "count": "%{shown} de %{total}",
     "noMatch": "Ninguna tarea de este tablero coincide con estos filtros.",
+    "detailsFailed": "La tarea se añadió, pero sin todos los criterios del filtro.",
     "clearAll": "Borrar filtros",
     "shortcut": "Filtrar el tablero",
     "values": {

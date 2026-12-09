@@ -1105,6 +1105,7 @@
     "clear": "Effacer",
     "count": "%{shown} sur %{total}",
     "noMatch": "Aucune tâche de ce tableau ne correspond à ces filtres.",
+    "detailsFailed": "La tâche a été ajoutée, mais sans tous les critères du filtre.",
     "clearAll": "Effacer les filtres",
     "shortcut": "Filtrer le tableau",
     "values": {

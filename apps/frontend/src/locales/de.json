@@ -1105,6 +1105,7 @@
     "clear": "Zurücksetzen",
     "count": "%{shown} von %{total}",
     "noMatch": "Keine Aufgabe dieses Boards entspricht diesen Filtern.",
+    "detailsFailed": "Die Aufgabe wurde hinzugefügt, aber ohne alle Kriterien des Filters.",
     "clearAll": "Filter zurücksetzen",
     "shortcut": "Board filtern",
     "values": {

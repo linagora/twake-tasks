@@ -1105,6 +1105,7 @@
     "clear": "Clear",
     "count": "%{shown} of %{total}",
     "noMatch": "No task on this board matches these filters.",
+    "detailsFailed": "The task was added, but without all the criteria of the filter.",
     "clearAll": "Clear filters",
     "shortcut": "Filter the board",
     "values": {

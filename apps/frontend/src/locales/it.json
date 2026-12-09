@@ -1105,6 +1105,7 @@
     "clear": "Cancella",
     "count": "%{shown} di %{total}",
     "noMatch": "Nessuna attività di questa bacheca corrisponde a questi filtri.",
+    "detailsFailed": "L’attività è stata aggiunta, ma senza tutti i criteri del filtro.",
     "clearAll": "Cancella i filtri",
     "shortcut": "Filtra la bacheca",
     "values": {

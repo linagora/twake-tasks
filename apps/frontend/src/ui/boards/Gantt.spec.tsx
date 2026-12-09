@@ -286,6 +286,30 @@ describe('the Gantt layout', () => {
       expect(boardsApi.editTask).not.toHaveBeenCalled()
     })
 
+    it('gives it, with its dates, the priority the board is filtered on', async () => {
+      const board = roadmap()
+      const boardsApi = fakeBoardsApi([board])
+      renderRoute(`/boards/${board.id}?priority=2`, { boardsApi })
+
+      const title = await open()
+      const track = title.closest('li')?.querySelector('[data-gantt-track]')
+      if (!track) throw new Error('no track')
+      fireEvent.pointerDown(track, { button: 0, clientX: 36 * 10 })
+      fireEvent.pointerMove(window, { clientX: 36 * 11 })
+      fireEvent.pointerUp(window, { clientX: 36 * 11 })
+      fireEvent.change(title, { target: { value: 'Pilot' } })
+      fireEvent.keyDown(title, { key: 'Enter' })
+
+      await waitFor(() => {
+        expect(boardsApi.editTask).toHaveBeenCalledTimes(1)
+      })
+      const changes = boardsApi.editTask.mock.calls[0]?.[2]
+      expect(changes?.priority).toBe(2)
+      expect(changes?.startDate).toBe(
+        changes?.dueDate && addDays(changes.dueDate, -1)
+      )
+    })
+
     it('gives it the dates drawn along its row', async () => {
       const board = roadmap()
       const boardsApi = fakeBoardsApi([board])

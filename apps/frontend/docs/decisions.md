@@ -290,3 +290,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier in chat
 - Why: the rows were in the board's order with no way to change it from the Gantt, so a roadmap could not be laid out as a cascade once tasks were planned or shifted.
 - Scope: `GanttLayout`, `GanttTaskRow`, `ds/Gantt` (`GanttRow`, `GanttGrip`, `GanttSection`), `ds/Sortable` (`SortableGanttRow`, `DropGanttSection`), and `BoardColumns`, which drags the Gantt's rows with the same `BoardDrag` as the board and the list. Alt with the up and down arrows, proposed in chat, was left for dnd-kit's own pick up, drop and arrows on the grip, as the other layouts do.
+
+## 2026-12-09, [UX] A task added while the board is filtered takes what the filter names
+
+- Decision: a task added from a column of the board, the list or the Gantt while the board's filter is on gets, once created, every criterion of the filter that names one value it can take: that label, that person (`me` too), that priority, due today for "Today", that option of a single or multiple choice field, a ticked checkbox. A criterion with several values ("Calendar or Mail") leaves the choice to the person, and the text, "Nobody", "No date", "Late", "This week", and "set" or "empty" give nothing, nor does a value the board no longer has. When they cannot be set, the task stays, without them, and an alert says so. A task drawn on the Gantt gets its dates with them.
+- Decided by: Benoit Tellier in chat
+- Why: a task added under the "Calendar" filter came without the Calendar label, so it had to be labelled by hand right after, though it stayed in sight.
+- Scope: `filterDetails` (the rule), `useShownTasks`, `useCreateTask` and `AddTask`, `BoardGantt`. The New task dialog, quick add, sub-tasks and the saved filters' pages are left as they were. A task still stays in sight until the filter changes, matching or not.

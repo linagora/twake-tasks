@@ -27,18 +27,41 @@ import {
   type StartedTask
 } from '@/application/newTask'
 import { useBoardsApi } from '@/ui/boards/BoardsApiProvider'
+import {
+  addFilterDetails,
+  hasDetails,
+  type FilterDetails
+} from '@/ui/boards/filterDetails'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { readBoard, useBoards } from '@/ui/queries/boards'
 import { useTaskPart } from '@/ui/queries/taskDetails'
 import { keys } from '@/ui/queries/keys'
 
+/**
+ * With `details`, the task gets them once it exists; when they fail, it is
+ * still created, and an alert says so.
+ */
 export function useCreateTask(
-  boardId: string
+  boardId: string,
+  details?: FilterDetails
 ): UseMutationResult<{ id: string }, Error, NewTask> {
   const api = useBoardsApi()
   const queryClient = useQueryClient()
+  const { t } = useI18n()
+  const { showAlert } = useAlert()
   return useMutation({
-    mutationFn: (task: NewTask) => api.createTask(boardId, task),
+    mutationFn: async (task: NewTask) => {
+      const created = await api.createTask(boardId, task)
+      if (details && hasDetails(details)) {
+        await addFilterDetails(api, boardId, created.id, details).catch(() => {
+          showAlert({
+            message: t('boardFilter.detailsFailed'),
+            severity: 'error'
+          })
+        })
+      }
+      return created
+    },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: keys.board(boardId) })
   })

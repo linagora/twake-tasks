@@ -195,6 +195,39 @@ describe('the board filter', () => {
     ).toBeInTheDocument()
   })
 
+  it('gives a task added while filtering the label and the person filtered on', async () => {
+    const board = eventBoard()
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(
+      `/boards/${board.id}?label=urgent&assignee=me&priority=1&priority=2`,
+      {
+        boardsApi
+      }
+    )
+
+    const todo = within(await screen.findByRole('region', { name: 'To do' }))
+    fireEvent.click(todo.getByRole('button', { name: 'Add a task to To do' }))
+    fireEvent.change(todo.getByRole('textbox', { name: 'Task title' }), {
+      target: { value: 'Hire a DJ' }
+    })
+    fireEvent.click(todo.getByRole('button', { name: 'Add' }))
+
+    const dj = await todo.findByRole('article', { name: /Hire a DJ/ })
+    expect(boardsApi.setLabels).toHaveBeenCalledWith(
+      board.id,
+      expect.any(String),
+      [urgent.id]
+    )
+    expect(boardsApi.setAssignees).toHaveBeenCalledWith(
+      board.id,
+      expect.any(String),
+      [alice.userId]
+    )
+    // Two priorities leave the choice to the person.
+    expect(boardsApi.editTask).not.toHaveBeenCalled()
+    expect(dj).toBeInTheDocument()
+  })
+
   it('filters a viewer’s list and calendar too', async () => {
     const board = eventBoard({ role: 'viewer', layout: 'list' })
     renderRoute(`/boards/${board.id}?label=urgent`, {

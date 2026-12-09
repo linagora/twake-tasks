@@ -8,6 +8,7 @@ import { isFolded, type Board, type Task } from '@/domain/board'
 import { BoardDrag } from '@/ui/boards/BoardDrag'
 import type { useShownTasks } from '@/ui/boards/BoardFilter'
 import { useGanttScale } from '@/ui/boards/ganttScale'
+import { addFilterDetails, hasDetails } from '@/ui/boards/filterDetails'
 import { GanttLayout } from '@/ui/boards/GanttLayout'
 import { useDatesChange } from '@/ui/boards/useReschedule'
 import { useI18n } from '@/ui/i18n/useI18n'
@@ -61,7 +62,7 @@ export function BoardGantt({
 function Timeline({
   board,
   columns,
-  shown: { tasks, count, keep },
+  shown: { tasks, count, keep, details },
   editable,
   order,
   onOpen
@@ -70,7 +71,10 @@ function Timeline({
   /** The board's columns, in its order. */
   columns: GanttColumnOf[]
   /** What the filter shows; a task added here stays shown. */
-  shown: Pick<ReturnType<typeof useShownTasks>, 'tasks' | 'count' | 'keep'>
+  shown: Pick<
+    ReturnType<typeof useShownTasks>,
+    'tasks' | 'count' | 'keep' | 'details'
+  >
   editable: boolean
   /**
    * While tasks are dragged among the rows, the open tasks of a column in the
@@ -87,8 +91,9 @@ function Timeline({
   const { t } = useI18n()
   const { showAlert } = useAlert()
   const { scale, setScale } = useGanttScale(board.id)
-  // Its dates go with it once it exists. Once it does, the draft is done even
-  // if they fail: adding it again would make a second one.
+  // Its dates, and what the filter gives it, go with it once it exists. Once
+  // it does, the draft is done even if they fail: adding it again would make
+  // a second one.
   const add = useBoardChange(
     board.id,
     async (
@@ -100,15 +105,27 @@ function Timeline({
         title: input.title
       })
       keep(task.id)
-      if (input.span) {
-        await api
-          .editTask(board.id, task.id, {
+      const withSpan = {
+        ...details,
+        changes: {
+          ...details.changes,
+          ...(input.span && {
             startDate: input.span.start,
             dueDate: input.span.end
           })
-          .catch(() => {
-            showAlert({ message: t('archive.failed'), severity: 'error' })
+        }
+      }
+      if (hasDetails(withSpan)) {
+        await addFilterDetails(api, board.id, task.id, withSpan).catch(() => {
+          showAlert({
+            message: t(
+              hasDetails(details)
+                ? 'boardFilter.detailsFailed'
+                : 'archive.failed'
+            ),
+            severity: 'error'
           })
+        })
       }
     }
   )
