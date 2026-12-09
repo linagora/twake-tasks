@@ -55,7 +55,6 @@ export function CrumbRow({
   children
 }: {
   actions?: ReactNode
-  /** A line right under the breadcrumb. */
   subtitle?: ReactNode
   children: ReactNode
 }): ReactElement {
