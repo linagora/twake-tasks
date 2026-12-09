@@ -55,7 +55,7 @@ export function GanttFrame({
       onScroll={onScroll}
       sx={{
         overflow: 'auto',
-        maxHeight: 'calc(100dvh - 260px)',
+        maxHeight: 'calc(100dvh - 308px)',
         minHeight: 320,
         border: 1,
         borderColor: 'divider',
