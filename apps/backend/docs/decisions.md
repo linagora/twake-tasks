@@ -348,3 +348,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: the lock was keyed by the organization, so every B2C link shared one key, and it was taken before the board locks. A link waiting for a busy board held up every other B2C person's links until they timed out. Two links can only close a cycle together through tasks already linked to their ends, so they always share a component; a removal can split one, so it takes the lock too.
 - Scope: `addLink`, `removeLink`. Links in unrelated components no longer wait for each other, in an organization or without one. A trashed task purged for good drops its links without the lock.
+
+## 2026-12-09, [Infra] A release reuses main's check, and the frontend tests run in three parts
+
+- Decision: a release tag skips the check when the push workflow on main passed on the same commit, and waits for that run when it is still going; without one, the release runs the check itself. The frontend check runs as three parallel jobs, each with a third of the test files (vitest `--shard`); `npm audit` and `knip` run in the first only.
+- Decided by: Khaled Ferjani in chat
+- Why: the check took most of a release (the frontend tests alone 7 minutes on GitHub's runners) and repeated what main had just run on the same commit.
+- Scope: `.github/workflows`, `.github/actions/main-check-result`, the frontend `test` script (it reads `VITEST_SHARD`); a local `npm test` still runs every file.

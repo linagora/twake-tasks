@@ -11,8 +11,12 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      checked: ${{ steps.main.outputs.passed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,18 +32,26 @@ jobs:
           allowed-branches: main
       - id: version
         run: echo "version=${GITHUB_REF_NAME#frontend-v}" >> "$GITHUB_OUTPUT"
+      - id: main
+        uses: ./.github/actions/main-check-result
+        with:
+          workflow: frontend-push.yml
 
   check:
     needs: [verify]
+    if: needs.verify.outputs.checked != 'true'
     uses: ./.github/workflows/reusable-check.yml
     with:
       project: frontend
+      test-shards: '[1, 2, 3]'
     secrets:
       HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
       HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
 
   publish:
     needs: [verify, check]
+    # The check is skipped when main already passed it on this commit.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.check.result) }}
     permissions:
       contents: read
       packages: write
@@ -56,6 +68,7 @@ jobs:
 
   manifest:
     needs: [verify, check]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.check.result) }}
     uses: linagora/twake-workflows/.github/workflows/publish-manifest.yml@578530b3996920ec3459d1ef1f322ec8b9fed2b7 # v1.5.0
     with:
       tag-prefix: frontend-v
@@ -66,6 +79,7 @@ jobs:
 
   release:
     needs: [verify, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

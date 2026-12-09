@@ -1,0 +1,50 @@
+name: Main check result
+description: >
+  Whether the push workflow on main already passed on this commit. A run still
+  going is waited for, so a tag pushed right after its merge reuses it too.
+
+inputs:
+  workflow:
+    description: File name of the push workflow, e.g. "backend-push.yml"
+    required: true
+
+outputs:
+  passed:
+    description: '"true" when a run of the workflow succeeded on this commit'
+    value: ${{ steps.find.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - id: find
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        WORKFLOW: ${{ inputs.workflow }}
+      with:
+        script: |
+          const live = ['queued', 'in_progress', 'waiting', 'pending', 'requested']
+          const deadline = Date.now() + 40 * 60 * 1000
+          for (;;) {
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              ...context.repo,
+              workflow_id: process.env.WORKFLOW,
+              head_sha: context.sha,
+              event: 'push',
+              per_page: 20
+            })
+            const runs = data.workflow_runs.filter(run => run.head_branch === 'main')
+            const passed = runs.find(run => run.conclusion === 'success')
+            if (passed) {
+              console.log(`Passed on main: ${passed.html_url}`)
+              core.setOutput('passed', 'true')
+              return
+            }
+            const going = runs.find(run => live.includes(run.status))
+            if (!going || Date.now() > deadline) {
+              console.log('No passing run on main for this commit: the release runs the check')
+              core.setOutput('passed', 'false')
+              return
+            }
+            console.log(`Waiting for ${going.html_url}`)
+            await new Promise(resolve => setTimeout(resolve, 30_000))
+          }
