@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: linagora
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -58,7 +58,7 @@ jobs:
 
   release:
     needs: [verify, publish]
-    runs-on: ubuntu-latest
+    runs-on: linagora
     permissions:
       contents: write
     steps:

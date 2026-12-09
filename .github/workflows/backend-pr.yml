@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: linagora
     permissions:
       pull-requests: read
     outputs:
@@ -54,7 +54,7 @@ jobs:
   backend-image-passed:
     needs: [changes, image]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: linagora
     steps:
       - env:
           CHANGES: ${{ needs.changes.result }}

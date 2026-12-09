@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: linagora
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
