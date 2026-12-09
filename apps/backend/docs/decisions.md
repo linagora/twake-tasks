@@ -327,3 +327,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: the invites outlived the account, so a guest could still join on the word of a person who no longer exists.
 - Scope: `forget` in `accounts.ts`. A deletion that names the person by email only and finds no membership leaves their invites, as it leaves the rest.
+
+## 2026-12-09, [Architecture] A live stream checks its reader's access again before it sends a new version
+
+- Decision: a board's live stream reads the board's version again, through the reader's membership, before it sends a new version, when its last read is older than 10 seconds. A reader who can no longer open the board (removed, board or project deleted, session revoked) gets the stream ended. Versions that arrive during that read wait for it, and only the newest is sent. A stream that receives no version reads nothing.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: the stream checked access only when it opened, so a removed person kept learning when the board changed. A read per version would cost one query per open stream for every write to a busy board; reading at most once per stream every 10 seconds bounds that, and keeps the RabbitMQ live exchange as it is.
+- Scope: `versionStreams` and the `/boards/:boardId/events` route, `liveBoards`. A removed reader may still get the versions of the next 10 seconds.

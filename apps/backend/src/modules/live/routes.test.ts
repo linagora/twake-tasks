@@ -232,6 +232,48 @@ describe('live board updates', () => {
   })
 })
 
+describe('a stream whose reader loses the board', () => {
+  it.each([
+    { kind: 'B2B', makeUser: () => aUser() },
+    { kind: 'B2C', makeUser: () => aB2cUser() }
+  ])(
+    'ends instead of telling of later changes ($kind)',
+    async ({ makeUser }) => {
+      const replica = await startApp({ liveRecheckMs: 0 })
+      const url = await replica.listen()
+      const alice = makeUser()
+      const guest =
+        alice.organizationId === null
+          ? aB2cUser()
+          : aUser({ organizationId: alice.organizationId })
+      const board = (
+        await replica
+          .as(alice)
+          .post('/boards', { name: 'GON', keyPrefix: 'GON' })
+      ).json<{ id: string; sections: { id: string }[] }>()
+      await joinBoard(db, alice, board.id, guest, 'viewer')
+      const stream = openStream(
+        `${url}/api/boards/${board.id}/events`,
+        replica.tokenOf(guest)
+      )
+      await nextVersion(stream)
+
+      await replica
+        .as(alice)
+        .delete(`/boards/${board.id}/members/${guest.userId}`)
+      await replica.as(alice).post(`/boards/${board.id}/tasks`, {
+        sectionId: board.sections[0]?.id,
+        title: 'Secret'
+      })
+      const next = await stream.messages.next()
+      stream.close()
+      await replica.close()
+
+      expect(next).toEqual({ done: true, value: undefined })
+    }
+  )
+})
+
 describe('the metrics of a replica', () => {
   it('count the requests by route and the streams open, outside /api', async () => {
     const metrics = createMetrics()

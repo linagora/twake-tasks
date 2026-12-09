@@ -182,6 +182,7 @@ export async function startApp(
     metrics?: Metrics
     logger?: pino.Logger
     contacts?: ContactSearch
+    liveRecheckMs?: number
   } = {}
 ) {
   const { sql, db } = createDb(inject('databaseUrl'))
@@ -213,7 +214,8 @@ export async function startApp(
     isReady: () => Promise.resolve(true),
     limits: options.limits,
     metrics: options.metrics,
-    contacts: options.contacts
+    contacts: options.contacts,
+    liveRecheckMs: options.liveRecheckMs
   })
 
   function tokenOf(user: TestUser, claims: Partial<Identity> = {}) {

@@ -13,13 +13,17 @@ import {
 import type { Identity, RequireIdentity } from '../auth/index.ts'
 
 export interface LiveBoards {
-  version: (tx: Tx, boardId: string) => Promise<number>
+  // Null once the person can no longer open the board.
+  version: (tx: Tx, userId: string, boardId: string) => Promise<number | null>
 }
 
 const boardParams = z.object({ boardId: z.uuid() })
 
 // Only a hint: a stream frees its place whenever its tab closes.
 const STREAM_RETRY_AFTER_SECONDS = 30
+
+// How long a stream keeps sending versions after its reader lost the board.
+const RECHECK_MS = 10_000
 
 export function registerLive(
   app: HttpServer,
@@ -32,6 +36,7 @@ export function registerLive(
     streamVersions: StreamVersions
     // Per user on this replica, where the streams live; 0 turns the cap off.
     openStreams?: number | undefined
+    recheckMs?: number | undefined
     metrics?: Metrics | undefined
   }
 ) {
@@ -70,7 +75,10 @@ export function registerLive(
           changes: deps.changes,
           key: boardId,
           current: () =>
-            inTenant(deps.db, identity, tx => deps.boards.version(tx, boardId))
+            inTenant(deps.db, identity, tx =>
+              deps.boards.version(tx, userId, boardId)
+            ),
+          recheckMs: deps.recheckMs ?? RECHECK_MS
         })
         return { ok: true, value: undefined }
       }
