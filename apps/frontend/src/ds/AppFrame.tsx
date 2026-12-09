@@ -305,8 +305,8 @@ export function CountBadge({
   )
 }
 
-// The design leaves 16px under the nav, where twake-mui leaves 24. Doubled,
-// as the list's own margin comes after the class passed to it.
+// The design leaves 16px under the nav, where twake-mui leaves 24. The `&&`
+// outranks the list's own margin, which comes after the class passed to it.
 export const SidebarNav = styled(Nav)(({ theme }) => ({
   [theme.breakpoints.up('lg')]: { '&&': { marginBottom: 16 } }
 }))

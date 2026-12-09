@@ -1,9 +1,9 @@
 import type { ReactElement, SVGAttributes } from 'react'
 
 /**
- * The designers' "project" icon, a check circle in a rounded square, that the
- * sidebar draws beside All boards and each board. twake-icons has no such
- * icon. A function, as Icon draws no other kind of component.
+ * The designers' "project" icon, a check circle in a rounded square, that
+ * stands for a board. twake-icons has no such icon. A function, as Icon draws
+ * no other kind of component.
  */
 export function BoardNavIcon(
   props: SVGAttributes<SVGSVGElement>
