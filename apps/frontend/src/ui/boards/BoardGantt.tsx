@@ -11,7 +11,7 @@ import { useDatesChange } from '@/ui/boards/useReschedule'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useBoardChange } from '@/ui/queries/boards'
 
-/** A board's tasks on a timeline, from their due date to their deadline. */
+/** A board's tasks on a timeline, from their start date to their due date. */
 export function BoardGantt({
   board,
   columns,
@@ -46,8 +46,8 @@ export function BoardGantt({
       if (input.span) {
         await api
           .editTask(board.id, task.id, {
-            dueDate: input.span.start,
-            deadline: input.span.end
+            startDate: input.span.start,
+            dueDate: input.span.end
           })
           .catch(() => {
             showAlert({ message: t('archive.failed'), severity: 'error' })

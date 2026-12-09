@@ -125,6 +125,7 @@ export async function copyBoard(
           const section = row.sectionId ? sectionFor.get(row.sectionId) : null
           const dates = options.dueDates
             ? {
+                startDate: row.startDate,
                 dueDate: row.dueDate,
                 dueTime: row.dueTime,
                 dueZone: row.dueZone,

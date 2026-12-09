@@ -337,6 +337,8 @@ export const tasks = pgTable.withRLS(
     // Days spent on the task and estimated for it.
     spent: numeric({ precision: 7, scale: 2, mode: 'number' }),
     estimate: numeric({ precision: 7, scale: 2, mode: 'number' }),
+    // When the work is planned to begin, drawn as a bar's start on the Gantt.
+    startDate: date('start_date', { mode: 'string' }),
     dueDate: date('due_date', { mode: 'string' }),
     dueTime: time('due_time', { precision: 0 }),
     // Without a zone, the time is the same wall clock time everywhere.

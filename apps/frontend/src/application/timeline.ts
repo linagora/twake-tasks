@@ -14,58 +14,68 @@ export const daysBetween = (from: string, to: string): number =>
 const earliest = (a: string, b: string) => (a < b ? a : b)
 const latest = (a: string, b: string) => (a > b ? a : b)
 
+type Dated = Pick<Task, 'startDate' | 'dueDate' | 'deadline'>
+
 /**
- * A task runs from its due date to its deadline. With only one of them it
- * covers that day; with none it has no place on the timeline.
+ * A task runs from its start date to its due date. With only one of them it
+ * covers that day; with none it has no place on the timeline. Its deadline is
+ * a limit drawn apart, not part of its span.
  */
-export function spanOf(task: Pick<Task, 'dueDate' | 'deadline'>): Span | null {
-  const start = task.dueDate ?? task.deadline
-  const end = task.deadline ?? task.dueDate
+export function spanOf(task: Pick<Task, 'startDate' | 'dueDate'>): Span | null {
+  const start = task.startDate ?? task.dueDate
+  const end = task.dueDate ?? task.startDate
   if (start === null || end === null) return null
   return { start: earliest(start, end), end: latest(start, end) }
 }
 
 /**
- * Moved by `days`, a task keeps its length: its due date and its deadline
- * move together, the due date keeping its time.
+ * Moved by `days`, a task keeps its length and its margin: its start date,
+ * its due date and its deadline move together, the due date keeping its time.
  */
-export function moveBy(
-  task: Pick<Task, 'dueDate' | 'deadline'>,
-  days: number
-): TaskChanges {
+export function moveBy(task: Dated, days: number): TaskChanges {
   const changes: TaskChanges = {}
+  if (task.startDate !== null) changes.startDate = addDays(task.startDate, days)
   if (task.dueDate !== null) changes.dueDate = addDays(task.dueDate, days)
   if (task.deadline !== null) changes.deadline = addDays(task.deadline, days)
   return changes
 }
 
 /**
- * The start dragged to `day` sets the due date, never past the end. A task
- * with a deadline only gets a due date.
+ * The start dragged to `day` sets the start date, never past the end. A task
+ * with a due date only gets a start date.
  */
-export function startAt(
-  task: Pick<Task, 'dueDate' | 'deadline'>,
-  day: string
-): TaskChanges {
+export function startAt(task: Dated, day: string): TaskChanges {
   const span = spanOf(task)
-  return { dueDate: span ? earliest(day, span.end) : day }
+  return { startDate: span ? earliest(day, span.end) : day }
+}
+
+// The due date stops at the deadline, which only its own field moves.
+const dueWithin = (task: Pick<Task, 'deadline'>, day: string) =>
+  task.deadline === null ? day : earliest(day, task.deadline)
+
+/**
+ * The end dragged to `day` sets the due date, never before the start nor past
+ * the deadline. A task with a start date only gets a due date.
+ */
+export function endAt(task: Dated, day: string): TaskChanges {
+  const span = spanOf(task)
+  const end = dueWithin(task, day)
+  return { dueDate: span ? latest(end, span.start) : end }
 }
 
 /**
- * The end dragged to `day` sets the deadline, never before the start. A task
- * with a due date only gets a deadline.
+ * A range drawn on the row of a task without dates gives it a start date and
+ * a due date, both stopping at its deadline: a due date past it is refused.
  */
-export function endAt(
-  task: Pick<Task, 'dueDate' | 'deadline'>,
-  day: string
+export function drawn(
+  task: Pick<Task, 'deadline'> | null,
+  from: string,
+  to: string
 ): TaskChanges {
-  const span = spanOf(task)
-  return { deadline: span ? latest(day, span.start) : day }
-}
-
-/** A range drawn on the row of a task without dates gives it both. */
-export function drawn(from: string, to: string): TaskChanges {
-  return { dueDate: earliest(from, to), deadline: latest(from, to) }
+  const within = (day: string) => (task ? dueWithin(task, day) : day)
+  const start = within(earliest(from, to))
+  const end = within(latest(from, to))
+  return { startDate: start, dueDate: latest(end, start) }
 }
 
 /** How much of the time one screen of the timeline shows. */

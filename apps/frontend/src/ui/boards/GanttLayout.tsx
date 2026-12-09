@@ -52,7 +52,7 @@ export interface GanttColumn {
  * The tasks of each column of the board on their own row, in the board's
  * order, against a timeline. With `onChange`, a bar is moved or its ends
  * dragged, and a range drawn on the row of a task without dates gives it a
- * due date and a deadline.
+ * start date and a due date.
  */
 export function GanttLayout({
   columns,
@@ -94,10 +94,14 @@ export function GanttLayout({
   const anchor = useRef<string | null>(null)
   const [shown, setShown] = useState<Span>({ start: today, end: today })
 
+  // Deadlines widen the timeline too, so that their marks show.
   const spans = columns.flatMap(column =>
     column.tasks.flatMap(task => {
       const span = spanOf(task)
-      return span ? [span] : []
+      const deadline = task.deadline
+        ? [{ start: task.deadline, end: task.deadline }]
+        : []
+      return span ? [span, ...deadline] : deadline
     })
   )
   const range = timelineRange(spans, today, scale, extra)

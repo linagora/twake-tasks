@@ -16,7 +16,7 @@ import {
   type Span
 } from '@/application/timeline'
 import { GanttRow } from '@/ds/Gantt'
-import { GanttBar, GanttGhost } from '@/ds/GanttBar'
+import { GanttBar, GanttDeadline, GanttGhost } from '@/ds/GanttBar'
 import type { Task } from '@/domain/board'
 import type { FieldDisplays } from '@/domain/fields'
 import { formatDay } from '@/ui/boards/dueLabel'
@@ -107,7 +107,7 @@ export const GanttTaskRow = memo(function GanttTaskRow({
   editable: boolean
   actions: GanttActions
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const spanLabel = useSpanLabel()
   const x = (day: string) => daysBetween(start, day) * dayWidth
   const place = (span: Span) => ({
@@ -117,6 +117,13 @@ export const GanttTaskRow = memo(function GanttTaskRow({
   const saved = spanOf(task)
   const span = saved && live?.moved ? dragged(saved, live) : saved
   const name = <GanttName task={task} done={done} onOpen={actions.open} />
+  const deadline = task.deadline && (
+    <GanttDeadline
+      center={x(task.deadline) + dayWidth / 2}
+      label={t('dates.deadlineOn', { date: formatDay(task.deadline, lang) })}
+      passed={!done && task.deadline < today}
+    />
+  )
 
   if (!span) {
     const drawing = live && drawnSpan(live, dayAtOf(start, dayWidth))
@@ -128,6 +135,7 @@ export const GanttTaskRow = memo(function GanttTaskRow({
         onTrackPointerDown={editable ? actions.begin(task, 'draw') : undefined}
       >
         {drawing && <GanttGhost {...place(drawing)} />}
+        {deadline}
       </GanttRow>
     )
   }
@@ -148,7 +156,8 @@ export const GanttTaskRow = memo(function GanttTaskRow({
     )
   }
   const { left, width } = place(span)
-  const late = !done && span.end < today
+  // Late once its due date is past: a start date alone is never late.
+  const late = !done && task.dueDate !== null && span.end < today
   return (
     <GanttRow labelWidth={labelWidth} label={name}>
       <GanttBar
@@ -173,6 +182,7 @@ export const GanttTaskRow = memo(function GanttTaskRow({
       >
         <GanttFacts task={task} done={done} fields={fields} />
       </GanttBar>
+      {deadline}
     </GanttRow>
   )
 })

@@ -127,10 +127,11 @@ const isoInstant = (column: AnyPgColumn) =>
     string | null
   >`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
 
-// Spent and estimate in one value, null on most tasks, and no template id,
-// which `extrasOf` reads: Drizzle builds each row property by property, and
-// past about twenty V8 turns it into a slower dictionary, which took a board
-// of 2,500 tasks 4 ms more to read. A board reads `position` too.
+// Spent and estimate in one value, the duration and its unit in another, both
+// null on most tasks, and no template id, which `extrasOf` reads: Drizzle
+// builds each row property by property, and past about twenty V8 turns it into
+// a slower dictionary, which took a board of 2,500 tasks 4 ms more to read. A
+// board reads `position` too.
 export const describedColumns = {
   id: tasks.id,
   sectionId: tasks.sectionId,
@@ -142,12 +143,15 @@ export const describedColumns = {
     [number | null, number | null] | null
   >`case when ${tasks.spent} is not null or ${tasks.estimate} is not null
     then json_build_array(${tasks.spent}::float8, ${tasks.estimate}::float8) end`,
+  startDate: tasks.startDate,
   dueDate: tasks.dueDate,
   dueTime: tasks.dueTime,
   dueZone: tasks.dueZone,
   deadline: tasks.deadline,
-  duration: tasks.duration,
-  durationUnit: tasks.durationUnit,
+  durationPair: sql<
+    [number, DurationUnit] | null
+  >`case when ${tasks.duration} is not null and ${tasks.durationUnit} is not null
+    then json_build_array(${tasks.duration}, ${tasks.durationUnit}) end`,
   recurEvery: tasks.recurEvery,
   recurUnit: tasks.recurUnit,
   recurFromCompletion: tasks.recurFromCompletion,
@@ -157,16 +161,34 @@ export const describedColumns = {
 
 type TaskRow = typeof tasks.$inferSelect
 
+type DurationUnit = NonNullable<TaskRow['durationUnit']>
+
+function durationOf(
+  task:
+    | { durationPair: [number, DurationUnit] | null }
+    | Pick<TaskRow, 'duration' | 'durationUnit'>
+): { amount: number; unit: DurationUnit } | null {
+  const [amount, unit] =
+    'durationPair' in task
+      ? (task.durationPair ?? [null, null])
+      : [task.duration, task.durationUnit]
+  return amount && unit ? { amount, unit } : null
+}
+
 // Read with `describedColumns`, or a whole row of `tasks`.
 type DescribedTask = Pick<
   TaskRow,
   Exclude<
     keyof typeof describedColumns,
-    'completedAt' | 'canceledAt' | 'timeTracking'
+    'completedAt' | 'canceledAt' | 'timeTracking' | 'durationPair'
   >
 > & { completedAt: Date | string | null; canceledAt: Date | string | null } & (
     | { timeTracking: [number | null, number | null] | null }
     | Pick<TaskRow, 'spent' | 'estimate'>
+  ) &
+  (
+    | { durationPair: [number, DurationUnit] | null }
+    | Pick<TaskRow, 'duration' | 'durationUnit'>
   )
 
 interface Extras {
@@ -292,14 +314,12 @@ function described(
     parentId: task.parentId,
     title: task.title,
     priority: task.priority,
+    startDate: task.startDate,
     dueDate: task.dueDate,
     dueTime: task.dueTime?.slice(0, 5) ?? null,
     dueZone: task.dueZone,
     deadline: task.deadline,
-    duration:
-      task.duration && task.durationUnit
-        ? { amount: task.duration, unit: task.durationUnit }
-        : null,
+    duration: durationOf(task),
     recurrence: recurrenceOf(task),
     template:
       template?.projectId === board.projectId

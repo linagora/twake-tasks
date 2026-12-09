@@ -425,3 +425,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: the parameters hold what people wrote and the tokens of their links, such as the unsubscribe token, and anyone who reads the logs could read them. Sentry already gets the error without them.
 - Scope: `infra/logger.ts`, the logger made in `main.ts`, the error handler of `infra/http.ts`, the retries of `events/parking.ts`. A failed query is harder to replay from the logs alone.
+
+## 2026-12-09, [Product] A task has a start date
+
+- Decision: replaces, in "Boards offer a Gantt layout" (2026-12-08), "A task's bar reads the existing `due_date` and `deadline`; no column is added". `tasks` gains a nullable `start_date`, read and written as `startDate` by the task routes. An edit of the start date or the due date that puts the due date before the start date is refused with `invalid_dates`, as one that puts the deadline before the due date. A repeating task moves its start date with its due date, as its deadline. A duplicate and a board copied with its dates keep it. The history logs `startDate`, which notifies the followers and publishes `com.twake.tasks.task.updated.v1` with `changes.startDate`, as the deadline does.
+- Decided by: Benoit Tellier in chat
+- Why: see the frontend log, "A task has a start date, and the Gantt draws it to the due date".
+- Scope: `tasks.ts`, `describe.ts`, `duplicate.ts`, `copy.ts`, `record_task_change`, the notification messages, the published events and the task contract. No existing date is moved; the import, the bulk edit and templates set none.

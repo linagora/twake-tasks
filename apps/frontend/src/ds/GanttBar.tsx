@@ -122,6 +122,7 @@ export function GanttBar({
   )
   return (
     <ButtonBase
+      data-tone={tone}
       aria-label={label}
       aria-description={description}
       onClick={onClick}
@@ -190,6 +191,45 @@ export function GanttBar({
       </Box>
       {onEndPointerDown && handle('end', onEndPointerDown)}
     </ButtonBase>
+  )
+}
+
+/**
+ * A task's deadline: a diamond centred on its day, red once the day is past.
+ * It sits over the bar, which the pointer still reaches around it.
+ */
+export function GanttDeadline({
+  center,
+  label,
+  passed
+}: {
+  /** The middle of its day, in pixels from the timeline's start. */
+  center: number
+  label: string
+  passed: boolean
+}): ReactElement {
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={label}
+      title={label}
+      sx={{
+        position: 'absolute',
+        zIndex: 2,
+        top: '50%',
+        left: center - 6,
+        width: 12,
+        height: 12,
+        mt: '-6px',
+        transform: 'rotate(45deg)',
+        borderRadius: 0.5,
+        border: 2,
+        borderColor: 'background.paper',
+        bgcolor: passed ? 'error.main' : 'warning.main',
+        pointerEvents: 'none'
+      }}
+    />
   )
 }
 

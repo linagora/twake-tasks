@@ -129,6 +129,7 @@ export function aTask(section: Section | null, overrides: Partial<Task> = {}) {
     dueDate: null,
     dueTime: null,
     dueZone: null,
+    startDate: null,
     deadline: null,
     duration: null,
     recurrence: null,

@@ -40,6 +40,8 @@ const taskFields = z.object({
   /** Days spent and estimated, see `dayAmount`. */
   spent: dayAmount.nullable(),
   estimate: dayAmount.nullable(),
+  /** When the work is planned to begin, never after the due date. */
+  startDate: z.iso.date().nullable(),
   dueDate: z.iso.date().nullable(),
   dueTime: z.iso.time({ precision: -1 }).nullable(),
   dueZone: timeZone.nullable(),
@@ -141,6 +143,7 @@ export const taskResponse = z.object({
   /** Left out, rather than null, when not set: most tasks have none. */
   spent: z.number().optional(),
   estimate: z.number().optional(),
+  startDate: z.iso.date().nullable(),
   dueDate: z.iso.date().nullable(),
   dueTime: z.iso.time({ precision: -1 }).nullable(),
   dueZone: z.string().nullable(),

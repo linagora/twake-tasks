@@ -21,14 +21,15 @@ function roadmap(role: 'admin' | 'viewer' = 'admin') {
     aTask(todo ?? null, {
       key: 'RM-1',
       title: 'Discovery',
-      dueDate: today,
-      deadline: addDays(today, 4)
+      startDate: today,
+      dueDate: addDays(today, 4)
     }),
     aTask(todo ?? null, { key: 'RM-2', title: 'Unplanned' }),
     aTask(doing ?? null, {
       key: 'RM-3',
       title: 'Beta',
-      dueDate: addDays(today, 10)
+      dueDate: addDays(today, 10),
+      deadline: addDays(today, 11)
     })
   ]
   return board
@@ -62,6 +63,25 @@ describe('the Gantt layout', () => {
     )
   })
 
+  it('never shows a task with a past start date and no due date as late', async () => {
+    const board = roadmap()
+    const [, unplanned] = board.tasks
+    if (unplanned) unplanned.startDate = addDays(today, -3)
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    expect(await bar(/^RM-2 Unplanned/)).toHaveAttribute('data-tone', 'neutral')
+  })
+
+  it('marks a deadline on its day, apart from the bar', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    const row = (await bar(/^RM-3 Beta/)).closest('li')
+    if (!row) throw new Error('no row')
+
+    expect(within(row).getByRole('img', { name: /^Deadline / })).toBeVisible()
+  })
+
   it('folds a column', async () => {
     const board = roadmap()
     renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
@@ -87,7 +107,7 @@ describe('the Gantt layout', () => {
     )
   })
 
-  it('moves a task a day later from the keyboard, with its deadline', async () => {
+  it('moves a task a day later from the keyboard, with its start and due dates', async () => {
     const board = roadmap()
     const boardsApi = fakeBoardsApi([board])
     renderRoute(`/boards/${board.id}`, { boardsApi })
@@ -98,25 +118,31 @@ describe('the Gantt layout', () => {
       expect(boardsApi.editTask).toHaveBeenCalledWith(
         board.id,
         board.tasks[0]?.id,
-        { dueDate: addDays(today, 1), deadline: addDays(today, 5) }
+        { startDate: addDays(today, 1), dueDate: addDays(today, 5) }
       )
     })
   })
 
-  it('moves only the deadline with Shift, and the due date with Alt', async () => {
+  it('moves only the due date with Shift, up to the deadline, and the start date with Alt', async () => {
     const board = roadmap()
     const boardsApi = fakeBoardsApi([board])
     renderRoute(`/boards/${board.id}`, { boardsApi })
 
-    fireEvent.keyDown(await bar(/^RM-3 Beta/), {
-      key: 'ArrowRight',
-      shiftKey: true
-    })
+    const beta = await bar(/^RM-3 Beta/)
+    fireEvent.keyDown(beta, { key: 'ArrowRight', shiftKey: true })
     await waitFor(() => {
       expect(boardsApi.editTask).toHaveBeenCalledWith(
         board.id,
         board.tasks[2]?.id,
-        { deadline: addDays(today, 11) }
+        { dueDate: addDays(today, 11) }
+      )
+    })
+    fireEvent.keyDown(beta, { key: 'ArrowRight', shiftKey: true })
+    await waitFor(() => {
+      expect(boardsApi.editTask).toHaveBeenLastCalledWith(
+        board.id,
+        board.tasks[2]?.id,
+        { dueDate: addDays(today, 11) }
       )
     })
     fireEvent.keyDown(await bar(/^RM-1 Discovery/), {
@@ -127,7 +153,7 @@ describe('the Gantt layout', () => {
       expect(boardsApi.editTask).toHaveBeenCalledWith(
         board.id,
         board.tasks[0]?.id,
-        { dueDate: addDays(today, -1) }
+        { startDate: addDays(today, -1) }
       )
     })
   })
@@ -146,7 +172,7 @@ describe('the Gantt layout', () => {
       expect(boardsApi.editTask).toHaveBeenCalledWith(
         board.id,
         board.tasks[0]?.id,
-        { dueDate: addDays(today, 2), deadline: addDays(today, 6) }
+        { startDate: addDays(today, 2), dueDate: addDays(today, 6) }
       )
     })
   })
@@ -252,8 +278,8 @@ describe('the Gantt layout', () => {
       })
       const changes = boardsApi.editTask.mock.calls[0]?.[2]
       expect(
-        (Date.parse(changes?.deadline ?? '') -
-          Date.parse(changes?.dueDate ?? '')) /
+        (Date.parse(changes?.dueDate ?? '') -
+          Date.parse(changes?.startDate ?? '')) /
           86_400_000
       ).toBe(3)
     })

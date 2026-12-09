@@ -13,7 +13,12 @@ import { Fragment, useState, type ReactElement } from 'react'
 import { Row } from '@/ds/Columns'
 import { Icon } from '@/ds/Icon'
 import { DayField, EditorActions, EditorPopover, FieldRow } from '@/ds/Pickers'
-import { deadlineBeforeDue, type Duration, type Task } from '@/domain/board'
+import {
+  deadlineBeforeDue,
+  dueBeforeStart,
+  type Duration,
+  type Task
+} from '@/domain/board'
 import {
   dueLabel,
   formatDay,
@@ -31,6 +36,7 @@ import { useBoardChange } from '@/ui/queries/boards'
 import { useI18n } from '@/ui/i18n/useI18n'
 
 interface Draft extends DueDraft {
+  startDate: string
   deadline: string
   amount: string
   unit: Duration['unit']
@@ -41,6 +47,7 @@ function draftOf(task: Task): Draft {
     dueDate: task.dueDate ?? '',
     dueTime: task.dueTime ?? '',
     pinned: task.dueZone !== null,
+    startDate: task.startDate ?? '',
     deadline: task.deadline ?? '',
     amount: task.duration ? String(task.duration.amount) : '',
     unit: task.duration?.unit ?? 'minutes',
@@ -54,6 +61,8 @@ function Summary({ task }: { task: Task }): ReactElement {
   const { t, lang } = useI18n()
   const due = dueLabel(task, lang)
   const facts = [
+    task.startDate &&
+      t('dates.startOn', { date: formatDay(task.startDate, lang) }),
     due && t('board.due', { date: due }),
     task.deadline &&
       t('dates.deadlineOn', { date: formatDay(task.deadline, lang) }),
@@ -135,14 +144,16 @@ export function DatesEditor({
 }): ReactElement {
   const { t } = useI18n()
   const [draft, setDraft] = useState(() => draftOf(task))
-  // The deadline and the duration stay behind "More options" until set.
+  // The start date, the deadline and the duration stay behind "More
+  // options" until set.
   const [more, setMore] = useState(
-    task.deadline !== null || task.duration !== null
+    task.startDate !== null || task.deadline !== null || task.duration !== null
   )
   const zone = task.dueZone ?? localZone()
   const save = useBoardChange(boardId, (api, next: Draft) =>
     api.editTask(boardId, task.id, {
       ...dueChanges(next, zone),
+      startDate: next.startDate || null,
       deadline: next.deadline || null,
       duration:
         Number(next.amount) > 0
@@ -154,6 +165,7 @@ export function DatesEditor({
     setDraft(previous => ({ ...previous, ...changes }))
   }
   const deadlineTooEarly = deadlineBeforeDue(draft.dueDate, draft.deadline)
+  const dueTooEarly = dueBeforeStart(draft.startDate, draft.dueDate)
 
   return (
     <EditorPopover
@@ -172,6 +184,14 @@ export function DatesEditor({
       />
       {more ? (
         <>
+          <DayField
+            label={t('dates.startDate')}
+            value={draft.startDate}
+            onChange={startDate => {
+              set({ startDate })
+            }}
+            error={dueTooEarly ? t('dates.dueBeforeStart') : undefined}
+          />
           <DayField
             label={t('dates.deadline')}
             value={draft.deadline}
@@ -232,7 +252,7 @@ export function DatesEditor({
         <Button
           type="submit"
           size="small"
-          disabled={save.isPending || deadlineTooEarly}
+          disabled={save.isPending || deadlineTooEarly || dueTooEarly}
         >
           {t('dates.save')}
         </Button>

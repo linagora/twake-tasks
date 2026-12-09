@@ -97,7 +97,10 @@ describe('Dates', () => {
       '09:30'
     )
     fireEvent.click(editor.getByRole('checkbox', { name: /Keep this time in/ }))
-    fireEvent.click(editor.getByRole('button', { name: /Choose date/ }))
+    // The second picker of "More options", after the start date.
+    const deadline = editor.getAllByRole('button', { name: /Choose date/ })[1]
+    if (!deadline) throw new Error('no deadline picker')
+    fireEvent.click(deadline)
     const picker = (await screen.findAllByRole('dialog')).at(-1)
     fireEvent.click(
       within(picker ?? document.body).getByRole('gridcell', { name: '6' })
@@ -110,6 +113,7 @@ describe('Dates', () => {
       dueDate: '2026-11-02',
       dueTime: '09:30',
       dueZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      startDate: null,
       deadline: '2026-11-06',
       duration: { amount: 90, unit: 'minutes' },
       recurrence: null
@@ -145,6 +149,20 @@ describe('Dates', () => {
 
     expect(
       editor.getByText('The deadline cannot be before the due date.')
+    ).toBeVisible()
+    expect(editor.getByRole('button', { name: 'Save dates' })).toBeDisabled()
+  })
+
+  it('shows the start date, and refuses a due date before it', async () => {
+    const { board, logo, boardsApi } = logoBoard()
+    Object.assign(logo, { startDate: '2026-11-12', dueDate: '2026-11-20' })
+    const { panel, editor } = await openDates(board.id, boardsApi)
+
+    expect(panel.getByText(/^Starts /)).toBeVisible()
+    fireEvent.click(editor.getByRole('gridcell', { name: '10' }))
+
+    expect(
+      editor.getByText('The due date cannot be before the start date.')
     ).toBeVisible()
     expect(editor.getByRole('button', { name: 'Save dates' })).toBeDisabled()
   })

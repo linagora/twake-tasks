@@ -41,7 +41,10 @@ export function dragged(span: Span, drag: GanttDrag): Span {
     const start = shift(span.start)
     return { start: start < span.end ? start : span.end, end: span.end }
   }
-  const end = shift(span.end)
+  // As `endAt`, the due date stops at the deadline.
+  const deadline = drag.task?.deadline ?? null
+  const shifted = shift(span.end)
+  const end = deadline !== null && shifted > deadline ? deadline : shifted
   return { start: span.start, end: end > span.start ? end : span.start }
 }
 
@@ -90,12 +93,13 @@ export function useGanttDrag({
   const finish = (done: GanttDrag) => {
     if (done.mode === 'draw') {
       const changes = drawn(
+        done.task,
         dayAt(done.originX - done.trackLeft),
         dayAt(done.to)
       )
-      const { dueDate, deadline } = changes
-      if (done.onSpan && dueDate && deadline) {
-        done.onSpan({ start: dueDate, end: deadline })
+      const { startDate, dueDate } = changes
+      if (done.onSpan && startDate && dueDate) {
+        done.onSpan({ start: startDate, end: dueDate })
       }
       if (done.task && onChange) onChange(done.task, changes)
       return

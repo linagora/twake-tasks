@@ -31,6 +31,7 @@ const TASK = {
   title: 'Draft the brief',
   priority: 2,
   spent: 1.5,
+  startDate: null,
   dueDate: '2026-10-28',
   dueTime: '09:30',
   dueZone: 'Europe/Paris',

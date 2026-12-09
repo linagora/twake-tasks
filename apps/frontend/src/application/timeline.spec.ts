@@ -10,59 +10,79 @@ import {
   timelineRange
 } from '@/application/timeline'
 
-const task = (dueDate: string | null, deadline: string | null) => ({
-  dueDate,
-  deadline
-})
+const task = (
+  startDate: string | null,
+  dueDate: string | null,
+  deadline: string | null = null
+) => ({ startDate, dueDate, deadline })
 
 describe('timeline', () => {
-  it('spans a task from its due date to its deadline', () => {
-    expect(spanOf(task('2026-12-01', '2026-12-05'))).toEqual({
+  it('spans a task from its start date to its due date', () => {
+    expect(spanOf(task('2026-12-01', '2026-12-05', '2026-12-20'))).toEqual({
       start: '2026-12-01',
       end: '2026-12-05'
     })
   })
 
   it('gives a task with one date that day only, and none without', () => {
-    expect(spanOf(task('2026-12-01', null))).toEqual({
+    expect(spanOf(task(null, '2026-12-01'))).toEqual({
       start: '2026-12-01',
       end: '2026-12-01'
     })
-    expect(spanOf(task(null, '2026-12-09'))).toEqual({
+    expect(spanOf(task('2026-12-09', null))).toEqual({
       start: '2026-12-09',
       end: '2026-12-09'
     })
-    expect(spanOf(task(null, null))).toBeNull()
+    expect(spanOf(task(null, null, '2026-12-09'))).toBeNull()
   })
 
-  it('moves the due date and the deadline together, across a month', () => {
-    expect(moveBy(task('2026-12-30', '2027-01-02'), 3)).toEqual({
+  it('moves the start date, the due date and the deadline together, across a month', () => {
+    expect(moveBy(task('2026-12-29', '2026-12-30', '2027-01-02'), 3)).toEqual({
+      startDate: '2027-01-01',
       dueDate: '2027-01-02',
       deadline: '2027-01-05'
     })
-    expect(moveBy(task(null, '2026-12-09'), -2)).toEqual({
-      deadline: '2026-12-07'
+    expect(moveBy(task('2026-12-09', null), -2)).toEqual({
+      startDate: '2026-12-07'
     })
   })
 
   it('never puts the start after the end, nor the end before the start', () => {
     const span = task('2026-12-01', '2026-12-05')
-    expect(startAt(span, '2026-12-08')).toEqual({ dueDate: '2026-12-05' })
-    expect(startAt(span, '2026-11-28')).toEqual({ dueDate: '2026-11-28' })
-    expect(endAt(span, '2026-11-20')).toEqual({ deadline: '2026-12-01' })
-    expect(endAt(span, '2026-12-12')).toEqual({ deadline: '2026-12-12' })
+    expect(startAt(span, '2026-12-08')).toEqual({ startDate: '2026-12-05' })
+    expect(startAt(span, '2026-11-28')).toEqual({ startDate: '2026-11-28' })
+    expect(endAt(span, '2026-11-20')).toEqual({ dueDate: '2026-12-01' })
+    expect(endAt(span, '2026-12-12')).toEqual({ dueDate: '2026-12-12' })
   })
 
-  it('gives a due date to a task with a deadline only, from its start', () => {
+  it('stops the due date at the deadline', () => {
+    const span = task('2026-12-01', '2026-12-05', '2026-12-10')
+    expect(endAt(span, '2026-12-14')).toEqual({ dueDate: '2026-12-10' })
+    expect(drawn(span, '2026-12-08', '2026-12-14')).toEqual({
+      startDate: '2026-12-08',
+      dueDate: '2026-12-10'
+    })
+  })
+
+  it('draws a range after the deadline of a task with only a deadline on its day', () => {
+    expect(
+      drawn(task(null, null, '2026-12-10'), '2026-12-15', '2026-12-18')
+    ).toEqual({
+      startDate: '2026-12-10',
+      dueDate: '2026-12-10'
+    })
+  })
+
+  it('gives a start date to a task with a due date only', () => {
     expect(startAt(task(null, '2026-12-09'), '2026-12-04')).toEqual({
-      dueDate: '2026-12-04'
+      startDate: '2026-12-04'
     })
   })
 
   it('draws a range either way', () => {
-    expect(drawn('2026-12-09', '2026-12-04')).toEqual({
-      dueDate: '2026-12-04',
-      deadline: '2026-12-09'
+    expect(drawn(null, '2026-12-09', '2026-12-04')).toEqual({
+      startDate: '2026-12-04',
+      dueDate: '2026-12-09'
     })
   })
 

@@ -103,6 +103,8 @@ export interface Task {
   /** Days spent and estimated, at most two decimals. */
   spent: number | null
   estimate: number | null
+  /** When the work is planned to begin, never after the due date. */
+  startDate: string | null
   dueDate: string | null
   /** `HH:MM`, the same wall clock time everywhere unless `dueZone` is set. */
   dueTime: string | null
@@ -225,6 +227,11 @@ export function labelName(text: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+export const dueBeforeStart = (
+  startDate: string | null | undefined,
+  dueDate: string | null | undefined
+): boolean => Boolean(startDate && dueDate && dueDate < startDate)
 
 export const deadlineBeforeDue = (
   dueDate: string | null | undefined,

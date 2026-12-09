@@ -59,6 +59,7 @@ const schemaOf = (strict: boolean) => {
       changes: object({
         title: change(z.string()),
         priority: change(z.int().nullable()),
+        startDate: change(z.string().nullable()),
         dueDate: change(z.string().nullable()),
         deadline: change(z.string().nullable()),
         duration: change(
