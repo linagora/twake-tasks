@@ -382,7 +382,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: the backend logs the path of a request without its query string, as the frontend's nginx already does.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: an unsubscribe link carries its token in the query string, and anyone who reads the logs could replay it.
-- Scope: the request serializer of `infra/http.ts`, for every route. Sentry already drops query strings.
+- Scope: the request serializer of `infra/http.ts`, for every route, and the line logged when no route answers a request. Sentry already drops query strings.
 
 ## 2026-12-09, [Tech] An unsubscribe link stops only its kind of email, and changes when that kind is turned back on
 
