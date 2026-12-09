@@ -46,14 +46,13 @@ export const calendarFeedScope = pgEnum('calendar_feed_scope', [
   'mine'
 ])
 
-// A calendar fetches the feed without a session, so the token is looked up
-// before any tenant is known: outside row level security, like the settings.
-// The feed then reads the tasks as its owner, in the organization kept here.
+// The calendar feed is gone and nothing serves this table. It is dropped in
+// the release after the one that removed the feed, whose replicas still read
+// it during a rolling update; until then the account handlers keep erasing it.
 export const calendarFeeds = pgTable('calendar_feeds', {
   userId: uuid('user_id').primaryKey(),
   organizationId: organizationId(),
   email: text().notNull(),
-  // The SHA-256 of the token, which only the person's link holds.
   tokenHash: text('token_hash').notNull().unique(),
   scope: calendarFeedScope().notNull().default('assigned'),
   createdAt: timestamptz('created_at').notNull().defaultNow()

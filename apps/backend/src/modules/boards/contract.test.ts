@@ -3,7 +3,6 @@ import {
   binnedBoardsResponse,
   boardResponse,
   boardsResponse,
-  calendarFeedResponse,
   commentEditsResponse,
   commentsResponse,
   createdFilterResponse,
@@ -23,7 +22,6 @@ import {
   label,
   labelNamesResponse,
   linksResponse,
-  newCalendarFeed,
   notificationPreferences,
   notificationsResponse,
   peopleResponse,
@@ -80,10 +78,9 @@ function getRoutes(tree: string) {
   })
 }
 
-// Server-sent events, a calendar feed and a picture sent as is: not JSON.
+// Server-sent events and a picture sent as is: not JSON.
 const NOT_JSON = new Set([
   '/api/boards/:boardId/events',
-  '/api/calendar/:token.ics',
   '/api/boards/:boardId/background/:imageId'
 ])
 
@@ -462,16 +459,6 @@ describe('the API contract', () => {
       notificationPreferences,
       await api.as(alice).get('/settings/notifications')
     )
-    contracted(
-      newCalendarFeed,
-      await api.as(alice).post('/calendar-feed', { scope: 'assigned' })
-    )
-    contracted(
-      calendarFeedResponse,
-      await api.as(alice).patch('/calendar-feed', { scope: 'mine' })
-    )
-    contracted(calendarFeedResponse, await api.as(alice).get('/calendar-feed'))
-
     await api.as(alice).delete(`/boards/${opsId}`)
     expect(
       contracted(binnedBoardsResponse, await api.as(alice).get('/bin/boards'))

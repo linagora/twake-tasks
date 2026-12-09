@@ -21,6 +21,7 @@ import { notifications, projects } from '../boards/index.ts'
 import { NOTIFICATION_DIGEST_JOB } from '../notifications/index.ts'
 import { inviteEmails } from '../projects/index.ts'
 import { keepSettings, userSettings } from '../settings/index.ts'
+import { calendarFeeds } from '../views/index.ts'
 import { accountRoutes } from './accounts.ts'
 
 let api: Awaited<ReturnType<typeof startApp>>
@@ -84,8 +85,11 @@ async function aBoard(
 const filtersOf = async (user: TestUser) =>
   (await api.as(user).get('/filters')).json<{ filters: object[] }>().filters
 
-const feedOf = async (user: TestUser) =>
-  (await api.as(user).get('/calendar-feed')).json<{ feed: object | null }>()
+const aFeedOf = (user: TestUser) =>
+  db.insert(calendarFeeds).values({ ...user, tokenHash: randomUUID() })
+
+const feedsOf = (user: TestUser) =>
+  db.select().from(calendarFeeds).where(eq(calendarFeeds.userId, user.userId))
 
 async function personalProjectsOf(user: TestUser) {
   return db.transaction(async tx => {
@@ -289,13 +293,13 @@ describe.each([
     expect(await filtersOf(gone)).toEqual([])
   })
 
-  it('loses its calendar feed', async () => {
+  it('loses the calendar feed it had', async () => {
     const gone = makeUser()
-    await api.as(gone).post('/calendar-feed', { scope: 'assigned' })
+    await aFeedOf(gone)
 
     await deliver(routingKey, body(gone))
 
-    expect(await feedOf(gone)).toEqual({ feed: null })
+    expect(await feedsOf(gone)).toEqual([])
   })
 
   it('loses the invitation e-mails it sent and received', async () => {
@@ -419,9 +423,7 @@ describe('a deleted organization', () => {
     await aBoardWithReminder(owner, colleague)
     await aManagedProject(db, [[colleague, 'admin']])
     await aBoardWithReminder(outsider, outsider)
-    for (const user of [colleague, outsider]) {
-      await api.as(user).post('/calendar-feed', { scope: 'assigned' })
-    }
+    for (const user of [colleague, outsider]) await aFeedOf(user)
     expect(await jobsOf(organizationId)).not.toEqual([])
 
     await deliver('domain.organization.deleted', {
@@ -435,8 +437,8 @@ describe('a deleted organization', () => {
     expect(await projectsOf(organizationId)).toEqual([])
     expect(await jobsOf(organizationId)).toEqual([])
     expect(await filtersOf(colleague)).toEqual([])
-    expect(await feedOf(colleague)).toEqual({ feed: null })
-    expect((await feedOf(outsider)).feed).not.toBeNull()
+    expect(await feedsOf(colleague)).toEqual([])
+    expect(await feedsOf(outsider)).toHaveLength(1)
     expect(await projectsOf(outsider.organizationId)).not.toEqual([])
     expect(await jobsOf(outsider.organizationId)).not.toEqual([])
     expect(await filtersOf(outsider)).not.toEqual([])

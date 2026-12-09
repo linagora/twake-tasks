@@ -55,14 +55,3 @@ export function SettingsRow({
     </Box>
   )
 }
-
-/** Buttons side by side, wrapping on a narrow screen. */
-export function SettingsActions({
-  children
-}: {
-  children: ReactNode
-}): ReactElement {
-  return (
-    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>{children}</Box>
-  )
-}

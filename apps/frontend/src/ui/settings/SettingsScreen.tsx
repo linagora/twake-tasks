@@ -1,6 +1,5 @@
 import {
   Bell,
-  Calendar,
   Dots,
   Gear,
   Mosaic,
@@ -37,7 +36,6 @@ import { useProjectName } from '@/ui/boards/BoardsScreen'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useProjects } from '@/ui/queries/boards'
 import { useDeleteTemplate, useTemplates } from '@/ui/queries/templates'
-import { CalendarFeedSettings } from '@/ui/settings/CalendarFeedSettings'
 import { NotificationSettings } from '@/ui/settings/NotificationSettings'
 import { scheduleSummary } from '@/ui/settings/scheduleSummary'
 import { TemplateDialog } from '@/ui/settings/TemplateDialog'
@@ -45,7 +43,6 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
 const TABS = [
   ['notifications', Bell, 'notificationSettings.title'],
-  ['calendar', Calendar, 'calendarFeed.title'],
   ['templates', Mosaic, 'templates.title']
 ] as const
 
@@ -85,7 +82,6 @@ export function SettingsScreen(): ReactElement {
         aria-labelledby={`${tabsId}-${tab}`}
       >
         {tab === 'notifications' && <NotificationSettings />}
-        {tab === 'calendar' && <CalendarFeedSettings />}
         {tab === 'templates' && <TemplateSettings />}
       </div>
     </main>

@@ -292,3 +292,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: the `linagora` runners pull from Docker Hub anonymously and share one quota; once it runs out, Docker Hub refuses the pulls (429) and the checks and the release images fail.
 - Scope: `.github/actions/docker-hub-proxy`, the workflows that build images or start containers, `docker-compose.yml`, `e2e/docker-compose.e2e.yml`, `apps/backend/docker/smoke-test.sh`; local runs, without `HUB`, still pull from Docker Hub.
+
+## 2026-12-09, [Product] The calendar feed is removed
+
+- Decision: Tasks no longer offers a calendar link. The `/calendar-feed` routes and `GET /api/calendar/:token.ics` are gone, with the Settings tab and the "Add to a calendar" button of My tasks. A link already added to a calendar answers 404. The `calendar_feeds` table stays for one release, erased with a person or an organization as before, and is dropped in the next one.
+- Decided by: Khaled Ferjani in chat, after a security audit
+- Why: the feed was the only route that answered a person's tasks without a session. Its rate limit counted per link, so requests with a new link each time were never limited, each one left a key in the shared Redis for an hour, and a valid link sat in that key in clear. The link also outlived a logout.
+- Scope: the views module, the API contract, the web app's Settings and My tasks; this changes the tabs of the frontend decision "Settings show one tab at a time" to Notifications and Templates. Due dates in a calendar are left for a later design.
