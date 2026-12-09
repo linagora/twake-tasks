@@ -29,6 +29,7 @@ import {
 } from '@/ui/boards/Archive'
 import { BoardCalendar } from '@/ui/boards/BoardCalendar'
 import { BoardDrag, columnSortId } from '@/ui/boards/BoardDrag'
+import { BoardGantt } from '@/ui/boards/BoardGantt'
 import { useColumnAggregate } from '@/ui/boards/columnAggregate'
 import { NoMatch, useShownTasks } from '@/ui/boards/BoardFilter'
 import { localToday } from '@/ui/boards/dueLabel'
@@ -377,6 +378,15 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
             />
           )}
         </BoardDrag>
+      )}
+      {board.layout === 'gantt' && (
+        <BoardGantt
+          board={board}
+          columns={columns}
+          shown={shown}
+          editable={editable}
+          onOpen={openTask}
+        />
       )}
       {board.layout === 'calendar' && (
         <BoardCalendar board={board} tasks={shown.tasks} />

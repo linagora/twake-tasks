@@ -21,6 +21,7 @@ import {
   MonthGrid,
   WeekGrid
 } from '@/ds/Calendar'
+import { GanttIcon } from '@/ds/GanttIcon'
 import { Icon } from '@/ds/Icon'
 import { ListHeader, ListSection, ListView } from '@/ds/ListView'
 import { DropListSection, SortableList } from '@/ds/Sortable'
@@ -43,6 +44,7 @@ import { useI18n } from '@/ui/i18n/useI18n'
 const LAYOUT_ICONS = {
   board: MosaicMin,
   list: ListMin,
+  gantt: GanttIcon,
   calendar: CalendarToday,
   progress: Stats
 } as const

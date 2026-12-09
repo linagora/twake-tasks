@@ -248,3 +248,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat, keeping the product owner's pull request [#1006](https://github.com/linagora/twake-tasks/pull/1006)
 - Why: the product owner asked for cards without progress; a board's progress stays in its own header and Progress layout.
 - Scope: `BoardsScreen`, `ds/TileGrid` `BoardCard`.
+
+## 2026-12-08, [Product] A Gantt layout plans a roadmap from the board
+
+- Decision: a Gantt layout comes between List and Calendar, as GitHub Projects' roadmap. Its rows are the board's tasks, grouped by column in the board's order (done tasks after the open ones of their column), each a bar from its due date to its deadline; a task with only one of them covers that day, one with none has an empty row. The toolbar offers Earlier, Today and Later, and a scale, Month, Quarter or Year, which each person keeps per board on their device. Dragging a bar moves its due date and its deadline together; dragging an edge moves only the due date or the deadline, never past the other; drawing a range along an empty row gives the task both. From the keyboard, the arrows move a bar by a day, with Shift its deadline and with Alt its due date. A bar shows, in one line, the title then the facts the board shows on its cards: blocked, labels as dots, priority, assignees; a short bar shows them after it. No start date is added: the due date is when the work is planned, the deadline when it must be over, as the calendar already moves them together.
+- Decided by: Benoit Tellier
+- Why: to plan a roadmap directly in Twake Tasks rather than in another tool.
+- Scope: board layouts only, not saved filters or My tasks. Dependencies drawn as arrows, working days and moving the tasks that depend on a moved one are left for later. On the backend, `board_layout` gains `gantt`, before `calendar`.
+
+## 2026-12-08, [UX] A task is added to a column from the Gantt, with its dates drawn
+
+- Decision: on a board the person can edit, the title row of each column of the Gantt layout ends with a + that opens a row at the end of the column: its title is typed on the start side, and its dates drawn along the row, before or after. Enter creates the task in that column, with the drawn range as its due date and deadline, then empties the row and keeps it open for the next task; Escape closes it. A folded column unfolds. Without a range, the task is created without dates and its row can be drawn on later.
+- Decided by: Benoit Tellier
+- Why: to fill a roadmap without leaving the Gantt layout.
+- Scope: the Gantt layout only; the other details of the task (assignees, labels, priority) are set from its panel, as for a task added from a Kanban column.

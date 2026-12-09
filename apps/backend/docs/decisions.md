@@ -264,3 +264,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani (issue [#1004](https://github.com/linagora/twake-tasks/issues/1004))
 - Why: the bump waits out a member removal in flight, and each write repeated the check after it by hand.
 - Scope: the board, task and comment stores.
+
+## 2026-12-08, [Product] Boards offer a Gantt layout
+
+- Decision: `board_layout` gains `gantt`, placed before `calendar` (`ALTER TYPE ... ADD VALUE ... BEFORE`), as a personal pick and as a board's default. A task's bar reads the existing `due_date` and `deadline`; no column is added.
+- Decided by: Benoit Tellier
+- Why: see the frontend log, "A Gantt layout plans a roadmap from the board".
+- Scope: the layout enum of the contract and the schema; a frontend older than this release receiving `gantt` is not expected, as both ship together.

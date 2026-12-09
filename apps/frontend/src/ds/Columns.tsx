@@ -497,7 +497,7 @@ export function MetaChip({
   )
 }
 
-function hueOf(name: string): number {
+export function hueOf(name: string): number {
   let hash = 7
   for (let index = 0; index < name.length; index++) {
     hash = (hash * 31 + name.charCodeAt(index)) % 360
