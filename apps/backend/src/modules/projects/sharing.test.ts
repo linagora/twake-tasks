@@ -337,6 +337,49 @@ describe('sharing a board', () => {
     ).toBe(204)
   })
 
+  it.each([
+    {
+      change: 'removed',
+      apply: (owner: TestUser, url: string) => api.as(owner).delete(url)
+    },
+    {
+      change: 'demoted',
+      apply: (owner: TestUser, url: string) =>
+        api.as(owner).put(url, { role: 'editor' })
+    }
+  ])(
+    'cancels the invites an admin sent once they are $change',
+    async ({ apply }) => {
+      const owner = aUser()
+      const admin = aUser({ organizationId: owner.organizationId })
+      const boardId = await aBoardOf(owner)
+      await invite(owner, boardId, admin.email, 'admin')
+      await boardIdsOf(admin)
+      await invite(admin, boardId, 'second@example.com', 'admin')
+      await invite(owner, boardId, 'kept@example.com', 'viewer')
+
+      await apply(owner, `/boards/${boardId}/members/${admin.userId}`)
+
+      expect(await invitesOn(owner, boardId)).toEqual([
+        { email: 'kept@example.com', role: 'viewer' }
+      ])
+    }
+  )
+
+  it('cancels an invite whose role a removed admin raised', async () => {
+    const owner = aUser()
+    const admin = aUser({ organizationId: owner.organizationId })
+    const boardId = await aBoardOf(owner)
+    await invite(owner, boardId, admin.email, 'admin')
+    await boardIdsOf(admin)
+    await invite(owner, boardId, 'second@example.com', 'viewer')
+    await invite(admin, boardId, 'second@example.com', 'admin')
+
+    await api.as(owner).delete(`/boards/${boardId}/members/${admin.userId}`)
+
+    expect(await invitesOn(owner, boardId)).toEqual([])
+  })
+
   it('lets anyone leave a board', async () => {
     const owner = aUser()
     const guest = aUser({ organizationId: owner.organizationId })

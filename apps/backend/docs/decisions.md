@@ -313,3 +313,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: the `linagora` pool is small; one pull request's seven jobs filled it, so releases queued behind our own checks, and on those runners a release took 30 to 41 minutes against 11 to 17 on GitHub's.
 - Scope: `.github/workflows`, both apps.
+
+## 2026-12-09, [Product] The pending invites a member sent go when they stop being an admin
+
+- Decision: removing a member, or a member leaving, cancels the pending invites they sent to that project. So does a change of their role to editor or viewer, since only an admin invites. The invites other admins sent stay. An invite whose role an admin changes counts as sent by that admin from then on.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: an admin could invite a second address of their own before being removed, then come back through it.
+- Scope: `removeMember` and `setRole` of the sharing routes. Managed projects take no invites. Invites already pending from people who left before this change are kept.
