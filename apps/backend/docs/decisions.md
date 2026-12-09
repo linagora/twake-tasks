@@ -355,3 +355,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: the check took most of a release (the frontend tests alone 7 minutes on GitHub's runners) and repeated what main had just run on the same commit.
 - Scope: `.github/workflows`, `.github/actions/main-check-result`, the frontend `test` script (it reads `VITEST_SHARD`); a local `npm test` still runs every file.
+
+## 2026-12-09, [Product] One import names at most 100 labels
+
+- Decision: `POST /boards/:boardId/import` is refused with 400 when its rows name more than `IMPORT_LABEL_LIMIT` (100) different labels, case and runs of whitespace ignored. The web app counts them on the mapping step, says so and does not send the file.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: an import created every label its rows named, up to 50 per row, outside the label edits budget, so one request could add thousands of labels to a project, which every board of it then reads.
+- Scope: `boardImport` and `IMPORT_LABEL_LIMIT` in the API contract, the frontend import dialog.
+
+## 2026-12-09, [Tech] Duplicating a task draws on the task creation budget
+
+- Decision: `POST /boards/:boardId/tasks/:taskId/duplicate` draws on `RATE_LIMIT_TASK_CREATES`, once per request like an import, as well as on the writes budget.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: a duplicate creates a task and its sub-tasks, yet only the writes budget counted it, so it got around the task creation budget.
+- Scope: `budgets.ts`, `docs/configuration.md`.
+
+## 2026-12-09, [Product] A person keeps at most 100 saved filters
+
+- Decision: `POST /filters` is refused with 409 `too_many_filters` once the person has `RATE_LIMIT_SAVED_FILTERS` (default 100) saved filters in the organization; 0 turns the cap off. The web app says so in the filter dialog.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: nothing bounded them, and `GET /filters` counts the tasks of every saved filter in one statement, which grows with each filter.
+- Scope: `views/filters.ts`, `too_many_filters` in the API contract, the frontend filter dialog, `docs/configuration.md`.

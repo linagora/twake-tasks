@@ -1055,6 +1055,7 @@
     "due": "Due",
     "save": "Save filter",
     "saveFailed": "Couldn’t save the filter.",
+    "tooMany": "You have too many saved filters. Delete some before saving another.",
     "assignees": {
       "any": "Any",
       "me": "Me",
@@ -1195,6 +1196,7 @@
     "needTitle": "Pick the column that holds the titles.",
     "previewMore": "And 1 more task |||| And %{smart_count} more tasks",
     "willSkip": "1 row will be skipped. |||| %{smart_count} rows will be skipped.",
+    "tooManyLabels": "The file names more than %{max} labels. Import at most %{max} different labels at a time.",
     "failed": "The import failed. Nothing was imported.",
     "submit": "Import 1 task |||| Import %{smart_count} tasks",
     "done": "1 task imported. |||| %{smart_count} tasks imported.",

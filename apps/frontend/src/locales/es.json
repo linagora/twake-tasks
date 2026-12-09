@@ -1055,6 +1055,7 @@
     "due": "Vencimiento",
     "save": "Guardar filtro",
     "saveFailed": "No se pudo guardar el filtro.",
+    "tooMany": "Tienes demasiados filtros guardados. Elimina algunos antes de guardar otro.",
     "assignees": {
       "any": "Cualquiera",
       "me": "Mí",
@@ -1195,6 +1196,7 @@
     "needTitle": "Elige la columna que contiene los títulos.",
     "previewMore": "Y %{smart_count} tarea más |||| Y %{smart_count} tareas más",
     "willSkip": "Se omitirá %{smart_count} fila. |||| Se omitirán %{smart_count} filas.",
+    "tooManyLabels": "El archivo nombra más de %{max} etiquetas. Importa como máximo %{max} etiquetas distintas a la vez.",
     "failed": "La importación falló. No se importó nada.",
     "submit": "Importar %{smart_count} tarea |||| Importar %{smart_count} tareas",
     "done": "%{smart_count} tarea importada. |||| %{smart_count} tareas importadas.",

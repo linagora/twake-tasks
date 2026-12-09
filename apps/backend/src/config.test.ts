@@ -258,6 +258,7 @@ describe('the rate limits', () => {
       mentionsPerComment: 20,
       pendingReminders: 100,
       pendingInvites: 200,
+      savedFilters: 100,
       notificationEmails: { max: 10, windowSeconds: 600 },
       address: {
         refusedTokens: { max: 30, windowSeconds: 60 },

@@ -1055,6 +1055,7 @@
     "due": "Hạn",
     "save": "Lưu bộ lọc",
     "saveFailed": "Không thể lưu bộ lọc.",
+    "tooMany": "Bạn có quá nhiều bộ lọc đã lưu. Hãy xóa bớt trước khi lưu bộ lọc khác.",
     "assignees": {
       "any": "Bất kỳ",
       "me": "Tôi",
@@ -1195,6 +1196,7 @@
     "needTitle": "Chọn cột chứa tiêu đề.",
     "previewMore": "Và %{smart_count} công việc khác",
     "willSkip": "%{smart_count} dòng sẽ bị bỏ qua.",
+    "tooManyLabels": "Tệp có hơn %{max} nhãn. Mỗi lần chỉ nhập tối đa %{max} nhãn khác nhau.",
     "failed": "Nhập thất bại. Không có gì được nhập.",
     "submit": "Nhập %{smart_count} công việc",
     "done": "Đã nhập %{smart_count} công việc.",

@@ -121,7 +121,8 @@ function declaredRoutes(): Declared[] {
       db,
       requireIdentity,
       searchAllowedOrigins: [],
-      searchMinLength: 2
+      searchMinLength: 2,
+      savedFilters: 0
     }),
     ...registerLive(scratch, {
       db,

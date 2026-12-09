@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
-import { dueOf, guessMapping, readRow, timeOf } from '@/domain/taskImport'
+import {
+  dueOf,
+  guessMapping,
+  labelCount,
+  readRow,
+  timeOf
+} from '@/domain/taskImport'
 
 describe('reading tasks from a CSV file', () => {
+  it('counts a label once whatever its case and spacing, and no empty name', () => {
+    expect(
+      labelCount([
+        { labels: ['Bug', ' bug ', 'To  do'] },
+        { labels: ['to do', '', '  '] },
+        {}
+      ])
+    ).toBe(2)
+  })
+
   it('guesses the columns of a Trello export and of the app in French', () => {
     expect(
       guessMapping(['Card ID', 'Card Name', 'List Name', 'Labels', 'Due'], {})

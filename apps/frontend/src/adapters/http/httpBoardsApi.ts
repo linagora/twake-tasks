@@ -13,6 +13,7 @@ import {
   OPTION_FIELD_TYPES,
   type FieldValue
 } from '@/domain/fields'
+import { IMPORT_LABEL_LIMIT } from '@/domain/taskImport'
 
 export type Send = (request: Request) => Promise<Response>
 
@@ -25,6 +26,7 @@ COLUMN_AGGREGATES satisfies typeof wire.COLUMN_AGGREGATES
 CUSTOM_FIELD_TYPES satisfies typeof wire.CUSTOM_FIELD_TYPES
 MAX_CUSTOM_FIELDS satisfies typeof wire.MAX_CUSTOM_FIELDS
 MAX_FIELD_OPTIONS satisfies typeof wire.MAX_FIELD_OPTIONS
+IMPORT_LABEL_LIMIT satisfies typeof wire.IMPORT_LABEL_LIMIT
 OPTION_FIELD_TYPES satisfies typeof wire.OPTION_FIELD_TYPES
 
 /** What the backend leaves out of a task when it is empty. */
