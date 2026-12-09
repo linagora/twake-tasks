@@ -384,7 +384,8 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
           board={board}
           columns={columns}
           shown={shown}
-          editable={editable}
+          drag={editable ? drag : undefined}
+          laneKey={laneKey}
           onOpen={openTask}
         />
       )}

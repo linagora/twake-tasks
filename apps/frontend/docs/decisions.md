@@ -283,3 +283,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier in chat
 - Why: with the due date as a bar's start, a task under way since a past day counted as late everywhere else (the board's late count, Today, My tasks), as the due date is when a task must be done.
 - Scope: `application/timeline`, `application/reschedule`, the Gantt layout, `Dates`, `History`, `boardCsv`. Bulk edits and the import set no start date; a bulk due date before a task's start date is refused for that task, as one past its deadline. On the backend, `tasks.start_date`, see its log.
+
+## 2026-12-09, [UX] The rows of the Gantt are moved by a grip, as the cards of the board
+
+- Decision: on a board the person can edit, each open task's row of the Gantt layout has a grip before its name, shown on hover or focus and always on a screen without hover. Dragging the grip moves the task among the rows of its column, or into another column, in the board's order the Kanban and the List show too; a folded column takes the tasks dropped on its title. From the keyboard, Space or Enter on the grip picks the row up, the arrows move it, Space or Enter drops it and Escape gives up, as for a card. The bar keeps its own drags for the dates. A done task outside any section stays after the others, and a viewer gets no grip.
+- Decided by: Benoit Tellier in chat
+- Why: the rows were in the board's order with no way to change it from the Gantt, so a roadmap could not be laid out as a cascade once tasks were planned or shifted.
+- Scope: `GanttLayout`, `GanttTaskRow`, `ds/Gantt` (`GanttRow`, `GanttGrip`, `GanttSection`), `ds/Sortable` (`SortableGanttRow`, `DropGanttSection`), and `BoardColumns`, which drags the Gantt's rows with the same `BoardDrag` as the board and the list. Alt with the up and down arrows, proposed in chat, was left for dnd-kit's own pick up, drop and arrows on the grip, as the other layouts do.

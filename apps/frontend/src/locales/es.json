@@ -854,6 +854,7 @@
     "drawHint": "Arrastra a lo largo de la fila para planificar esta tarea",
     "bar": "%{task}, %{span}",
     "instructions": "Las flechas izquierda y derecha la mueven un día, con Mayús su vencimiento, con Alt su fecha de inicio. Intro la abre.",
+    "move": "Mover %{task}",
     "add": "Añadir una tarea a %{section}",
     "draftTitle": "Nueva tarea",
     "draftHint": "Traza sus fechas a lo largo de esta fila y pulsa Intro",

@@ -82,6 +82,33 @@ describe('the Gantt layout', () => {
     expect(within(row).getByRole('img', { name: /^Deadline / })).toBeVisible()
   })
 
+  it('lets editors pick a row up by its grip, from the keyboard too', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    const grip = await screen.findByLabelText('Move RM-1 Discovery')
+    expect(grip).toHaveAttribute('aria-roledescription', 'draggable task')
+    expect(grip).toHaveAttribute('tabindex', '0')
+    expect(
+      document.getElementById(grip.getAttribute('aria-describedby') ?? '')
+    ).toHaveTextContent('To move a task, press space or enter.')
+    fireEvent.keyDown(grip, { key: ' ', code: 'Space' })
+    await waitFor(() => {
+      expect(document.querySelector('[id^="DndLiveRegion"]')?.textContent).toBe(
+        'Picked up RM-1 Discovery.'
+      )
+    })
+    fireEvent.keyDown(grip, { key: 'Escape', code: 'Escape' })
+  })
+
+  it('keeps the rows in place for a viewer', async () => {
+    const board = roadmap('viewer')
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    expect(await bar(/^RM-1 Discovery/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Move RM-1 Discovery')).toBeNull()
+  })
+
   it('folds a column', async () => {
     const board = roadmap()
     renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })

@@ -1,9 +1,11 @@
 import { useAlert } from '@linagora/twake-mui'
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 
 import type { TaskChanges } from '@/application/boards'
 import type { Span } from '@/application/timeline'
+import { ListDragPreview } from '@/ds/ListView'
 import { isFolded, type Board, type Task } from '@/domain/board'
+import { BoardDrag } from '@/ui/boards/BoardDrag'
 import type { useShownTasks } from '@/ui/boards/BoardFilter'
 import { useGanttScale } from '@/ui/boards/ganttScale'
 import { GanttLayout } from '@/ui/boards/GanttLayout'
@@ -11,20 +13,75 @@ import { useDatesChange } from '@/ui/boards/useReschedule'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useBoardChange } from '@/ui/queries/boards'
 
-/** A board's tasks on a timeline, from their start date to their due date. */
+interface GanttColumnOf {
+  id: string | null
+  name: string
+}
+
+/**
+ * A board's tasks on a timeline, from their start date to their due date.
+ * With `drag`, an editor moves the rows by their grip as the list's rows,
+ * among the lanes `laneKey` names.
+ */
 export function BoardGantt({
+  drag,
+  laneKey,
+  ...props
+}: Omit<ComponentProps<typeof Timeline>, 'order' | 'editable'> & {
+  drag?:
+    | Pick<ComponentProps<typeof BoardDrag>, 'lanes' | 'titleOf' | 'onMove'>
+    | undefined
+  laneKey: (column: GanttColumnOf) => string
+}): ReactElement {
+  if (!drag) return <Timeline {...props} editable={false} />
+  const byId = new Map(props.shown.tasks.map(task => [task.id, task]))
+  return (
+    <BoardDrag
+      {...drag}
+      previewAtPointer
+      preview={id => {
+        const task = byId.get(id)
+        return task && <ListDragPreview taskKey={task.key} title={task.title} />
+      }}
+    >
+      {idsOf => (
+        <Timeline
+          {...props}
+          editable
+          order={column => ({
+            dropId: laneKey(column),
+            ids: idsOf(laneKey(column))
+          })}
+        />
+      )}
+    </BoardDrag>
+  )
+}
+
+function Timeline({
   board,
   columns,
   shown: { tasks, count, keep },
   editable,
+  order,
   onOpen
 }: {
   board: Board
   /** The board's columns, in its order. */
-  columns: { id: string | null; name: string }[]
+  columns: GanttColumnOf[]
   /** What the filter shows; a task added here stays shown. */
   shown: Pick<ReturnType<typeof useShownTasks>, 'tasks' | 'count' | 'keep'>
   editable: boolean
+  /**
+   * While tasks are dragged among the rows, the open tasks of a column in the
+   * order shown, and where they land.
+   */
+  order?:
+    | ((column: GanttColumnOf) => {
+        dropId: string
+        ids: string[]
+      })
+    | undefined
   onOpen: (key: string) => void
 }): ReactElement {
   const { t } = useI18n()
@@ -59,19 +116,25 @@ export function BoardGantt({
     board.id,
     ({ changes }: { task: Task; changes: TaskChanges }) => changes
   )
+  const byId = new Map(tasks.map(task => [task.id, task]))
   return (
     <GanttLayout
       // Done tasks stay on the roadmap, after the open ones of their column.
       columns={columns.map(column => {
         const own = tasks.filter(task => task.sectionId === column.id)
-        const open = own.filter(task => !isFolded(task, board.sections))
         const folded = own.filter(task => isFolded(task, board.sections))
+        const lane = order?.(column)
+        // A task dragged in from another column shows here already.
+        const open = lane
+          ? lane.ids.flatMap(id => byId.get(id) ?? [])
+          : own.filter(task => !isFolded(task, board.sections))
         return {
           key: column.id ?? 'none',
           id: column.id,
           name: column.name,
           tasks: [...open, ...folded],
-          count: count(open.length, column.id)
+          count: count(open.length, column.id),
+          drop: lane && { id: lane.dropId, ids: lane.ids }
         }
       })}
       sections={board.sections}

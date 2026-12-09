@@ -854,6 +854,7 @@
     "drawHint": "Drag along the row to schedule this task",
     "bar": "%{task}, %{span}",
     "instructions": "Left and right arrows move it by a day, with Shift its due date, with Alt its start date. Enter opens it.",
+    "move": "Move %{task}",
     "add": "Add a task to %{section}",
     "draftTitle": "New task",
     "draftHint": "Draw its dates along this row, then press Enter",

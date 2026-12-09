@@ -854,6 +854,7 @@
     "drawHint": "Kéo dọc theo hàng để lên lịch cho công việc này",
     "bar": "%{task}, %{span}",
     "instructions": "Phím mũi tên trái và phải di chuyển nó một ngày, với Shift là ngày đến hạn, với Alt là ngày bắt đầu. Enter để mở.",
+    "move": "Di chuyển %{task}",
     "add": "Thêm công việc vào %{section}",
     "draftTitle": "Công việc mới",
     "draftHint": "Kéo ngày của nó dọc theo hàng này, rồi nhấn Enter",

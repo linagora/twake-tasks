@@ -6,7 +6,7 @@ import {
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import type { PointerEvent, ReactElement, ReactNode, Ref, UIEvent } from 'react'
+import type { ReactElement, ReactNode, Ref, UIEvent } from 'react'
 
 import { Icon } from '@/ds/Icon'
 
@@ -87,7 +87,8 @@ export function GanttFrame({
   )
 }
 
-const sticky = (labelWidth: number) => ({
+/** The names' column, which stays on the start side while the timeline scrolls. */
+export const sticky = (labelWidth: number) => ({
   position: 'sticky',
   left: 0,
   zIndex: 2,
@@ -239,6 +240,8 @@ export function GanttSection({
   expanded,
   onToggle,
   add,
+  ref,
+  highlighted = false,
   children
 }: {
   labelWidth: number
@@ -248,10 +251,13 @@ export function GanttSection({
   onToggle: () => void
   /** Adds a task to the column, from a button at the end of its title. */
   add?: { label: string; onAdd: () => void } | undefined
+  ref?: Ref<HTMLElement>
+  /** A task dragged over the column, which it would land in. */
+  highlighted?: boolean
   children: ReactNode
 }): ReactElement {
   return (
-    <Box component="section" aria-label={label}>
+    <Box component="section" aria-label={label} ref={ref}>
       <Box
         sx={theme => ({
           position: 'relative',
@@ -262,7 +268,10 @@ export function GanttSection({
           borderColor: 'divider',
           // Solid, so the weekends of the timeline do not show through.
           bgcolor: 'background.paper',
-          backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`
+          backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`,
+          ...(highlighted && {
+            backgroundImage: `linear-gradient(${theme.alpha(theme.vars.palette.primary.main, 0.16)}, ${theme.alpha(theme.vars.palette.primary.main, 0.16)})`
+          })
         })}
       >
         <Box
@@ -314,84 +323,6 @@ export function GanttSection({
           {children}
         </Box>
       )}
-    </Box>
-  )
-}
-
-export function GanttRow({
-  labelWidth,
-  label,
-  hint,
-  onTrackPointerDown,
-  children
-}: {
-  labelWidth: number
-  label: ReactNode
-  /** What a pointer on the empty row can do, shown on hover. */
-  hint?: { text: string; always?: boolean } | undefined
-  onTrackPointerDown?:
-    ((event: PointerEvent<HTMLDivElement>) => void) | undefined
-  children?: ReactNode
-}): ReactElement {
-  return (
-    <Box
-      component="li"
-      sx={{
-        display: 'flex',
-        height: GANTT_ROW,
-        listStyle: 'none',
-        borderBottom: 1,
-        borderColor: 'divider',
-        '&:hover .GanttRow-hint': { opacity: 1 }
-      }}
-    >
-      <Box
-        sx={{
-          ...sticky(labelWidth),
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          px: 1.5,
-          minWidth: 0
-        }}
-      >
-        {label}
-      </Box>
-      <Box
-        data-gantt-track=""
-        onPointerDown={onTrackPointerDown}
-        sx={{
-          position: 'relative',
-          flex: 1,
-          cursor: onTrackPointerDown ? 'crosshair' : 'default',
-          touchAction: onTrackPointerDown ? 'pan-y' : 'auto'
-        }}
-      >
-        {hint && (
-          // Sticky, it stays at the start of the visible timeline without
-          // drawing the row again on each scroll.
-          <Typography
-            className="GanttRow-hint"
-            variant="caption"
-            color="textSecondary"
-            aria-hidden
-            sx={{
-              position: 'sticky',
-              left: labelWidth + 8,
-              display: 'inline-block',
-              lineHeight: `${String(GANTT_ROW)}px`,
-              pl: 1,
-              opacity: hint.always ? 1 : 0,
-              pointerEvents: 'none',
-              whiteSpace: 'nowrap',
-              transition: 'opacity 120ms'
-            }}
-          >
-            {hint.text}
-          </Typography>
-        )}
-        {children}
-      </Box>
     </Box>
   )
 }

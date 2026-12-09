@@ -15,6 +15,8 @@ import {
 } from 'react'
 
 import { Card, Column, type CardProps, type ColumnProps } from '@/ds/Columns'
+import { GanttSection } from '@/ds/Gantt'
+import { GanttGrip, GanttRow } from '@/ds/GanttRow'
 import { ListRow, ListSection } from '@/ds/ListView'
 
 export function SortableCard({
@@ -207,4 +209,60 @@ export function SortableColumn({
       </div>
     </>
   )
+}
+
+/** A Gantt row moved among the others by its grip, its bar left to its own drags. */
+export function SortableGanttRow({
+  id,
+  description,
+  gripLabel,
+  ...props
+}: ComponentProps<typeof GanttRow> & {
+  id: string
+  description: string
+  gripLabel: string
+}): ReactElement {
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    attributes,
+    listeners,
+    transform,
+    transition,
+    isDragging,
+    isSorting
+  } = useSortable({
+    id,
+    attributes: { roleDescription: description },
+    animateLayoutChanges: () => false
+  })
+  return (
+    <GanttRow
+      {...props}
+      ref={setNodeRef}
+      grip={
+        <GanttGrip
+          {...attributes}
+          {...listeners}
+          ref={setActivatorNodeRef}
+          label={gripLabel}
+        />
+      }
+      placeholder={isDragging}
+      // eslint-disable-next-line no-restricted-syntax -- changes every frame of a drag; sx would mint a class per frame
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition: isSorting ? transition : undefined
+      }}
+    />
+  )
+}
+
+/** A Gantt column tasks are dropped in, its title too while it is folded. */
+export function DropGanttSection({
+  id,
+  ...props
+}: ComponentProps<typeof GanttSection> & { id: string }): ReactElement {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  return <GanttSection {...props} ref={setNodeRef} highlighted={isOver} />
 }
