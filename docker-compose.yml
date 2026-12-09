@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:4.1-management
+    image: ${HUB:-docker.io}/library/rabbitmq:4.1-management
     ports:
       - '127.0.0.1:5672:5672'
       - '127.0.0.1:15672:15672'
@@ -22,7 +22,7 @@ services:
       retries: 20
 
   postgres:
-    image: postgres:18
+    image: ${HUB:-docker.io}/library/postgres:18
     ports:
       - '127.0.0.1:5432:5432'
     environment:

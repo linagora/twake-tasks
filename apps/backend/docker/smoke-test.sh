@@ -14,6 +14,8 @@ IMAGE="${1:?usage: $0 <image> [<previous release image>]}"
 SERVE="${2:-$IMAGE}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 RUN="twake-tasks-backend-smoke-$$"
+# Where Docker Hub's official images come from; CI points it at a cache.
+LIBRARY="${HUB:-docker.io}/library"
 # Under the runner's work directory: on a runner whose Docker daemon runs
 # beside it, only that directory is shared, and /tmp would mount empty.
 CERTS="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/smoke-certs.XXXXXX")"
@@ -35,13 +37,13 @@ docker network create "$RUN" >/dev/null
 docker run -d --name "$RUN-postgres" --network "$RUN" --network-alias postgres \
   -e POSTGRES_PASSWORD=postgres \
   -v "$ROOT/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro" \
-  postgres:18 >/dev/null
+  "$LIBRARY/postgres:18" >/dev/null
 docker run -d --name "$RUN-rabbitmq" --network "$RUN" --network-alias rabbitmq \
-  rabbitmq:4.1-management >/dev/null
+  "$LIBRARY/rabbitmq:4.1-management" >/dev/null
 docker run -d --name "$RUN-oidc" --network "$RUN" --network-alias oidc \
   -v "$ROOT/e2e/oidc:/oidc:ro" -v "$CERTS:/certs:ro" -w /oidc \
   -e NODE_EXTRA_CA_CERTS=/certs/oidc.crt \
-  node:24-slim node server.ts >/dev/null
+  "$LIBRARY/node:24-slim" node server.ts >/dev/null
 
 # The backend exits when a dependency refuses its first connection.
 waitFor() {

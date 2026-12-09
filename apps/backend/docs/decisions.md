@@ -285,3 +285,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat
 - Why: a merged pull request's checks kept the runners busy while the release images waited.
 - Scope: `.github/workflows`; runs on `main` and on tags are not touched.
+
+## 2026-12-09, [Infra] CI pulls Docker Hub images through Linagora's Harbor
+
+- Decision: the jobs that pull Docker Hub images log in to `harbor.linagora.com` with the organization's `HARBOR_USERNAME` and `HARBOR_TOKEN` and pull through its `docker-hub-proxy` cache: image builds through a BuildKit mirror, the tests through the Testcontainers prefix, the compose stack and the smoke test through `HUB`. Without the secrets (a fork's pull request), they pull from Docker Hub.
+- Decided by: Khaled Ferjani in chat
+- Why: the `linagora` runners pull from Docker Hub anonymously and share one quota; once it runs out, Docker Hub refuses the pulls (429) and the checks and the release images fail.
+- Scope: `.github/actions/docker-hub-proxy`, the workflows that build images or start containers, `docker-compose.yml`, `e2e/docker-compose.e2e.yml`, `apps/backend/docker/smoke-test.sh`; local runs, without `HUB`, still pull from Docker Hub.
