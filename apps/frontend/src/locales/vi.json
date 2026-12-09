@@ -1111,7 +1111,7 @@
   "agenda": {
     "subtaskOf": "Việc con của %{title}",
     "today": "Hôm nay",
-    "upcoming": "Sắp tới",
+    "upcoming": "Tương lai",
     "mine": "Việc của tôi",
     "noDate": "Không có ngày",
     "overdue": "Quá hạn",

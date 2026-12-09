@@ -1111,7 +1111,7 @@
   "agenda": {
     "subtaskOf": "Sottoattività di %{title}",
     "today": "Oggi",
-    "upcoming": "In arrivo",
+    "upcoming": "Futuro",
     "mine": "Le mie attività",
     "noDate": "Nessuna data",
     "overdue": "In ritardo",

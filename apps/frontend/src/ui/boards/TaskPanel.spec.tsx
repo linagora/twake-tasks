@@ -965,7 +965,7 @@ describe('TaskPanel', () => {
       const crumbs = within(
         panel.getByRole('navigation', { name: 'Where the task is' })
       )
-      expect(crumbs.getByRole('link', { name: 'Boards' })).toHaveAttribute(
+      expect(crumbs.getByRole('link', { name: 'All boards' })).toHaveAttribute(
         'href',
         '/'
       )

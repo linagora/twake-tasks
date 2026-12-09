@@ -1,5 +1,5 @@
 import {
-  Calendar,
+  CalendarPermissions,
   CalendarToday,
   CheckCircle,
   CheckList,
@@ -404,7 +404,7 @@ const FilterCard = memo(function FilterCard({
 
 const AGENDA_ICONS = {
   today: CalendarToday,
-  upcoming: Calendar,
+  upcoming: CalendarPermissions,
   mine: Profile
 } as const
 

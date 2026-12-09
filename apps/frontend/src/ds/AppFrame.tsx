@@ -8,6 +8,7 @@ import {
   Layout,
   List,
   ListSubheader,
+  Nav,
   NavText,
   Sidebar,
   styled,
@@ -304,6 +305,12 @@ export function CountBadge({
   )
 }
 
+// The design leaves 16px under the nav, where twake-mui leaves 24. The `&&`
+// outranks the list's own margin, which comes after the class passed to it.
+export const SidebarNav = styled(Nav)(({ theme }) => ({
+  [theme.breakpoints.up('lg')]: { '&&': { marginBottom: 16 } }
+}))
+
 // The buttons beside a sidebar entry, on one row.
 export const NavActions = styled('span')({ display: 'flex' })
 
@@ -403,11 +410,22 @@ export function SidebarSection({
     <List
       aria-label={label}
       subheader={
-        <ListSubheader component="div" sx={{ bgcolor: 'transparent', px: 3 }}>
+        <ListSubheader
+          component="div"
+          disableSticky
+          sx={{
+            bgcolor: 'transparent',
+            px: 2,
+            py: 0,
+            mb: 2,
+            typography: 'caption',
+            color: 'text.secondary'
+          }}
+        >
           {label}
         </ListSubheader>
       }
-      sx={{ py: 0 }}
+      sx={{ py: 0, mb: 2 }}
     >
       {children}
     </List>
@@ -426,7 +444,7 @@ export function SidebarShelves({
 }): ReactElement {
   return (
     <>
-      {divided && <Divider sx={{ mx: 2, my: 1 }} />}
+      {divided && <Divider sx={{ mx: 2, mt: 1, mb: 3 }} />}
       <List aria-label={label} sx={{ py: 0 }}>
         {children}
       </List>

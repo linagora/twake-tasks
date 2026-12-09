@@ -45,7 +45,7 @@ describe('the embedded view', () => {
       ])
     })
 
-    const list = await screen.findByRole('list', { name: 'Boards' })
+    const list = await screen.findByRole('list', { name: 'All boards' })
     expect(
       within(list)
         .getAllByRole('link')
@@ -87,7 +87,7 @@ describe('the embedded view', () => {
       await screen.findByRole('heading', { name: 'Roadmap' })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('link', { name: 'Boards' })
+      screen.queryByRole('link', { name: 'All boards' })
     ).not.toBeInTheDocument()
   })
 
@@ -105,7 +105,7 @@ describe('the embedded view', () => {
     })
 
     expect(
-      await screen.findByRole('link', { name: 'Boards' })
+      await screen.findByRole('link', { name: 'All boards' })
     ).toBeInTheDocument()
   })
 
@@ -123,7 +123,7 @@ describe('the embedded view', () => {
       await findEmptyState("This board doesn't exist, or you can't open it.")
     ).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Private C' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Boards' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All boards' })).toBeInTheDocument()
   })
 
   it('leaves the recent boards of the app as they are', async () => {
@@ -179,7 +179,7 @@ describe('the embedded view', () => {
       await screen.findByRole('heading', { name: 'Roadmap' })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('link', { name: 'Boards' })
+      screen.queryByRole('link', { name: 'All boards' })
     ).not.toBeInTheDocument()
   })
 
@@ -195,7 +195,7 @@ describe('the embedded view', () => {
       'The board could not be loaded.'
     )
     expect(
-      screen.queryByRole('link', { name: 'Boards' })
+      screen.queryByRole('link', { name: 'All boards' })
     ).not.toBeInTheDocument()
   })
 
@@ -276,7 +276,7 @@ describe('the embedded view', () => {
       `/embed/projects/${roadmap.id}/boards/${board.id}`
     )
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Boards' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'All boards' }))
     expect(router.state.location.pathname).toBe(`/embed/projects/${roadmap.id}`)
   })
 

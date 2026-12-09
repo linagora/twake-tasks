@@ -101,7 +101,7 @@ describe('BoardScreen', () => {
       within(breadcrumb).getByRole('heading', { level: 1, name: 'Design' })
     ).toBeInTheDocument()
     expect(within(breadcrumb).queryByText('…')).toBe(null)
-    const boards = within(breadcrumb).getByRole('link', { name: 'Boards' })
+    const boards = within(breadcrumb).getByRole('link', { name: 'All boards' })
     expect(boards).toHaveTextContent(/^$/)
     expect(boards.querySelector('svg')).not.toBe(null)
   })
@@ -117,7 +117,7 @@ describe('BoardScreen', () => {
     expect(
       within(breadcrumb).getByRole('link', { name: 'Archives' })
     ).toHaveAttribute('href', '/archives')
-    expect(within(breadcrumb).queryByRole('link', { name: 'Boards' })).toBe(
+    expect(within(breadcrumb).queryByRole('link', { name: 'All boards' })).toBe(
       null
     )
   })
@@ -723,7 +723,7 @@ describe('BoardScreen', () => {
     const crumbs = within(
       screen.getByRole('navigation', { name: 'Where the page is' })
     )
-    expect(crumbs.getByRole('link', { name: 'Boards' })).toHaveAttribute(
+    expect(crumbs.getByRole('link', { name: 'All boards' })).toHaveAttribute(
       'href',
       '/'
     )
@@ -744,7 +744,7 @@ describe('BoardScreen', () => {
     expect(
       within(
         screen.getByRole('navigation', { name: 'Where the page is' })
-      ).getByRole('link', { name: 'Boards' })
+      ).getByRole('link', { name: 'All boards' })
     ).toHaveAttribute('href', '/')
   })
 
