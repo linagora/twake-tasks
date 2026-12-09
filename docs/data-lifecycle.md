@@ -68,5 +68,6 @@ A test fails when a table is missing from this page, and the backend test suite 
 
 - `user_settings`: removed with the person, by email.
 - `notification_preferences`: removed with the person.
+- `unsubscribe_tokens`: deleted when the person turns that kind of email back on, and removed with their `notification_preferences` row.
 - `calendar_feeds`: left from the calendar feed, which is removed; no row is added. Removed with the person or their organization, until the table is dropped.
 - `oidc_revoked_sessions`: retention: 90 days after the logout (`RETENTION_REVOKED_SESSIONS_DAYS`), deleted by the daily `retention` job.

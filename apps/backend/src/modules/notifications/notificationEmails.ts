@@ -409,7 +409,7 @@ export function emailNotification(deps: {
     const links = preferenceLinks(
       base,
       messages,
-      await unsubscribeTokenOf(tx, job.userId),
+      await unsubscribeTokenOf(tx, job.userId, kind),
       kind
     )
 

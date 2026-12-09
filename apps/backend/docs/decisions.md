@@ -383,3 +383,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat (security audit)
 - Why: an unsubscribe link carries its token in the query string, and anyone who reads the logs could replay it.
 - Scope: the request serializer of `infra/http.ts`, for every route. Sentry already drops query strings.
+
+## 2026-12-09, [Tech] An unsubscribe link stops only its kind of email, and changes when that kind is turned back on
+
+- Decision: each person has one unsubscribe token per kind of email, `all` included, in `unsubscribe_tokens`. A link works only with the kind it was made for. When the person turns a kind back on in their settings, or leaves "never" for `all`, the tokens of those kinds are dropped and the next email carries a new one. The token of `notification_preferences.unsubscribe_token`, carried by the emails sent before, still works for any kind, and changes on any such turn back on.
+- Decided by: Khaled Ferjani in chat (security audit)
+- Why: a token taken from one email could stop every email, and a token that leaked kept working for good. The unsubscribe page offers `all` only on the links of the daily summary and the digest, which are made for `all`.
+- Scope: `settings/notificationPreferences.ts`, the notification emails, the daily summary and the digest. The old column goes in a later contract migration, which ends the links of the emails sent before.

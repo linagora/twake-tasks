@@ -144,7 +144,7 @@ export function emailDailySummary(deps: {
     const links = preferenceLinks(
       base,
       messages,
-      await unsubscribeTokenOf(tx, job.userId),
+      await unsubscribeTokenOf(tx, job.userId, 'all'),
       'all'
     )
     const form = new Intl.PluralRules(lang).select(rows.length)

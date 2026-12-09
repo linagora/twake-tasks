@@ -185,7 +185,7 @@ export function emailDigest(deps: {
     }
     await takeSlot(tx, to.userId, row)
     const count = row.held
-    const token = await unsubscribeTokenOf(tx, to.userId)
+    const token = await unsubscribeTokenOf(tx, to.userId, 'all')
     return async (db: Db) => {
       await sendCounted(db, to.userId, () =>
         deps.send(digestMail(deps.appUrl, to, count, token))
