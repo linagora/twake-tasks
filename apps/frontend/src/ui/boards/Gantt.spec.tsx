@@ -151,6 +151,37 @@ describe('the Gantt layout', () => {
     })
   })
 
+  it('gives no dates when the browser takes a touch over to scroll', async () => {
+    const board = roadmap()
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+
+    const row = (await screen.findByText('Unplanned')).closest('li')
+    const track = row?.querySelector('[data-gantt-track]')
+    if (!track) throw new Error('no track')
+    fireEvent.pointerDown(track, { button: 0, clientX: 36 * 10 })
+    fireEvent.pointerCancel(window)
+
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(boardsApi.editTask).not.toHaveBeenCalled()
+  })
+
+  it('opens a task from its bar after a drag that ended off it', async () => {
+    const board = roadmap()
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+    const discovery = await bar(/^RM-1 Discovery/)
+    fireEvent.pointerDown(discovery, { button: 0, clientX: 400 })
+    fireEvent.pointerMove(window, { clientX: 400 + 2 * 36 })
+    fireEvent.pointerUp(window, { clientX: 400 + 2 * 36 })
+    await new Promise(resolve => setTimeout(resolve))
+    fireEvent.click(await bar(/^RM-1 Discovery/))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'RM-1 Discovery' })
+    ).toBeVisible()
+  })
+
   it('opens a task from its bar', async () => {
     const board = roadmap()
     renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
@@ -225,6 +256,45 @@ describe('the Gantt layout', () => {
           Date.parse(changes?.dueDate ?? '')) /
           86_400_000
       ).toBe(3)
+    })
+
+    it('is done once the task exists, even when its dates fail', async () => {
+      const board = roadmap()
+      const boardsApi = fakeBoardsApi([board])
+      boardsApi.editTask.mockRejectedValueOnce(new Error('down'))
+      renderRoute(`/boards/${board.id}`, { boardsApi })
+
+      const title = await open()
+      const track = title.closest('li')?.querySelector('[data-gantt-track]')
+      if (!track) throw new Error('no track')
+      fireEvent.pointerDown(track, { button: 0, clientX: 36 * 10 })
+      fireEvent.pointerUp(window, { clientX: 36 * 13 })
+      fireEvent.change(title, { target: { value: 'Pilot' } })
+      fireEvent.keyDown(title, { key: 'Enter' })
+
+      await waitFor(() => {
+        expect(title).toHaveValue('')
+      })
+      expect(boardsApi.createTask).toHaveBeenCalledTimes(1)
+      expect(
+        await screen.findByText('The change could not be saved.')
+      ).toBeVisible()
+    })
+
+    it('keeps the row when Escape only gives up a range being drawn', async () => {
+      const board = roadmap()
+      renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
+
+      const title = await open()
+      const track = title.closest('li')?.querySelector('[data-gantt-track]')
+      if (!track) throw new Error('no track')
+      fireEvent.change(title, { target: { value: 'Spec' } })
+      fireEvent.pointerDown(track, { button: 0, clientX: 36 * 10 })
+      fireEvent.keyDown(title, { key: 'Escape' })
+
+      expect(
+        screen.getByRole('textbox', { name: 'Add a task to To do' })
+      ).toHaveValue('Spec')
     })
 
     it('closes on Escape', async () => {

@@ -75,7 +75,8 @@ export function GanttDraft({
               event.preventDefault()
               submit()
             }
-            if (event.key === 'Escape') onClose()
+            // While a range is drawn, Escape gives up the range, not the row.
+            if (event.key === 'Escape' && !drawing) onClose()
           }}
           slotProps={{
             // Not disabled while saving: that would take the focus away

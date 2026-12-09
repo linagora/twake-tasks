@@ -1,33 +1,37 @@
+import { useAlert } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import type { TaskChanges } from '@/application/boards'
 import type { Span } from '@/application/timeline'
 import { isFolded, type Board, type Task } from '@/domain/board'
+import type { useShownTasks } from '@/ui/boards/BoardFilter'
 import { useGanttScale } from '@/ui/boards/ganttScale'
 import { GanttLayout } from '@/ui/boards/GanttLayout'
 import { useDatesChange } from '@/ui/boards/useReschedule'
+import { useI18n } from '@/ui/i18n/useI18n'
 import { useBoardChange } from '@/ui/queries/boards'
 
 /** A board's tasks on a timeline, from their due date to their deadline. */
 export function BoardGantt({
   board,
   columns,
-  tasks,
-  count,
+  shown: { tasks, count, keep },
   editable,
   onOpen
 }: {
   board: Board
   /** The board's columns, in its order. */
   columns: { id: string | null; name: string }[]
-  /** The tasks the filter shows. */
-  tasks: Task[]
-  count: (open: number, sectionId: string | null) => number | string
+  /** What the filter shows; a task added here stays shown. */
+  shown: Pick<ReturnType<typeof useShownTasks>, 'tasks' | 'count' | 'keep'>
   editable: boolean
   onOpen: (key: string) => void
 }): ReactElement {
+  const { t } = useI18n()
+  const { showAlert } = useAlert()
   const { scale, setScale } = useGanttScale(board.id)
-  // Its dates go with it once it exists, as the New task dialog's do.
+  // Its dates go with it once it exists. Once it does, the draft is done even
+  // if they fail: adding it again would make a second one.
   const add = useBoardChange(
     board.id,
     async (
@@ -38,11 +42,16 @@ export function BoardGantt({
         sectionId: input.sectionId,
         title: input.title
       })
+      keep(task.id)
       if (input.span) {
-        await api.editTask(board.id, task.id, {
-          dueDate: input.span.start,
-          deadline: input.span.end
-        })
+        await api
+          .editTask(board.id, task.id, {
+            dueDate: input.span.start,
+            deadline: input.span.end
+          })
+          .catch(() => {
+            showAlert({ message: t('archive.failed'), severity: 'error' })
+          })
       }
     }
   )
@@ -56,11 +65,12 @@ export function BoardGantt({
       columns={columns.map(column => {
         const own = tasks.filter(task => task.sectionId === column.id)
         const open = own.filter(task => !isFolded(task, board.sections))
+        const folded = own.filter(task => isFolded(task, board.sections))
         return {
           key: column.id ?? 'none',
           id: column.id,
           name: column.name,
-          tasks: [...open, ...own.filter(task => !open.includes(task))],
+          tasks: [...open, ...folded],
           count: count(open.length, column.id)
         }
       })}

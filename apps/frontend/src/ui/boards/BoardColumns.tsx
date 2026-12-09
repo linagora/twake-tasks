@@ -383,8 +383,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
         <BoardGantt
           board={board}
           columns={columns}
-          tasks={shown.tasks}
-          count={shown.count}
+          shown={shown}
           editable={editable}
           onOpen={openTask}
         />

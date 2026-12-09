@@ -74,7 +74,18 @@ export function useGanttDrag({
 } {
   const [drag, setDrag] = useState<GanttDrag | null>(null)
   const current = useRef<GanttDrag | null>(null)
+  const track = useRef<HTMLElement | null>(null)
   const suppressClick = useRef(false)
+  // Only the click the browser fires right after the pointer is let go is
+  // swallowed; a drag ending off its bar has no click to swallow.
+  const suppressNextClick = (suppress: boolean) => {
+    suppressClick.current = suppress
+    if (suppress) {
+      setTimeout(() => {
+        suppressClick.current = false
+      })
+    }
+  }
 
   const finish = (done: GanttDrag) => {
     if (done.mode === 'draw') {
@@ -90,7 +101,7 @@ export function useGanttDrag({
       return
     }
     if (!done.task || !onChange) return
-    suppressClick.current = done.moved
+    suppressNextClick(done.moved)
     const span = spanOf(done.task)
     if (!span || !done.moved || done.delta === 0) return
     const target = dragged(span, done)
@@ -114,12 +125,15 @@ export function useGanttDrag({
     const move = (event: globalThis.PointerEvent) => {
       const now = current.current
       if (!now) return
-      const distance = event.clientX - now.originX
+      // Read again, as the timeline may have scrolled since the drag began.
+      const left = track.current?.getBoundingClientRect().left ?? now.trackLeft
+      const to = event.clientX - left
+      const distance = to - (now.originX - now.trackLeft)
       update({
         ...now,
         moved: now.moved || Math.abs(distance) > 3,
         delta: Math.round(distance / dayWidth),
-        to: event.clientX - now.trackLeft
+        to
       })
     }
     const end = () => {
@@ -127,19 +141,23 @@ export function useGanttDrag({
       update(null)
       if (now) finish(now)
     }
+    // A touch the browser takes over to scroll the page changes no date.
+    const drop = () => {
+      update(null)
+    }
     const cancel = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      suppressClick.current = current.current?.moved ?? false
+      suppressNextClick(current.current?.moved ?? false)
       update(null)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', end)
-    window.addEventListener('pointercancel', end)
+    window.addEventListener('pointercancel', drop)
     window.addEventListener('keydown', cancel)
     return () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', end)
-      window.removeEventListener('pointercancel', end)
+      window.removeEventListener('pointercancel', drop)
       window.removeEventListener('keydown', cancel)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener per drag
@@ -150,11 +168,11 @@ export function useGanttDrag({
     event: PointerEvent<HTMLElement>
   ) => {
     event.preventDefault()
-    const track =
+    track.current =
       target.mode === 'draw'
         ? event.currentTarget
         : event.currentTarget.closest<HTMLElement>('[data-gantt-track]')
-    const trackLeft = track?.getBoundingClientRect().left ?? 0
+    const trackLeft = track.current?.getBoundingClientRect().left ?? 0
     suppressClick.current = false
     const next = {
       ...target,
