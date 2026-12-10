@@ -104,6 +104,7 @@ export function createDuplicateStore(db: Db) {
                   descriptionText: row.descriptionText,
                   priority: row.priority,
                   estimate: row.estimate,
+                  startDate: row.startDate,
                   dueDate: row.dueDate,
                   dueTime: row.dueTime,
                   dueZone: row.dueZone,

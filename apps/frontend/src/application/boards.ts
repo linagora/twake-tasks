@@ -97,6 +97,7 @@ export type TaskChanges = Partial<
     | 'priority'
     | 'spent'
     | 'estimate'
+    | 'startDate'
     | 'dueDate'
     | 'dueTime'
     | 'dueZone'

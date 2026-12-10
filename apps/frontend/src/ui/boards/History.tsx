@@ -71,6 +71,10 @@ export function describe(
             })
           })
         : t(`history.${entry.field}Cleared`, { actor })
+    case 'startDate':
+      return added
+        ? t('history.startDate', { actor, date: formatDay(value, lang) })
+        : t('history.startDateCleared', { actor })
     case 'dueDate':
       return added
         ? t('history.dueDate', { actor, date: dueOf(value, lang) })

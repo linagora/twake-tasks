@@ -11,6 +11,7 @@ export interface NotificationMessages {
   renamed: (actor: string) => string
   priority: (actor: string, level: string | null) => string
   dueDate: (actor: string, date: string | null) => string
+  startDate: (actor: string, date: string | null) => string
   deadline: (actor: string, date: string | null) => string
   section: (actor: string, section: string | null) => string
   board: (actor: string, board: string) => string
@@ -70,6 +71,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
       date
         ? `${actor} set the due date to ${date}`
         : `${actor} removed the due date`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} set the start date to ${date}`
+        : `${actor} removed the start date`,
     deadline: (actor, date) =>
       date
         ? `${actor} set the deadline to ${date}`
@@ -164,6 +169,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
       date
         ? `${actor} a fixé l’échéance au ${date}`
         : `${actor} a retiré l’échéance`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} a fixé la date de début au ${date}`
+        : `${actor} a retiré la date de début`,
     deadline: (actor, date) =>
       date
         ? `${actor} a fixé la date limite au ${date}`
@@ -260,6 +269,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
       date
         ? `${actor} hat das Fälligkeitsdatum auf ${date} gesetzt`
         : `${actor} hat das Fälligkeitsdatum entfernt`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} hat das Startdatum auf ${date} gesetzt`
+        : `${actor} hat das Startdatum entfernt`,
     deadline: (actor, date) =>
       date
         ? `${actor} hat die Frist auf ${date} gesetzt`
@@ -360,6 +373,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
       date
         ? `${actor} ha impostato la scadenza al ${date}`
         : `${actor} ha rimosso la scadenza`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} ha impostato la data di inizio al ${date}`
+        : `${actor} ha rimosso la data di inizio`,
     deadline: (actor, date) =>
       date
         ? `${actor} ha impostato il termine al ${date}`
@@ -455,6 +472,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
       date
         ? `${actor} fijó el vencimiento el ${date}`
         : `${actor} quitó el vencimiento`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} fijó la fecha de inicio el ${date}`
+        : `${actor} quitó la fecha de inicio`,
     deadline: (actor, date) =>
       date
         ? `${actor} fijó la fecha límite el ${date}`
@@ -546,6 +567,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
         : `${actor} убрал(а) приоритет`,
     dueDate: (actor, date) =>
       date ? `${actor} установил(а) срок: ${date}` : `${actor} убрал(а) срок`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} установил(а) дату начала: ${date}`
+        : `${actor} убрал(а) дату начала`,
     deadline: (actor, date) =>
       date
         ? `${actor} установил(а) крайний срок: ${date}`
@@ -646,6 +671,10 @@ export const NOTIFICATION_MESSAGES: Record<Language, NotificationMessages> = {
         : `${actor} đã bỏ mức ưu tiên`,
     dueDate: (actor, date) =>
       date ? `${actor} đã đặt hạn vào ${date}` : `${actor} đã bỏ hạn`,
+    startDate: (actor, date) =>
+      date
+        ? `${actor} đã đặt ngày bắt đầu vào ${date}`
+        : `${actor} đã bỏ ngày bắt đầu`,
     deadline: (actor, date) =>
       date ? `${actor} đã đặt hạn chót vào ${date}` : `${actor} đã bỏ hạn chót`,
     section: (actor, section) =>

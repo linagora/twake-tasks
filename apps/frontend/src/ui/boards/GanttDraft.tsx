@@ -2,7 +2,7 @@ import { TextField, Typography } from '@linagora/twake-mui'
 import { useState, type PointerEvent, type ReactElement } from 'react'
 
 import type { Span } from '@/application/timeline'
-import { GanttRow } from '@/ds/Gantt'
+import { GanttRow } from '@/ds/GanttRow'
 import { GanttGhost } from '@/ds/GanttBar'
 import { focusOnMount } from '@/ui/focusOnMount'
 import { useI18n } from '@/ui/i18n/useI18n'

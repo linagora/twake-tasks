@@ -276,3 +276,31 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, from Khaled Ferjani's report on dev, to be confirmed by Khaled Ferjani
 - Why: the Gantt, and the calendar on a tall window, fit the window and scroll inside their own box, so the page's scrollbar went away and everything on the right moved by its width when switching from Kanban or List.
 - Scope: `ds/AppFrame`, every page of the frame. With scrollbars that overlay the content, as on phones and in macOS by default, the room is nil and nothing changes. A page that fits shows an empty strip where the bar would be. The embed grows its frame's page and is unchanged.
+
+## 2026-12-09, [Product] A task has a start date, and the Gantt draws it to the due date
+
+- Decision: replaces, in "A Gantt layout plans a roadmap from the board" (2026-12-08), the bar "from its due date to its deadline", the drags and keys on the due date and the deadline, and "No start date is added", and, in "A task is added to a column from the Gantt, with its dates drawn" (2026-12-08), "its due date and deadline". A task gets an optional start date, never after its due date. A Gantt bar runs from the start date to the due date; a task with only one of them covers that day. The deadline is a diamond on its own day, red once past while the task is open, and widens the timeline; the due date never goes past it. Dragging a bar, its arrow keys, and moving a task on the calendar or from My tasks move the start date, the due date and the deadline together; an edge or Shift moves only the due date, stopping at the deadline, and the other edge or Alt only the start date. A range drawn on an empty row, or for a task added from a column, sets the start date and the due date. The task panel's date picker shows the start date first under "More options", the date summary reads "Starts …", the history logs it, and the CSV export has a Start date column. A bar is late, red, once its due date is past. Tasks planned before this change keep their dates: no migration turns their due date into a start date.
+- Decided by: Benoit Tellier in chat
+- Why: with the due date as a bar's start, a task under way since a past day counted as late everywhere else (the board's late count, Today, My tasks), as the due date is when a task must be done.
+- Scope: `application/timeline`, `application/reschedule`, the Gantt layout, `Dates`, `History`, `boardCsv`. Bulk edits and the import set no start date; a bulk due date before a task's start date is refused for that task, as one past its deadline. On the backend, `tasks.start_date`, see its log.
+
+## 2026-12-09, [UX] The rows of the Gantt are moved by a grip, as the cards of the board
+
+- Decision: on a board the person can edit, each open task's row of the Gantt layout has a grip before its name, shown on hover or focus and always on a screen without hover. Dragging the grip moves the task among the rows of its column, or into another column, in the board's order the Kanban and the List show too; a folded column takes the tasks dropped on its title. From the keyboard, Space or Enter on the grip picks the row up, the arrows move it, Space or Enter drops it and Escape gives up, as for a card. The bar keeps its own drags for the dates. A done task outside any section stays after the others, and a viewer gets no grip.
+- Decided by: Benoit Tellier in chat
+- Why: the rows were in the board's order with no way to change it from the Gantt, so a roadmap could not be laid out as a cascade once tasks were planned or shifted.
+- Scope: `GanttLayout`, `GanttTaskRow`, `ds/Gantt` (`GanttRow`, `GanttGrip`, `GanttSection`), `ds/Sortable` (`SortableGanttRow`, `DropGanttSection`), and `BoardColumns`, which drags the Gantt's rows with the same `BoardDrag` as the board and the list. Alt with the up and down arrows, proposed in chat, was left for dnd-kit's own pick up, drop and arrows on the grip, as the other layouts do.
+
+## 2026-12-09, [UX] A task added while the board is filtered takes what the filter names
+
+- Decision: a task added from a column of the board, the list or the Gantt while the board's filter is on gets, once created, every criterion of the filter that names one value it can take: that label, that person (`me` too), that priority, due today for "Today", that option of a single or multiple choice field, a ticked checkbox. A criterion with several values ("Calendar or Mail") leaves the choice to the person, and the text, "Nobody", "No date", "Late", "This week", and "set" or "empty" give nothing, nor does a value the board no longer has. When they cannot be set, the task stays, without them, and an alert says so. A task drawn on the Gantt gets its dates with them.
+- Decided by: Benoit Tellier in chat
+- Why: a task added under the "Calendar" filter came without the Calendar label, so it had to be labelled by hand right after, though it stayed in sight.
+- Scope: `filterDetails` (the rule), `useShownTasks`, `useCreateTask` and `AddTask`, `BoardGantt`. The New task dialog, quick add, sub-tasks and the saved filters' pages are left as they were. A task still stays in sight until the filter changes, matching or not.
+
+## 2026-12-09, [UI] The Gantt fills the page down to its bottom, so the page shows one scrollbar
+
+- Decision: the Gantt's box is as tall as the room from its top to the bottom of the page's scrolling area, less what the page holds under it, measured in the page and measured again when the window, the header above it or the page's scroll change. A long board scrolls in the Gantt alone; the page does not scroll too. Under 320px of room the Gantt keeps 320px and the page scrolls, as before.
+- Decided by: Benoit Tellier in chat, from a report on production (two scrollbars on the right of a Gantt with many tasks)
+- Why: the box's height was the window's less a fixed 308px, which only held for the header it was measured with: opening the filter bar, or a taller header, pushed the Gantt past the page, which then scrolled with a second bar beside the Gantt's.
+- Scope: `ds/Gantt` `GanttFrame` and the new `ds/useRoomToBottom`. The embed, which has no scrolling area of its own, keeps the window's height less 308px.

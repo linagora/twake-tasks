@@ -76,6 +76,7 @@ export interface TaskChanges {
   priority?: Maybe<number | null>
   spent?: Maybe<number | null>
   estimate?: Maybe<number | null>
+  startDate?: Maybe<string | null>
   dueDate?: Maybe<string | null>
   dueTime?: Maybe<string | null>
   dueZone?: Maybe<string | null>
@@ -111,6 +112,24 @@ function withDates(task: typeof tasks.$inferSelect, changes: TaskChanges) {
   ) {
     throw new Refused('invalid_dates')
   }
+  const startDate =
+    changes.startDate === undefined ? task.startDate : changes.startDate
+  if (
+    (changes.startDate !== undefined || changes.dueDate !== undefined) &&
+    startDate !== null &&
+    dueDate !== null &&
+    dueDate < startDate
+  ) {
+    throw new Refused('invalid_dates')
+  }
+  if (
+    (changes.startDate !== undefined || changes.deadline !== undefined) &&
+    startDate !== null &&
+    deadline !== null &&
+    deadline < startDate
+  ) {
+    throw new Refused('invalid_dates')
+  }
   const rule = dueDate === null ? null : recurrence
   return {
     ...fields,
@@ -133,19 +152,24 @@ function withDates(task: typeof tasks.$inferSelect, changes: TaskChanges) {
   }
 }
 
+// The start date and the deadline keep their distance to the due date.
 function nextDates(
-  dueDate: string,
-  deadline: string | null,
+  task: { dueDate: string; startDate: string | null; deadline: string | null },
   rule: Recurrence,
   zone: string | null
 ) {
+  const { dueDate, startDate, deadline } = task
   const today = todayIn(zone)
   try {
     const next = nextOccurrence(dueDate, rule, today)
+    const gap = daysBetween(dueDate, next)
     return {
       dueDate: next,
+      ...(startDate !== null && {
+        startDate: shift(startDate, gap, 'days')
+      }),
       ...(deadline !== null && {
-        deadline: shift(deadline, daysBetween(dueDate, next), 'days')
+        deadline: shift(deadline, gap, 'days')
       })
     }
   } catch (error) {
@@ -159,7 +183,11 @@ function nextDates(
 async function recur(tx: Tx, task: typeof tasks.$inferSelect) {
   const rule = recurrenceOf(task)
   if (!rule || task.dueDate === null) return false
-  const dates = nextDates(task.dueDate, task.deadline, rule, task.dueZone)
+  const dates = nextDates(
+    { ...task, dueDate: task.dueDate },
+    rule,
+    task.dueZone
+  )
   await tx.execute(
     sql`select log_task_change(${task.id}, ${task.organizationId}, 'completion', null, '"completed"'::jsonb)`
   )

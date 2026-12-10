@@ -21,6 +21,7 @@ interface Task {
   sectionId: string | null
   parentId: string | null
   priority: number | null
+  startDate: string | null
   dueDate: string | null
   dueTime: string | null
   deadline: string | null
@@ -63,6 +64,7 @@ describe('duplicating a task', () => {
     ).json<{ id: string }>()
     await api.as(owner).patch(`${path}/tasks/${brief}`, {
       priority: 2,
+      startDate: '2026-11-27',
       dueDate: '2026-12-01',
       dueTime: '09:30',
       deadline: '2026-12-03'
@@ -102,6 +104,7 @@ describe('duplicating a task', () => {
       sectionId: todo.id,
       parentId: null,
       priority: 2,
+      startDate: '2026-11-27',
       dueDate: '2026-12-01',
       dueTime: '09:30',
       deadline: '2026-12-03',

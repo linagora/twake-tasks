@@ -73,6 +73,7 @@ Task events carry the CloudEvent fields `twakeorg` (absent for a B2C task), and 
 - `com.twake.tasks.task.updated.v1`, once per changed field: `changes: { <field>: { from, to } }`. A field is one of:
   - `title`: text.
   - `priority`: 1 to 4, or null.
+  - `startDate`: `YYYY-MM-DD`, or null.
   - `dueDate`: `YYYY-MM-DD`, followed by ` HH:mm` and the time zone when set, or null.
   - `deadline`: `YYYY-MM-DD`, or null.
   - `duration`: `{ amount, unit: 'minutes' | 'days' }`, or null.

@@ -23,6 +23,11 @@ import { hasOptions, type CustomField } from '@/domain/fields'
 import { displayName } from '@/domain/person'
 import { anyOf } from '@/ui/agenda/AssigneeField'
 import { localToday } from '@/ui/boards/dueLabel'
+import {
+  filterDetails,
+  NONE,
+  type FilterDetails
+} from '@/ui/boards/filterDetails'
 import { PersonAvatar } from '@/ui/boards/PersonAvatar'
 import {
   DUES,
@@ -70,6 +75,8 @@ export function useShownTasks(
   keep: (taskId: string) => void
   /** What a section heading counts: "3 of 12" open tasks while filtering. */
   count: (shown: number, sectionId: string | null) => number | string
+  /** What a task added while filtering gets from the filter. */
+  details: FilterDetails
 } {
   const { t } = useI18n()
   const { user } = useSession()
@@ -106,7 +113,8 @@ export function useShownTasks(
                 task.sectionId === sectionId && !isFolded(task, board.sections)
             ).length
           })
-        : shown
+        : shown,
+    details: filtered ? filterDetails(filter, board, context) : NONE
   }
 }
 

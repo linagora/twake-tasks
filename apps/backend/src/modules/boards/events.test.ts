@@ -161,6 +161,7 @@ describe('task events', () => {
     ).json<{ id: string }>()
 
     await api.as(alice).patch(task.path, {
+      startDate: '2099-01-24',
       dueDate: '2099-01-31',
       dueTime: '09:30',
       deadline: '2099-02-01',
@@ -182,6 +183,7 @@ describe('task events', () => {
     expect(changes).toEqual(
       expect.arrayContaining(
         [
+          { startDate: { from: null, to: '2099-01-24' } },
           { dueDate: { from: null, to: '2099-01-31 09:30' } },
           { deadline: { from: null, to: '2099-02-01' } },
           { duration: { from: null, to: { amount: 2, unit: 'days' } } },

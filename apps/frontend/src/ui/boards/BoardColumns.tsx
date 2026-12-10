@@ -129,7 +129,7 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
         onClose={() => {
           stopAdding(columnKey(column))
         }}
-        onCreated={shown.keep}
+        filtered={shown}
       />
     )
   const tasksIn = (column: (typeof columns)[number], folded = false) =>
@@ -384,7 +384,8 @@ export function BoardColumns({ board }: { board: Board }): ReactElement {
           board={board}
           columns={columns}
           shown={shown}
-          editable={editable}
+          drag={editable ? drag : undefined}
+          laneKey={laneKey}
           onOpen={openTask}
         />
       )}

@@ -24,6 +24,7 @@ import {
 } from '@/application/timeline'
 import { CalendarToolbar } from '@/ds/Calendar'
 import { GanttFrame, GanttGrid, GanttHeader, GanttSection } from '@/ds/Gantt'
+import { DropGanttSection, SortableList } from '@/ds/Sortable'
 import { ViewToggleGroup } from '@/ds/PageHeader'
 import { isDone, type Section, type Task } from '@/domain/board'
 import type { FieldDisplays } from '@/domain/fields'
@@ -46,13 +47,18 @@ export interface GanttColumn {
   name: string
   tasks: Task[]
   count: number | string
+  /**
+   * Where tasks dragged by their grip land, and the ones that move: a done
+   * task outside any section stays after them.
+   */
+  drop?: { id: string; ids: string[] } | undefined
 }
 
 /**
  * The tasks of each column of the board on their own row, in the board's
  * order, against a timeline. With `onChange`, a bar is moved or its ends
  * dragged, and a range drawn on the row of a task without dates gives it a
- * due date and a deadline.
+ * start date and a due date.
  */
 export function GanttLayout({
   columns,
@@ -94,10 +100,14 @@ export function GanttLayout({
   const anchor = useRef<string | null>(null)
   const [shown, setShown] = useState<Span>({ start: today, end: today })
 
+  // Deadlines widen the timeline too, so that their marks show.
   const spans = columns.flatMap(column =>
     column.tasks.flatMap(task => {
       const span = spanOf(task)
-      return span ? [span] : []
+      const deadline = task.deadline
+        ? [{ start: task.deadline, end: task.deadline }]
+        : []
+      return span ? [span, ...deadline] : deadline
     })
   )
   const range = timelineRange(spans, today, scale, extra)
@@ -225,7 +235,7 @@ export function GanttLayout({
       latest.current.onChange?.(task, changes)
     }
   }))
-  const row = (task: Task) => (
+  const row = (task: Task, sortable = false) => (
     <GanttTaskRow
       key={task.id}
       task={task}
@@ -237,6 +247,7 @@ export function GanttLayout({
       today={today}
       live={drag?.id === task.id ? drag : null}
       editable={onChange !== undefined}
+      sortable={sortable}
       actions={actions}
     />
   )
@@ -294,55 +305,67 @@ export function GanttLayout({
         header={header}
         grid={grid}
       >
-        {columns.map(column => (
-          <GanttSection
-            key={column.key}
-            labelWidth={labelWidth}
-            label={column.name}
-            count={column.count}
-            expanded={!collapsed.has(column.key)}
-            add={
-              onAdd && {
-                label: t('gantt.add', { section: column.name }),
-                onAdd: () => {
-                  setAdding(column.key)
-                  setCollapsed(keys => {
-                    const next = new Set(keys)
-                    next.delete(column.key)
-                    return next
-                  })
-                }
+        {columns.map(column => {
+          const { drop } = column
+          const section = {
+            labelWidth,
+            label: column.name,
+            count: column.count,
+            expanded: !collapsed.has(column.key),
+            add: onAdd && {
+              label: t('gantt.add', { section: column.name }),
+              onAdd: () => {
+                setAdding(column.key)
+                setCollapsed(keys => {
+                  const next = new Set(keys)
+                  next.delete(column.key)
+                  return next
+                })
               }
-            }
-            onToggle={() => {
+            },
+            onToggle: () => {
               setCollapsed(keys => {
                 const next = new Set(keys)
                 if (!next.delete(column.key)) next.add(column.key)
                 return next
               })
-            }}
-          >
-            {column.tasks.map(row)}
-            {onAdd && adding === column.key && (
-              <GanttDraft
-                labelWidth={labelWidth}
-                sectionName={column.name}
-                drawing={
-                  drag?.id === `draft:${column.key}`
-                    ? drawnSpan(drag, dayAt)
-                    : null
-                }
-                place={place}
-                spanLabel={spanLabel}
-                onDraw={onSpan => draw(`draft:${column.key}`, onSpan)}
-                onAdd={(title, span) => onAdd(column.id, title, span)}
-                onClose={() => {
-                  setAdding(null)
-                }}
-              />
-            )}
-          </GanttSection>
-        ))}
+            }
+          }
+          const draft = onAdd && adding === column.key && (
+            <GanttDraft
+              labelWidth={labelWidth}
+              sectionName={column.name}
+              drawing={
+                drag?.id === `draft:${column.key}`
+                  ? drawnSpan(drag, dayAt)
+                  : null
+              }
+              place={place}
+              spanLabel={spanLabel}
+              onDraw={onSpan => draw(`draft:${column.key}`, onSpan)}
+              onAdd={(title, span) => onAdd(column.id, title, span)}
+              onClose={() => {
+                setAdding(null)
+              }}
+            />
+          )
+          // A folded column still takes the tasks dropped on its title.
+          return drop ? (
+            <DropGanttSection key={column.key} id={drop.id} {...section}>
+              <SortableList ids={drop.ids}>
+                {column.tasks.map(task =>
+                  row(task, drop.ids.includes(task.id))
+                )}
+              </SortableList>
+              {draft}
+            </DropGanttSection>
+          ) : (
+            <GanttSection key={column.key} {...section}>
+              {column.tasks.map(task => row(task))}
+              {draft}
+            </GanttSection>
+          )
+        })}
       </GanttFrame>
     </>
   )

@@ -1,5 +1,6 @@
 import {
   memo,
+  type ComponentProps,
   type KeyboardEvent,
   type PointerEvent,
   type ReactElement
@@ -15,8 +16,9 @@ import {
   startAt,
   type Span
 } from '@/application/timeline'
-import { GanttRow } from '@/ds/Gantt'
-import { GanttBar, GanttGhost } from '@/ds/GanttBar'
+import { GanttRow } from '@/ds/GanttRow'
+import { SortableGanttRow } from '@/ds/Sortable'
+import { GanttBar, GanttDeadline, GanttGhost } from '@/ds/GanttBar'
 import type { Task } from '@/domain/board'
 import type { FieldDisplays } from '@/domain/fields'
 import { formatDay } from '@/ui/boards/dueLabel'
@@ -92,6 +94,7 @@ export const GanttTaskRow = memo(function GanttTaskRow({
   today,
   live,
   editable,
+  sortable = false,
   actions
 }: {
   task: Task
@@ -105,9 +108,11 @@ export const GanttTaskRow = memo(function GanttTaskRow({
   /** The drag on this row, if any. */
   live: GanttDrag | null
   editable: boolean
+  /** Moved among the rows of its column, and to another, by its grip. */
+  sortable?: boolean
   actions: GanttActions
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const spanLabel = useSpanLabel()
   const x = (day: string) => daysBetween(start, day) * dayWidth
   const place = (span: Span) => ({
@@ -117,19 +122,41 @@ export const GanttTaskRow = memo(function GanttTaskRow({
   const saved = spanOf(task)
   const span = saved && live?.moved ? dragged(saved, live) : saved
   const name = <GanttName task={task} done={done} onOpen={actions.open} />
+  // A function, not a component: a component made on each render would be
+  // mounted again on each one, losing the bar's focus.
+  const row = (props: ComponentProps<typeof GanttRow>) =>
+    sortable ? (
+      <SortableGanttRow
+        {...props}
+        id={task.id}
+        description={t('drag.card')}
+        gripLabel={t('gantt.move', { task: `${task.key} ${task.title}` })}
+      />
+    ) : (
+      <GanttRow {...props} />
+    )
+  const deadline = task.deadline && (
+    <GanttDeadline
+      center={x(task.deadline) + dayWidth / 2}
+      label={t('dates.deadlineOn', { date: formatDay(task.deadline, lang) })}
+      passed={!done && task.deadline < today}
+    />
+  )
 
   if (!span) {
     const drawing = live && drawnSpan(live, dayAtOf(start, dayWidth))
-    return (
-      <GanttRow
-        labelWidth={labelWidth}
-        label={name}
-        hint={editable ? { text: t('gantt.drawHint') } : undefined}
-        onTrackPointerDown={editable ? actions.begin(task, 'draw') : undefined}
-      >
-        {drawing && <GanttGhost {...place(drawing)} />}
-      </GanttRow>
-    )
+    return row({
+      labelWidth,
+      label: name,
+      hint: editable ? { text: t('gantt.drawHint') } : undefined,
+      onTrackPointerDown: editable ? actions.begin(task, 'draw') : undefined,
+      children: (
+        <>
+          {drawing && <GanttGhost {...place(drawing)} />}
+          {deadline}
+        </>
+      )
+    })
   }
 
   // From the keyboard, the arrows move a bar by a day, with Shift its end
@@ -148,31 +175,39 @@ export const GanttTaskRow = memo(function GanttTaskRow({
     )
   }
   const { left, width } = place(span)
-  const late = !done && span.end < today
-  return (
-    <GanttRow labelWidth={labelWidth} label={name}>
-      <GanttBar
-        left={left}
-        width={width}
-        tone={done ? 'done' : late ? 'error' : 'neutral'}
-        label={t('gantt.bar', {
-          task: `${task.key} ${task.title}`,
-          span: spanLabel(span)
-        })}
-        description={editable ? t('gantt.instructions') : undefined}
-        outside={width < ROOMY}
-        stickAt={labelWidth + 8}
-        dragging={live?.moved ?? false}
-        onClick={() => {
-          if (actions.clicks()) actions.open(task.key)
-        }}
-        onKeyDown={editable ? keys : undefined}
-        onMovePointerDown={editable ? actions.begin(task, 'move') : undefined}
-        onStartPointerDown={editable ? actions.begin(task, 'start') : undefined}
-        onEndPointerDown={editable ? actions.begin(task, 'end') : undefined}
-      >
-        <GanttFacts task={task} done={done} fields={fields} />
-      </GanttBar>
-    </GanttRow>
-  )
+  // Late once its due date is past: a start date alone is never late.
+  const late = !done && task.dueDate !== null && span.end < today
+  return row({
+    labelWidth,
+    label: name,
+    children: (
+      <>
+        <GanttBar
+          left={left}
+          width={width}
+          tone={done ? 'done' : late ? 'error' : 'neutral'}
+          label={t('gantt.bar', {
+            task: `${task.key} ${task.title}`,
+            span: spanLabel(span)
+          })}
+          description={editable ? t('gantt.instructions') : undefined}
+          outside={width < ROOMY}
+          stickAt={labelWidth + 8}
+          dragging={live?.moved ?? false}
+          onClick={() => {
+            if (actions.clicks()) actions.open(task.key)
+          }}
+          onKeyDown={editable ? keys : undefined}
+          onMovePointerDown={editable ? actions.begin(task, 'move') : undefined}
+          onStartPointerDown={
+            editable ? actions.begin(task, 'start') : undefined
+          }
+          onEndPointerDown={editable ? actions.begin(task, 'end') : undefined}
+        >
+          <GanttFacts task={task} done={done} fields={fields} />
+        </GanttBar>
+        {deadline}
+      </>
+    )
+  })
 })

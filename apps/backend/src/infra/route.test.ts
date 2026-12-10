@@ -243,6 +243,7 @@ describe('a declared route', () => {
       priority: 2,
       spent: 1.5,
       estimate: 3,
+      startDate: null,
       dueDate: null,
       dueTime: null,
       dueZone: null,

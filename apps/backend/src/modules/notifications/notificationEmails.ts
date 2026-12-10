@@ -176,6 +176,11 @@ async function describe(
       )
     case 'dueDate':
       return messages.dueDate(actor, formatDue(lang, entry.to))
+    case 'startDate':
+      return messages.startDate(
+        actor,
+        isDay(entry.to) ? formatDay(lang, entry.to) : null
+      )
     case 'deadline':
       return messages.deadline(
         actor,

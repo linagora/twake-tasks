@@ -21,6 +21,9 @@ BEGIN
   IF NEW.estimate IS DISTINCT FROM OLD.estimate THEN
     PERFORM log_task_change(NEW.id, NEW.org_id, 'estimate', to_jsonb(OLD.estimate), to_jsonb(NEW.estimate));
   END IF;
+  IF NEW.start_date IS DISTINCT FROM OLD.start_date THEN
+    PERFORM log_task_change(NEW.id, NEW.org_id, 'startDate', to_jsonb(OLD.start_date), to_jsonb(NEW.start_date));
+  END IF;
   IF due_of(NEW) IS DISTINCT FROM due_of(OLD) THEN
     PERFORM log_task_change(NEW.id, NEW.org_id, 'dueDate', due_of(OLD), due_of(NEW));
   END IF;
