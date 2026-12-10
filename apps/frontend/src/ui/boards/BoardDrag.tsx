@@ -88,6 +88,18 @@ const collisions: CollisionDetection = args => {
   return under.length > 0 ? under : closestCenter(within)
 }
 
+// A card that just entered another column shifts the layout; measured
+// again in the same frame, it can seem back over its old column, and
+// bouncing between the two exceeds React's update depth. Until the next
+// frame, the card counts as over itself.
+export const collisionsAfter = (
+  crossed: boolean,
+  args: Parameters<CollisionDetection>[0]
+): ReturnType<CollisionDetection> =>
+  crossed && !isColumn(args.active)
+    ? [{ id: args.active.id }]
+    : collisions(args)
+
 // The arrow keys move a column to the next column, not onto the first card
 // of its own, which lies to its right too.
 const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
@@ -207,6 +219,8 @@ export function BoardDrag({
   const [drag, setDrag] = useState<Drag | null>(null)
   const [columnDrag, setColumnDrag] = useState<ColumnDrag | null>(null)
   const justPicked = useRef(false)
+  const dragLanes = useRef<Lanes | null>(null)
+  const crossed = useRef(false)
   const sectionIds = columns?.ids ?? []
   const sectionSignature = JSON.stringify(sectionIds)
   const order =
@@ -281,7 +295,7 @@ export function BoardDrag({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={collisions}
+      collisionDetection={args => collisionsAfter(crossed.current, args)}
       accessibility={{
         announcements,
         screenReaderInstructions: { draggable: t('drag.instructions') }
@@ -291,6 +305,7 @@ export function BoardDrag({
           setColumnDrag({ phase: 'dragging', id: sectionOf(active.id) })
           return
         }
+        dragLanes.current = settled
         setDrag({
           phase: 'dragging',
           id: String(active.id),
@@ -299,22 +314,27 @@ export function BoardDrag({
         })
       }}
       onDragOver={({ active, over }) => {
-        if (!over || isColumn(active)) return
-        setDrag(current =>
-          current?.phase === 'dragging'
-            ? {
-                ...current,
-                lanes: enterLane(
-                  current.lanes,
-                  String(active.id),
-                  String(over.id),
-                  below(active, over)
-                )
-              }
-            : current
+        const current = dragLanes.current
+        if (!over || isColumn(active) || !current) return
+        const lanes = enterLane(
+          current,
+          String(active.id),
+          String(over.id),
+          below(active, over)
+        )
+        if (lanes === current) return
+        dragLanes.current = lanes
+        crossed.current = true
+        requestAnimationFrame(() => {
+          crossed.current = false
+        })
+        setDrag(state =>
+          state?.phase === 'dragging' ? { ...state, lanes } : state
         )
       }}
       onDragEnd={({ active, over }) => {
+        const dropped = dragLanes.current
+        dragLanes.current = null
         if (isColumn(active)) {
           const moved = sectionOf(active.id)
           const move = over
@@ -336,13 +356,13 @@ export function BoardDrag({
           })
           return
         }
-        if (drag?.phase !== 'dragging' || !over) {
+        if (drag?.phase !== 'dragging' || !dropped || !over) {
           setDrag(null)
           return
         }
         const landing = dropOn(
           drag.start,
-          drag.lanes,
+          dropped,
           String(active.id),
           String(over.id)
         )
@@ -351,13 +371,14 @@ export function BoardDrag({
           setDrag(null)
           return
         }
-        setDrag({ phase: 'landed', lanes: drag.lanes, shownOver: signature })
+        setDrag({ phase: 'landed', lanes: dropped, shownOver: signature })
         onMove(
           String(active.id),
           moveInto(lane.sectionId, landing.ids, landing.index)
         )
       }}
       onDragCancel={() => {
+        dragLanes.current = null
         setDrag(null)
         setColumnDrag(null)
       }}
