@@ -554,6 +554,7 @@
     "deadlineOn": "Frist %{date}",
     "deadlineTooEarly": "Die Frist darf nicht vor dem Fälligkeitsdatum liegen.",
     "dueBeforeStart": "Das Fälligkeitsdatum darf nicht vor dem Startdatum liegen.",
+    "deadlineBeforeStart": "Die Frist darf nicht vor dem Startdatum liegen.",
     "addTime": "Uhrzeit hinzufügen",
     "repeat": "Wiederholung",
     "noRepeat": "Wiederholt sich nicht",

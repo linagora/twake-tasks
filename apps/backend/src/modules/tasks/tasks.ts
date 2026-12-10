@@ -122,6 +122,14 @@ function withDates(task: typeof tasks.$inferSelect, changes: TaskChanges) {
   ) {
     throw new Refused('invalid_dates')
   }
+  if (
+    (changes.startDate !== undefined || changes.deadline !== undefined) &&
+    startDate !== null &&
+    deadline !== null &&
+    deadline < startDate
+  ) {
+    throw new Refused('invalid_dates')
+  }
   const rule = dueDate === null ? null : recurrence
   return {
     ...fields,

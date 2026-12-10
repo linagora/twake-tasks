@@ -554,6 +554,7 @@
     "deadlineOn": "Termine ultimo %{date}",
     "deadlineTooEarly": "Il termine ultimo non può precedere la data di scadenza.",
     "dueBeforeStart": "La scadenza non può precedere la data di inizio.",
+    "deadlineBeforeStart": "Il termine ultimo non può precedere la data di inizio.",
     "addTime": "Aggiungi un orario",
     "repeat": "Ripetizione",
     "noRepeat": "Non si ripete",

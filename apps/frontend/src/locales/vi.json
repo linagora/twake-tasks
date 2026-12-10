@@ -554,6 +554,7 @@
     "deadlineOn": "Hạn chót %{date}",
     "deadlineTooEarly": "Hạn chót không thể sớm hơn ngày đến hạn.",
     "dueBeforeStart": "Ngày đến hạn không thể sớm hơn ngày bắt đầu.",
+    "deadlineBeforeStart": "Hạn chót không thể sớm hơn ngày bắt đầu.",
     "addTime": "Thêm giờ",
     "repeat": "Lặp lại",
     "noRepeat": "Không lặp lại",

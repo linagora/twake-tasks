@@ -554,6 +554,7 @@
     "deadlineOn": "Date limite %{date}",
     "deadlineTooEarly": "La date limite ne peut pas précéder la date d'échéance.",
     "dueBeforeStart": "L'échéance ne peut pas précéder la date de début.",
+    "deadlineBeforeStart": "La date limite ne peut pas précéder la date de début.",
     "addTime": "Ajouter une heure",
     "repeat": "Répétition",
     "noRepeat": "Ne se répète pas",

@@ -166,4 +166,24 @@ describe('task dates', () => {
       (await history()).map(({ field, to }) => ({ field, to }))
     ).toContainEqual({ field: 'startDate', to: '2026-10-13' })
   })
+
+  it('never puts the start date after the deadline, with or without a due date', async () => {
+    const { edit, read } = await aTaskOf(aUser())
+
+    const planned = await edit({
+      startDate: '2026-10-13',
+      deadline: '2026-10-20'
+    })
+    const laterStart = await edit({ startDate: '2026-10-21' })
+    const earlierDeadline = await edit({ deadline: '2026-10-12' })
+
+    expect(planned.statusCode).toBe(200)
+    expect(laterStart.json()).toEqual({ error: 'invalid_dates' })
+    expect(earlierDeadline.statusCode).toBe(400)
+    expect(await read()).toMatchObject({
+      startDate: '2026-10-13',
+      dueDate: null,
+      deadline: '2026-10-20'
+    })
+  })
 })

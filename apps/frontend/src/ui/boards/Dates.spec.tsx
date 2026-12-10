@@ -167,6 +167,17 @@ describe('Dates', () => {
     expect(editor.getByRole('button', { name: 'Save dates' })).toBeDisabled()
   })
 
+  it('refuses a deadline before the start date of a task without a due date', async () => {
+    const { board, logo, boardsApi } = logoBoard()
+    Object.assign(logo, { startDate: '2026-11-12', deadline: '2026-11-10' })
+    const { editor } = await openDates(board.id, boardsApi)
+
+    expect(
+      editor.getByText('The deadline cannot be before the start date.')
+    ).toBeVisible()
+    expect(editor.getByRole('button', { name: 'Save dates' })).toBeDisabled()
+  })
+
   it('offers quick picks for the due day', async () => {
     const { board, logo, boardsApi } = logoBoard()
     Object.assign(logo, { dueDate: '2026-11-02' })

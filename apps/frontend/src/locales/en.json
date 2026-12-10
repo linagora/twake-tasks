@@ -554,6 +554,7 @@
     "deadlineOn": "Deadline %{date}",
     "deadlineTooEarly": "The deadline cannot be before the due date.",
     "dueBeforeStart": "The due date cannot be before the start date.",
+    "deadlineBeforeStart": "The deadline cannot be before the start date.",
     "addTime": "Add an hour",
     "repeat": "Repeat",
     "noRepeat": "Does not repeat",

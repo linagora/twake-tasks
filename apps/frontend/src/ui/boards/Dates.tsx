@@ -166,6 +166,8 @@ export function DatesEditor({
   }
   const deadlineTooEarly = deadlineBeforeDue(draft.dueDate, draft.deadline)
   const dueTooEarly = dueBeforeStart(draft.startDate, draft.dueDate)
+  const deadlineBeforeStart =
+    !deadlineTooEarly && deadlineBeforeDue(draft.startDate, draft.deadline)
 
   return (
     <EditorPopover
@@ -198,7 +200,13 @@ export function DatesEditor({
             onChange={deadline => {
               set({ deadline })
             }}
-            error={deadlineTooEarly ? t('dates.deadlineTooEarly') : undefined}
+            error={
+              deadlineTooEarly
+                ? t('dates.deadlineTooEarly')
+                : deadlineBeforeStart
+                  ? t('dates.deadlineBeforeStart')
+                  : undefined
+            }
           />
           <FieldRow>
             <TextField
@@ -252,7 +260,12 @@ export function DatesEditor({
         <Button
           type="submit"
           size="small"
-          disabled={save.isPending || deadlineTooEarly || dueTooEarly}
+          disabled={
+            save.isPending ||
+            deadlineTooEarly ||
+            dueTooEarly ||
+            deadlineBeforeStart
+          }
         >
           {t('dates.save')}
         </Button>
