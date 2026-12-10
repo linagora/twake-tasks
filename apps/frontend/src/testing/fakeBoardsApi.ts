@@ -19,7 +19,8 @@ import {
   type SavedFilter,
   type Sharing,
   type Project,
-  type Shelf
+  type Shelf,
+  type TaskReferences
 } from '@/application/boards'
 import type {
   Board,
@@ -36,9 +37,13 @@ import type {
 } from '@/domain/board'
 import {
   DEFAULT_FIELD_DISPLAYS,
+  fieldPeople,
+  fieldText,
   hasOptions,
   MAX_CUSTOM_FIELDS,
-  type CustomField
+  safeLink,
+  type CustomField,
+  type FieldValue
 } from '@/domain/fields'
 
 const PRESET_SECTIONS: Record<BoardPreset, [string, Section['category']][]> = {
@@ -319,6 +324,25 @@ export function fakeBoardsApi(boards: Board[] = []) {
       .filter(link => link.blocking === taskId)
       .map(link => linkedTask(link.blocked))
   })
+  // The task each task field of the task names, as the server resolves it.
+  const referencesOf = (taskId: string): TaskReferences => {
+    const holder = [...store.values()]
+      .map(board => ({
+        board,
+        task: board.tasks.find(each => each.id === taskId)
+      }))
+      .find(found => found.task !== undefined)
+    if (!holder?.task) return {}
+    const values = holder.task.fieldValues
+    return Object.fromEntries(
+      holder.board.customFields.flatMap(field => {
+        const value = values[field.id]
+        return field.type === 'task' && typeof value === 'string'
+          ? [[field.id, linkedTask(value)]]
+          : []
+      })
+    )
+  }
   const refreshBlockers = (taskId: string) => {
     for (const board of store.values()) {
       const blocked = board.tasks.find(each => each.id === taskId)
@@ -1258,6 +1282,7 @@ export function fakeBoardsApi(boards: Board[] = []) {
           comments: structuredClone(comments.get(taskId) ?? []),
           history: structuredClone(history.get(taskId) ?? []),
           links: linksOf(taskId),
+          references: referencesOf(taskId),
           reminders: structuredClone(reminders.get(taskId) ?? []),
           following: followed.has(taskId)
         }
@@ -1324,6 +1349,12 @@ export function fakeBoardsApi(boards: Board[] = []) {
       Promise.resolve().then(() => {
         if (!hidden.has(taskId)) findTask(boardId, taskId)
         return linksOf(taskId)
+      })
+    ),
+    listReferences: vi.fn<BoardsApi['listReferences']>((boardId, taskId) =>
+      Promise.resolve().then(() => {
+        findTask(boardId, taskId)
+        return referencesOf(taskId)
       })
     ),
     addLink: vi.fn<BoardsApi['addLink']>((boardId, taskId, kind, otherId) =>
@@ -1649,7 +1680,9 @@ export function fakeBoardsApi(boards: Board[] = []) {
                 task.fieldValues = rest
               }
               if (Array.isArray(value)) {
-                const left = value.filter(id => kept.has(id))
+                const left = value.filter(
+                  (id): id is string => typeof id === 'string' && kept.has(id)
+                )
                 task.fieldValues =
                   left.length > 0 ? { ...rest, [fieldId]: left } : rest
               }
@@ -1693,6 +1726,11 @@ export function fakeBoardsApi(boards: Board[] = []) {
           const task = findTask(boardId, taskId)
           const isOption = (id: unknown) =>
             field.options.some(option => option.id === id)
+          const isTask = (id: unknown) =>
+            id !== taskId &&
+            [...store.values()].some(each =>
+              each.tasks.some(other => other.id === id)
+            )
           const valid =
             value === null ||
             (field.type === 'checkbox'
@@ -1702,22 +1740,66 @@ export function fakeBoardsApi(boards: Board[] = []) {
                 : field.type === 'number'
                   ? typeof value === 'number' &&
                     Number(value.toFixed(2)) === value
-                  : field.type === 'multiselect'
-                    ? Array.isArray(value) && value.every(isOption)
-                    : isOption(value))
+                  : field.type === 'percent'
+                    ? typeof value === 'number' &&
+                      Number.isInteger(value) &&
+                      value >= 0 &&
+                      value <= 100
+                    : field.type === 'text'
+                      ? typeof value === 'string' && fieldText(value) !== null
+                      : field.type === 'url'
+                        ? typeof value === 'string' && safeLink(value) !== null
+                        : field.type === 'users'
+                          ? fieldPeople(value).length ===
+                            (Array.isArray(value) ? value.length : -1)
+                          : field.type === 'task'
+                            ? isTask(value)
+                            : field.type === 'multiselect'
+                              ? Array.isArray(value) && value.every(isOption)
+                              : isOption(value))
           if (!valid) throw new ApiError(400, 'invalid_field_value')
           const rest = withoutValue(task.fieldValues, fieldId)
-          // Kept in the options' order, as the server does.
-          const kept = Array.isArray(value)
-            ? field.options
-                .map(option => option.id)
-                .filter(id => value.includes(id))
-            : value
+          // Kept in the options' order, as the server does, and a text or a
+          // link as the server keeps it.
+          const kept: FieldValue | null =
+            field.type === 'multiselect' && Array.isArray(value)
+              ? field.options
+                  .map(option => option.id)
+                  .filter(id => (value as unknown[]).includes(id))
+              : field.type === 'text' && typeof value === 'string'
+                ? fieldText(value)
+                : field.type === 'url' && typeof value === 'string'
+                  ? safeLink(value)
+                  : value
           task.fieldValues =
             kept === null || (Array.isArray(kept) && kept.length === 0)
               ? rest
               : { ...rest, [fieldId]: kept }
           board.version += 1
+        })
+    ),
+    searchFieldPeople: vi.fn<BoardsApi['searchFieldPeople']>(
+      (boardId, fieldId, text) =>
+        Promise.resolve().then(() => {
+          const field = customFieldOf(find(boardId), fieldId)
+          if (field.type !== 'users') {
+            throw new ApiError(400, 'invalid_field_value')
+          }
+          const wanted = text.trim().toLowerCase()
+          return [
+            ...new Map(
+              [...store.values()].flatMap(board =>
+                board.members.map(member => [member.userId, member])
+              )
+            ).values()
+          ]
+            .filter(
+              person =>
+                person.email.toLowerCase().includes(wanted) ||
+                (person.name ?? '').toLowerCase().includes(wanted)
+            )
+            .slice(0, 20)
+            .map(({ userId, email, name }) => ({ userId, email, name }))
         })
     ),
     createSection: vi.fn<BoardsApi['createSection']>(

@@ -66,6 +66,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 - `PUT /api/boards/:boardId/tasks/:taskId/follow`
 - `GET /api/boards/:boardId/tasks/:taskId/history`
 - `GET /api/boards/:boardId/tasks/:taskId/links`
+- `GET /api/boards/:boardId/tasks/:taskId/references`
 - `GET /api/boards/:boardId/tasks/:taskId/reminders`
 - `POST /api/boards/:boardId/tasks/:taskId/reminders`
 - `DELETE /api/boards/:boardId/tasks/:taskId/reminders/:reminderId`
@@ -73,6 +74,7 @@ Generated from the route tables by `apps/backend/src/modules/permissions.test.ts
 
 ## Editors of the board
 
+- `GET /api/boards/:boardId/custom-fields/:fieldId/people`
 - `POST /api/boards/:boardId/import`
 - `POST /api/boards/:boardId/labels`
 - `DELETE /api/boards/:boardId/labels/:labelId`

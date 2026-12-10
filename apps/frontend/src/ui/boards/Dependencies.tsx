@@ -168,7 +168,7 @@ export function Dependencies({
   )
 }
 
-function LinkRow({
+export function LinkRow({
   link,
   boardId,
   remove

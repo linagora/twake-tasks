@@ -1,7 +1,11 @@
 import {
+  CARDLESS_FIELD_TYPES,
   DEFAULT_FIELD_DISPLAYS,
+  fieldText,
   MAX_CUSTOM_FIELDS,
+  MAX_FIELD_USERS,
   OPTION_FIELD_TYPES,
+  safeLink,
   type BuiltInField,
   type ColumnAggregate,
   type CustomFieldType,
@@ -19,17 +23,21 @@ import {
   sql
 } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
+import type { SQL } from 'drizzle-orm'
 import { generateNKeysBetween } from 'fractional-indexing'
 import type { Db, Tx } from '../../infra/db.ts'
 import type { Identity } from '../auth/index.ts'
 import { Refused, writeOrRefuse } from '../kernel/index.ts'
-import { checkRole } from './access.ts'
+import { checkRole, roleOn } from './access.ts'
 import {
   boards,
   customFieldOptions,
   customFields,
+  projectMembers,
   taskFieldOptions,
-  taskFieldValues
+  taskFieldPeople,
+  taskFieldValues,
+  tasks
 } from './schema.ts'
 import { shownTaskOf } from './taskRows.ts'
 import { bumpBoard } from './versions.ts'
@@ -200,32 +208,195 @@ async function replaceOptions(
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
+// A day of the calendar: 2026-02-30 has the shape but is none.
+const isDay = (value: string) =>
+  ISO_DAY.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+  new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
+
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
+
 type FieldValue = boolean | number | string | string[]
 
 // The value in the column of the field's type, or refused when it is not one
-// of that type. A multiselect's options are not a column: see `pickOptions`.
+// of that type. A multiselect's options and a people field's people are not a
+// column: see `pickOptions` and `pickPeople`.
 async function columnsFor(
   tx: Tx,
+  identity: Identity,
+  task: { id: string },
   field: { id: string; type: CustomFieldType },
   value: FieldValue
 ) {
-  const none = { checked: null, day: null, optionId: null, number: null }
+  const none = {
+    checked: null,
+    day: null,
+    optionId: null,
+    number: null,
+    text: null,
+    linkedTaskId: null
+  }
   if (field.type === 'checkbox' && typeof value === 'boolean') {
     return { ...none, checked: value }
   }
   if (field.type === 'number' && typeof value === 'number') {
     return { ...none, number: value }
   }
+  if (
+    field.type === 'percent' &&
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 100
+  ) {
+    return { ...none, number: value }
+  }
   if (typeof value !== 'string') throw new Refused('invalid_field_value')
-  if (field.type === 'date' && ISO_DAY.test(value)) {
+  if (field.type === 'date' && isDay(value)) {
     return { ...none, day: value }
   }
-  if (field.type !== 'select' || ISO_DAY.test(value)) {
+  if (field.type === 'text') {
+    const text = fieldText(value)
+    if (text === null) throw new Refused('invalid_field_value')
+    return { ...none, text }
+  }
+  if (field.type === 'url') {
+    const link = safeLink(value)
+    if (link === null) throw new Refused('invalid_field_value')
+    return { ...none, text: link }
+  }
+  if (field.type === 'task' && UUID.test(value)) {
+    await refuseUnseenTask(tx, identity, task.id, value)
+    return { ...none, linkedTaskId: value.toLowerCase() }
+  }
+  if (field.type !== 'select' || !UUID.test(value)) {
     throw new Refused('invalid_field_value')
   }
   await refuseUnknownOptions(tx, field.id, [value])
   return { ...none, optionId: value }
 }
+
+// A task field names a task its writer can open, shown on its board, and not
+// the task itself. It may be in another project of the organization: it
+// names no more than the task, and each reader sees it only on a board they
+// can open. Without an organization it stays in the project, as task links
+// do: the people of one project cannot see the others.
+async function refuseUnseenTask(
+  tx: Tx,
+  identity: Identity,
+  taskId: string,
+  otherId: string
+) {
+  const projectOf = (id: string) =>
+    tx
+      .select({
+        boardId: tasks.boardId,
+        projectId: boards.projectId,
+        archivedAt: tasks.archivedAt,
+        deletedAt: tasks.deletedAt
+      })
+      .from(tasks)
+      .innerJoin(boards, eq(boards.id, tasks.boardId))
+      .where(eq(tasks.id, id))
+  const [other] = await projectOf(otherId)
+  if (
+    !other ||
+    otherId.toLowerCase() === taskId ||
+    other.archivedAt ||
+    other.deletedAt ||
+    !(await roleOn(tx, identity.userId, other.boardId))
+  ) {
+    throw new Refused('invalid_field_value')
+  }
+  const [holder] = await projectOf(taskId)
+  if (
+    identity.organizationId === null &&
+    holder?.projectId !== other.projectId
+  ) {
+    throw new Refused('invalid_field_value')
+  }
+}
+
+// The people the person can choose for a people field: anyone who is a
+// member of a project they can see, whose membership row level security lets
+// through. In an organization, that is every member of one of its projects.
+function knownPeople(tx: Tx, where?: SQL) {
+  return tx
+    .selectDistinctOn([projectMembers.userId], {
+      userId: projectMembers.userId,
+      email: projectMembers.email,
+      name: projectMembers.name
+    })
+    .from(projectMembers)
+    .where(where)
+    .orderBy(projectMembers.userId, desc(projectMembers.joinedAt))
+}
+
+// The people of a people field on a task become `ids`, in their order. Those
+// already in it keep the email and name they had when chosen, and need not be
+// known to the writer any more; those added must be, and take the email and
+// name they have now.
+async function pickPeople(
+  tx: Tx,
+  task: { id: string; organizationId: string | null },
+  fieldId: string,
+  ids: string[]
+) {
+  const picked = [...new Set(ids.map(id => id.toLowerCase()))]
+  if (picked.length > MAX_FIELD_USERS) throw new Refused('invalid_field_value')
+  const kept = await tx
+    .select({
+      userId: taskFieldPeople.userId,
+      email: taskFieldPeople.email,
+      name: taskFieldPeople.name
+    })
+    .from(taskFieldPeople)
+    .where(
+      and(
+        eq(taskFieldPeople.taskId, task.id),
+        eq(taskFieldPeople.fieldId, fieldId)
+      )
+    )
+  const added = picked.filter(id => !kept.some(each => each.userId === id))
+  const people =
+    added.length > 0
+      ? await knownPeople(tx, inArray(projectMembers.userId, added))
+      : []
+  if (people.length !== added.length) throw new Refused('invalid_field_value')
+  await tx
+    .delete(taskFieldPeople)
+    .where(
+      and(
+        eq(taskFieldPeople.taskId, task.id),
+        eq(taskFieldPeople.fieldId, fieldId)
+      )
+    )
+  if (picked.length === 0) return
+  const byId = new Map<string, { email: string; name: string | null }>([
+    ...kept.map(person => [person.userId, person] as const),
+    ...people.map(person => [person.userId, person] as const)
+  ])
+  await tx.insert(taskFieldPeople).values(
+    picked.flatMap((userId, position) => {
+      const person = byId.get(userId)
+      return person
+        ? [
+            {
+              taskId: task.id,
+              fieldId,
+              userId,
+              email: person.email,
+              name: person.name,
+              position,
+              organizationId: task.organizationId
+            }
+          ]
+        : []
+    })
+  )
+}
+
+const likePattern = (text: string) => text.replace(/[\\%_]/g, '\\$&')
 
 async function refuseUnknownOptions(tx: Tx, fieldId: string, ids: string[]) {
   const [found] = await tx
@@ -419,7 +590,9 @@ export function createFieldStore(db: Db) {
         const field = await fieldOn(tx, boardId, fieldId)
         if (
           (changes.options && !OPTION_FIELD_TYPES.includes(field.type)) ||
-          (changes.unit && field.type !== 'number')
+          (changes.unit && field.type !== 'number') ||
+          (changes.display === 'card' &&
+            CARDLESS_FIELD_TYPES.includes(field.type))
         ) {
           throw new Refused('invalid_field_value')
         }
@@ -479,11 +652,48 @@ export function createFieldStore(db: Db) {
                 })
                 .from(taskFieldOptions)
                 .where(eq(taskFieldOptions.fieldId, fieldId))
-            : await tx
-                .select({ tasks: count() })
-                .from(taskFieldValues)
-                .where(eq(taskFieldValues.fieldId, fieldId))
+            : field.type === 'users'
+              ? await tx
+                  .select({
+                    tasks: sql<number>`count(distinct ${taskFieldPeople.taskId})::int`
+                  })
+                  .from(taskFieldPeople)
+                  .where(eq(taskFieldPeople.fieldId, fieldId))
+              : await tx
+                  .select({ tasks: count() })
+                  .from(taskFieldValues)
+                  .where(eq(taskFieldValues.fieldId, fieldId))
         return { tasks: used?.tasks ?? 0 }
+      })
+    },
+
+    /**
+     * The people a people field of the board can hold whose name or email
+     * holds `text`, at most 20, by name.
+     */
+    fieldPeople(
+      identity: Identity,
+      boardId: string,
+      fieldId: string,
+      text: string | undefined
+    ) {
+      return writeOrRefuse(db, identity, async tx => {
+        await checkRole(tx, identity, boardId, 'editor')
+        const field = await fieldOn(tx, boardId, fieldId)
+        if (field.type !== 'users') throw new Refused('invalid_field_value')
+        const pattern = `%${likePattern(text ?? '')}%`
+        const found = knownPeople(
+          tx,
+          text
+            ? sql`(unaccent(coalesce(${projectMembers.name}, '')) ilike unaccent(${pattern}) or ${projectMembers.email} ilike ${pattern})`
+            : undefined
+        ).as('found')
+        const people = await tx
+          .select()
+          .from(found)
+          .orderBy(sql`lower(coalesce(${found.name}, ${found.email}))`)
+          .limit(20)
+        return { people }
       })
     },
 
@@ -506,6 +716,13 @@ export function createFieldStore(db: Db) {
           await pickOptions(tx, task, fieldId, value ?? [])
           return null
         }
+        if (field.type === 'users') {
+          if (value !== null && !Array.isArray(value)) {
+            throw new Refused('invalid_field_value')
+          }
+          await pickPeople(tx, task, fieldId, value ?? [])
+          return null
+        }
         if (value === null) {
           await tx
             .delete(taskFieldValues)
@@ -517,7 +734,7 @@ export function createFieldStore(db: Db) {
             )
           return null
         }
-        const columns = await columnsFor(tx, field, value)
+        const columns = await columnsFor(tx, identity, task, field, value)
         await tx
           .insert(taskFieldValues)
           .values({

@@ -15,7 +15,7 @@ import { SortableCard } from '@/ds/Sortable'
 import { isDone } from '@/domain/board'
 import { shows, type CustomField, type FieldDisplays } from '@/domain/fields'
 import { BoardTasks, CardMenu, type CardContext } from '@/ui/boards/CardMenu'
-import { CustomFieldChips, hasCardFields } from '@/ui/boards/CustomFields'
+import { CustomFieldChips, hasCardFields } from '@/ui/boards/CustomFieldChips'
 import { useKeySelect, usePickByClick } from '@/ui/boards/Selection'
 import { Subtasks } from '@/ui/boards/Subtasks'
 import {

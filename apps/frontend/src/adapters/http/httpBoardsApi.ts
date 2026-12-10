@@ -9,7 +9,11 @@ import {
   CUSTOM_FIELD_TYPES,
   FIELD_DISPLAYS,
   MAX_CUSTOM_FIELDS,
+  CARDLESS_FIELD_TYPES,
   MAX_FIELD_OPTIONS,
+  MAX_FIELD_TEXT,
+  MAX_FIELD_URL,
+  MAX_FIELD_USERS,
   OPTION_FIELD_TYPES,
   type FieldValue
 } from '@/domain/fields'
@@ -28,6 +32,16 @@ MAX_CUSTOM_FIELDS satisfies typeof wire.MAX_CUSTOM_FIELDS
 MAX_FIELD_OPTIONS satisfies typeof wire.MAX_FIELD_OPTIONS
 IMPORT_LABEL_LIMIT satisfies typeof wire.IMPORT_LABEL_LIMIT
 OPTION_FIELD_TYPES satisfies typeof wire.OPTION_FIELD_TYPES
+CARDLESS_FIELD_TYPES satisfies typeof wire.CARDLESS_FIELD_TYPES
+MAX_FIELD_TEXT satisfies typeof wire.MAX_FIELD_TEXT
+MAX_FIELD_URL satisfies typeof wire.MAX_FIELD_URL
+MAX_FIELD_USERS satisfies typeof wire.MAX_FIELD_USERS
+
+/** A value as the backend takes it: a people field's people by their ids. */
+const sentValue = (value: FieldValue | null) =>
+  Array.isArray(value)
+    ? value.map(each => (typeof each === 'string' ? each : each.userId))
+    : value
 
 /** What the backend leaves out of a task when it is empty. */
 interface Sparse {
@@ -748,6 +762,15 @@ export function httpBoardsApi(
         'GET',
         route`/boards/${boardId}/tasks/${taskId}/links`
       ),
+    listReferences: async (boardId, taskId) =>
+      (
+        await parsed(
+          'task references',
+          wire.taskReferencesResponse,
+          'GET',
+          route`/boards/${boardId}/tasks/${taskId}/references`
+        )
+      ).references,
     addLink: (boardId, taskId, kind, otherId) =>
       call('POST', route`/boards/${boardId}/tasks/${taskId}/links`, {
         kind,
@@ -866,9 +889,19 @@ export function httpBoardsApi(
           route`/boards/${boardId}/custom-fields/${fieldId}/usage`
         )
       ).tasks,
+    searchFieldPeople: async (boardId, fieldId, text) =>
+      (
+        await parsed(
+          'field people',
+          wire.fieldPeopleResponse,
+          'GET',
+          route`/boards/${boardId}/custom-fields/${fieldId}/people` +
+            `?${new URLSearchParams({ q: text } satisfies Body<'fieldPeopleQuery'>).toString()}`
+        )
+      ).people,
     setFieldValue: (boardId, taskId, fieldId, value) =>
       call('PUT', route`/boards/${boardId}/tasks/${taskId}/fields/${fieldId}`, {
-        value
+        value: sentValue(value)
       } satisfies Body<'fieldValueChange'>),
     createSection: (boardId, section) =>
       parsed(

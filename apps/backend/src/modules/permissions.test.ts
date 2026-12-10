@@ -535,6 +535,19 @@ const EXAMPLES: Record<string, Example> = {
   }),
   'DELETE /boards/:boardId/custom-fields/:fieldId': none,
   'GET /boards/:boardId/custom-fields/:fieldId/usage': none,
+  'GET /boards/:boardId/custom-fields/:fieldId/people': async fixture => ({
+    params: {
+      fieldId: (
+        await created<{ id: string }>(
+          api.as(admin).post(`/boards/${fixture.boardId}/custom-fields`, {
+            name: `Reviewers ${randomUUID()}`.slice(0, 50),
+            type: 'users'
+          }),
+          'people field'
+        )
+      ).id
+    }
+  }),
   [`PUT ${task}/fields/:fieldId`]: () => ({ body: { value: true } }),
   'GET /templates': none,
   'POST /projects/:projectId/templates': () => ({ body: templateFields }),
@@ -545,6 +558,7 @@ const EXAMPLES: Record<string, Example> = {
   [`GET ${task}/history`]: none,
   [`GET ${task}/comments`]: none,
   [`GET ${task}/details`]: none,
+  [`GET ${task}/references`]: none,
   [`POST ${task}/comments`]: () => ({ body: { body: 'Agreed' } }),
   // Only the author edits a comment: each caller edits one of their own.
   [`PATCH ${task}/comments/:commentId`]: async (fixture, me) => ({

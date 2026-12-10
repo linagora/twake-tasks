@@ -15,6 +15,8 @@ import {
   customField,
   customFieldChanges,
   customFieldParams,
+  fieldPeopleQuery,
+  fieldPeopleResponse,
   fieldUsageResponse,
   fieldValueChange,
   keyPrefixParams,
@@ -456,6 +458,21 @@ export function registerBoards(
       response: fieldUsageResponse,
       handler: ({ identity, params }) =>
         fieldStore.fieldUsage(identity, params.boardId, params.fieldId)
+    }),
+    defineRoute({
+      method: 'GET',
+      url: '/boards/:boardId/custom-fields/:fieldId/people',
+      access: editor,
+      params: customFieldParams,
+      query: fieldPeopleQuery,
+      response: fieldPeopleResponse,
+      handler: ({ identity, params, query }) =>
+        fieldStore.fieldPeople(
+          identity,
+          params.boardId,
+          params.fieldId,
+          query.q
+        )
     }),
     defineRoute({
       method: 'PUT',

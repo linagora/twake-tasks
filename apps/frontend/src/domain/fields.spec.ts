@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  customDisplaysOf,
   editableNumber,
   displaysOf,
+  fieldPeople,
+  fieldText,
   parseDays,
+  parsePercent,
+  safeLink,
   parseFieldNumber,
   pickedOptions,
   totalDays,
@@ -124,5 +129,73 @@ describe('numbers typed in a language', () => {
     expect(parseFieldNumber('1.500', 'fr')).toEqual({ value: 1.5 })
     expect(parseFieldNumber('12.345', 'ru')).toEqual({ refused: 'decimals' })
     expect(parseDays('2.250', 'fr')).toEqual({ days: 2.25 })
+  })
+})
+
+describe('safeLink', () => {
+  it.each([
+    [' https://Example.com/docs?q=1#top ', 'https://example.com/docs?q=1#top'],
+    ['https://exämple.com', 'https://xn--exmple-cua.com/'],
+    ['https://example.com:8443/a', 'https://example.com:8443/a']
+  ])('keeps %j as %j', (typed, kept) => {
+    expect(safeLink(typed)).toBe(kept)
+  })
+
+  it.each([
+    '',
+    'example.com',
+    'http://example.com',
+    'javascript:alert(1)',
+    'data:text/html,<b>hi</b>',
+    'https://user:secret@example.com',
+    'https://example.com/a b',
+    'https://example.com/\u202Efdp.exe',
+    'https://example.com/\u0000',
+    `https://example.com/${'a'.repeat(2048)}`
+  ])('refuses %j', typed => {
+    expect(safeLink(typed)).toBeNull()
+  })
+})
+
+describe('fieldText', () => {
+  it('keeps a line trimmed, and refuses an empty, long or disguised one', () => {
+    expect(fieldText('  Ready ')).toBe('Ready')
+    expect(fieldText('Prêt ✅ 👩‍💻')).toBe('Prêt ✅ 👩‍💻')
+    for (const refused of [
+      '  ',
+      'x'.repeat(201),
+      'a\nb',
+      'pay \u202Egnp.exe'
+    ]) {
+      expect(fieldText(refused)).toBeNull()
+    }
+  })
+})
+
+describe('parsePercent', () => {
+  it.each([
+    ['', { value: null }],
+    ['0', { value: 0 }],
+    ['40', { value: 40 }],
+    [' 100 % ', { value: 100 }],
+    ['101', { refused: 'invalid' }],
+    ['-1', { refused: 'invalid' }],
+    ['2.5', { refused: 'invalid' }]
+  ])('reads %j as %j', (typed, read) => {
+    expect(parsePercent(typed)).toEqual(read)
+  })
+})
+
+describe('the new kinds of fields', () => {
+  it('offers no card for a task field', () => {
+    expect(customDisplaysOf('task')).toEqual(['hidden', 'detail'])
+    expect(customDisplaysOf('users')).toEqual(['hidden', 'detail', 'card'])
+  })
+
+  it('reads the people of a people field, and nothing of another value', () => {
+    const ada = { userId: 'u1', email: 'ada@example.com', name: 'Ada' }
+    expect(fieldPeople([ada])).toEqual([ada])
+    expect(fieldPeople(['o1'])).toEqual([])
+    expect(fieldPeople(undefined)).toEqual([])
   })
 })

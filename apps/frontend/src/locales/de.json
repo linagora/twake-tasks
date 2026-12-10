@@ -1294,7 +1294,12 @@
       "date": "Datum",
       "number": "Zahl",
       "select": "Einfachauswahl",
-      "multiselect": "Mehrfachauswahl"
+      "multiselect": "Mehrfachauswahl",
+      "text": "Text",
+      "percent": "Prozent",
+      "url": "Link",
+      "users": "Personen",
+      "task": "Aufgabe"
     },
     "aggregates": {
       "count": "Anzahl der Aufgaben",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "%{name} gesamt: %{amount}",
-    "valueFailed": "Der Wert konnte nicht gespeichert werden."
+    "valueFailed": "Der Wert konnte nicht gespeichert werden.",
+    "textRefused": "Eine Zeile mit höchstens %{max} Zeichen.",
+    "percentRefused": "Eine ganze Zahl von 0 bis 100.",
+    "urlRefused": "Eine Adresse, die mit https:// beginnt, ohne Leerzeichen.",
+    "openLink": "%{name} öffnen: %{link}, in einem neuen Tab",
+    "addPeople": "Personen zu %{name} hinzufügen",
+    "removePerson": "%{name} aus %{field} entfernen",
+    "searchPeople": "Nach Name oder E-Mail suchen",
+    "noPeople": "Niemand passt.",
+    "peopleFailed": "Die Personen konnten nicht geladen werden.",
+    "chooseTask": "%{name} wählen",
+    "clearTask": "%{name} leeren",
+    "noTask": "Keine Aufgabe passt.",
+    "loadingTask": "Wird geladen…",
+    "taskFailed": "Die Aufgabe konnte nicht geladen werden.",
+    "peopleLimit": "Höchstens %{max} Personen."
   },
   "timeTracking": {
     "label": "Zeiterfassung",

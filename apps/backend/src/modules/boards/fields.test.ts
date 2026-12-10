@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { createDb } from '../../infra/db.ts'
-import { aUser, joinBoard, startApp, type TestUser } from '../../testing/app.ts'
+import {
+  aB2cUser,
+  aUser,
+  joinBoard,
+  startApp,
+  type TestUser
+} from '../../testing/app.ts'
 
 interface Option {
   id: string
@@ -19,9 +25,10 @@ interface Field {
 
 interface Task {
   id: string
+  title?: string
   spent?: number
   estimate?: number
-  fieldValues?: Record<string, boolean | number | string | string[]>
+  fieldValues?: Record<string, unknown>
 }
 
 interface Board {
@@ -482,6 +489,9 @@ describe('field values', () => {
       expect(refused.json()).toMatchObject({ error: 'invalid_field_value' })
     }
     expect((await board.setValue(taskId, due.id, 'soon')).statusCode).toBe(400)
+    expect(
+      (await board.setValue(taskId, due.id, '2026-02-30')).statusCode
+    ).toBe(400)
   })
 
   it('reaches a hidden task, and leaves the lists across boards and the export without them', async () => {
@@ -1090,5 +1100,489 @@ describe('multiselect and number values of copied and moved tasks', () => {
       [tags.id]: [tags.options[0]?.id],
       [points.id]: 8
     })
+  })
+})
+
+describe('text, percent and link fields', () => {
+  it('keeps a text trimmed, and refuses an empty, long or disguised one', async () => {
+    const board = await aBoard(aUser())
+    const note = (
+      await board.addField({ name: 'Note', type: 'text' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+
+    expect(
+      (await board.setValue(taskId, note.id, '  Ready  ')).statusCode
+    ).toBe(204)
+    expect((await taskOn(board, taskId))?.fieldValues?.[note.id]).toBe('Ready')
+    for (const refused of [
+      '   ',
+      'x'.repeat(201),
+      'one\ntwo',
+      'pay ‮gnp.exe',
+      12,
+      true
+    ]) {
+      expect((await board.setValue(taskId, note.id, refused)).statusCode).toBe(
+        400
+      )
+    }
+    expect((await taskOn(board, taskId))?.fieldValues?.[note.id]).toBe('Ready')
+  })
+
+  it('keeps a whole percent from 0 to 100', async () => {
+    const board = await aBoard(aUser())
+    const done = (
+      await board.addField({ name: 'Done', type: 'percent', display: 'card' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+
+    for (const kept of [0, 100, 42]) {
+      expect((await board.setValue(taskId, done.id, kept)).statusCode).toBe(204)
+    }
+    expect((await taskOn(board, taskId))?.fieldValues?.[done.id]).toBe(42)
+    for (const refused of [101, -1, 2.5, '42']) {
+      expect((await board.setValue(taskId, done.id, refused)).statusCode).toBe(
+        400
+      )
+    }
+  })
+
+  it('keeps an https link, normalized, and refuses any other', async () => {
+    const board = await aBoard(aUser())
+    const spec = (
+      await board.addField({ name: 'Spec', type: 'url', display: 'card' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+
+    expect(
+      (await board.setValue(taskId, spec.id, 'https://Exämple.COM/a b'))
+        .statusCode
+    ).toBe(400)
+    expect(
+      (
+        await board.setValue(
+          taskId,
+          spec.id,
+          ' https://Exämple.COM/docs?q=1#top '
+        )
+      ).statusCode
+    ).toBe(204)
+    expect((await taskOn(board, taskId))?.fieldValues?.[spec.id]).toBe(
+      'https://xn--exmple-cua.com/docs?q=1#top'
+    )
+    for (const refused of [
+      'http://example.com',
+      'javascript:alert(1)',
+      'data:text/html,<b>hi</b>',
+      'https://user:secret@example.com',
+      'https://example.com/‮fdp.exe',
+      'https://example.com/\u0000',
+      'example.com',
+      `https://example.com/${'a'.repeat(2048)}`
+    ]) {
+      expect((await board.setValue(taskId, spec.id, refused)).statusCode).toBe(
+        400
+      )
+    }
+  })
+})
+
+describe('task fields', () => {
+  interface Reference {
+    taskId: string
+    task: { key: string; title: string; boardId: string; done: boolean } | null
+  }
+  const referencesOf = async (
+    user: TestUser,
+    boardId: string,
+    taskId: string
+  ) =>
+    (
+      await api.as(user).get(`/boards/${boardId}/tasks/${taskId}/references`)
+    ).json<{ references: Record<string, Reference> }>().references
+
+  it('names a task of another board, which the board reads as its id alone', async () => {
+    const alice = aUser()
+    const board = await aBoard(alice, 'REF')
+    const other = await aBoard(alice, 'OTH')
+    const related = (
+      await board.addField({ name: 'Related', type: 'task' })
+    ).json<Field>()
+    const taskId = await board.addTask('Brief')
+    const otherId = await other.addTask('Spec')
+
+    expect(
+      (await board.setValue(taskId, related.id, otherId.toUpperCase()))
+        .statusCode
+    ).toBe(204)
+
+    expect((await taskOn(board, taskId))?.fieldValues).toEqual({
+      [related.id]: otherId
+    })
+    expect(await referencesOf(alice, board.id, taskId)).toMatchObject({
+      [related.id]: {
+        taskId: otherId,
+        task: { key: 'OTH-1', title: 'Spec', boardId: other.id, done: false }
+      }
+    })
+    const details = (
+      await api.as(alice).get(`/boards/${board.id}/tasks/${taskId}/details`)
+    ).json<{ references: Record<string, Reference> }>()
+    expect(details.references[related.id]?.task?.key).toBe('OTH-1')
+  })
+
+  it('hides the task from a reader who cannot open its board, or once it is in the bin', async () => {
+    const alice = aUser()
+    const bob = aUser({ organizationId: alice.organizationId })
+    const board = await aBoard(alice, 'SEE')
+    const other = await aBoard(alice, 'HID')
+    await joinBoard(db, alice, board.id, bob, 'viewer')
+    const related = (
+      await board.addField({ name: 'Related', type: 'task' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+    const otherId = await other.addTask('Secret')
+    await board.setValue(taskId, related.id, otherId)
+
+    expect(await referencesOf(bob, board.id, taskId)).toEqual({
+      [related.id]: { taskId: otherId, task: null }
+    })
+
+    await api.as(alice).delete(`/boards/${other.id}/tasks/${otherId}`)
+    expect(await referencesOf(alice, board.id, taskId)).toEqual({
+      [related.id]: { taskId: otherId, task: null }
+    })
+
+    // Purged for good, the value goes. As for a blocker, the board of the
+    // task that named it is not bumped: its readers see it on a whole read.
+    await api.as(alice).delete(`/boards/${other.id}/trash/${otherId}`)
+    expect(await referencesOf(alice, board.id, taskId)).toEqual({})
+    expect((await taskOn(board, taskId))?.fieldValues).toBeUndefined()
+  })
+
+  it('refuses the task itself, one the writer cannot open, one in the bin, or no task', async () => {
+    const alice = aUser()
+    const carol = aUser({ organizationId: alice.organizationId })
+    const board = await aBoard(alice, 'NOT')
+    const related = (
+      await board.addField({ name: 'Related', type: 'task' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+    const unseen = await (await aBoard(carol, 'CAR')).addTask()
+    const binned = await board.addTask('Old')
+    await api.as(alice).delete(`/boards/${board.id}/tasks/${binned}`)
+
+    for (const refused of [
+      taskId,
+      unseen,
+      binned,
+      '00000000-0000-4000-8000-000000000000',
+      'OTH-1'
+    ]) {
+      expect(
+        (await board.setValue(taskId, related.id, refused)).statusCode
+      ).toBe(400)
+    }
+  })
+
+  it('stays in the project without an organization, as task links do', async () => {
+    const alice = aB2cUser()
+    const bob = aB2cUser()
+    const board = await aBoard(alice, 'BLK')
+    const shared = await aBoard(bob, 'BBK')
+    await joinBoard(db, bob, shared.id, alice, 'editor')
+    const related = (
+      await board.addField({ name: 'Related', type: 'task' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+    const sameProject = await board.addTask('Spec')
+
+    expect(
+      (await board.setValue(taskId, related.id, await shared.addTask()))
+        .statusCode
+    ).toBe(400)
+    expect(
+      (await board.setValue(taskId, related.id, sameProject)).statusCode
+    ).toBe(204)
+  })
+
+  it('never shows on a card', async () => {
+    const board = await aBoard(aUser())
+
+    expect(
+      (await board.addField({ name: 'Related', type: 'task', display: 'card' }))
+        .statusCode
+    ).toBe(400)
+    const related = (
+      await board.addField({ name: 'Related', type: 'task' })
+    ).json<Field>()
+    expect(
+      (await board.editField(related.id, { display: 'card' })).statusCode
+    ).toBe(400)
+  })
+})
+
+describe('people fields', () => {
+  interface Person {
+    userId: string
+    email: string
+    name: string | null
+  }
+  const candidates = async (
+    user: TestUser,
+    boardId: string,
+    fieldId: string,
+    q?: string
+  ) =>
+    (
+      await api
+        .as(user)
+        .get(
+          `/boards/${boardId}/custom-fields/${fieldId}/people${q === undefined ? '' : `?q=${encodeURIComponent(q)}`}`
+        )
+    ).json<{ people: Person[] }>().people
+
+  it('holds people of the organization who are not on the board, in their order', async () => {
+    const alice = aUser()
+    const dana = aUser({ organizationId: alice.organizationId })
+    const board = await aBoard(alice, 'PPL')
+    // Dana is on another project of the organization only.
+    await (await aBoard(dana, 'DAN')).load()
+    const reviewers = (
+      await board.addField({ name: 'Reviewers', type: 'users' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+
+    expect(
+      (
+        await board.setValue(taskId, reviewers.id, [
+          dana.userId,
+          alice.userId.toUpperCase(),
+          dana.userId
+        ])
+      ).statusCode
+    ).toBe(204)
+
+    expect((await taskOn(board, taskId))?.fieldValues?.[reviewers.id]).toEqual([
+      { userId: dana.userId, email: dana.email, name: null },
+      { userId: alice.userId, email: alice.email, name: null }
+    ])
+    expect(await board.usage(reviewers.id)).toBe(1)
+
+    await board.setValue(taskId, reviewers.id, [alice.userId])
+    expect((await taskOn(board, taskId))?.fieldValues?.[reviewers.id]).toEqual([
+      { userId: alice.userId, email: alice.email, name: null }
+    ])
+    await board.setValue(taskId, reviewers.id, [])
+    expect((await taskOn(board, taskId))?.fieldValues).toBeUndefined()
+  })
+
+  it('refuses someone of another organization, an unknown id, or too many', async () => {
+    const alice = aUser()
+    const board = await aBoard(alice, 'OUT')
+    const stranger = aUser()
+    await (await aBoard(stranger, 'STR')).load()
+    const reviewers = (
+      await board.addField({ name: 'Reviewers', type: 'users' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+
+    for (const refused of [
+      [stranger.userId],
+      ['00000000-0000-4000-8000-000000000000'],
+      alice.userId,
+      Array.from({ length: 21 }, () => crypto.randomUUID())
+    ]) {
+      expect(
+        (await board.setValue(taskId, reviewers.id, refused)).statusCode
+      ).toBe(400)
+    }
+  })
+
+  it('searches the people it can hold by name or email', async () => {
+    const alice = aUser()
+    const dana = aUser({ organizationId: alice.organizationId })
+    const board = await aBoard(alice, 'SRC')
+    await (await aBoard(dana, 'DNA')).load()
+    const reviewers = (
+      await board.addField({ name: 'Reviewers', type: 'users' })
+    ).json<Field>()
+    const signed = (
+      await board.addField({ name: 'Signed', type: 'checkbox' })
+    ).json<Field>()
+
+    expect(
+      (await candidates(alice, board.id, reviewers.id)).map(
+        person => person.userId
+      )
+    ).toEqual(expect.arrayContaining([alice.userId, dana.userId]))
+    expect(
+      await candidates(alice, board.id, reviewers.id, dana.email.slice(0, 20))
+    ).toEqual([{ userId: dana.userId, email: dana.email, name: null }])
+    expect(await candidates(alice, board.id, reviewers.id, '%')).toEqual([])
+    expect(
+      (
+        await api
+          .as(alice)
+          .get(`/boards/${board.id}/custom-fields/${signed.id}/people`)
+      ).statusCode
+    ).toBe(400)
+  })
+
+  it('offers a B2C person only the people of the projects they see', async () => {
+    const alice = aB2cUser()
+    const bob = aB2cUser()
+    const stranger = aB2cUser()
+    const board = await aBoard(alice, 'BTC')
+    const shared = await aBoard(bob, 'BOB')
+    await joinBoard(db, bob, shared.id, alice, 'editor')
+    await (await aBoard(stranger, 'STG')).load()
+    const reviewers = (
+      await board.addField({ name: 'Reviewers', type: 'users' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+
+    const offered = (await candidates(alice, board.id, reviewers.id)).map(
+      person => person.userId
+    )
+    expect(offered).toEqual(expect.arrayContaining([alice.userId, bob.userId]))
+    expect(offered).not.toContain(stranger.userId)
+    expect(
+      (await board.setValue(taskId, reviewers.id, [bob.userId])).statusCode
+    ).toBe(204)
+    expect(
+      (await board.setValue(taskId, reviewers.id, [stranger.userId])).statusCode
+    ).toBe(400)
+  })
+
+  it('keeps the people already in it, as they were chosen, for a writer who cannot pick them', async () => {
+    const alice = aB2cUser()
+    const bob = aB2cUser()
+    const carol = aB2cUser()
+    const board = await aBoard(alice, 'KPT')
+    const shared = await aBoard(bob, 'KPB')
+    await joinBoard(db, bob, shared.id, alice, 'editor')
+    await joinBoard(db, alice, board.id, carol, 'editor')
+    const reviewers = (
+      await board.addField({ name: 'Reviewers', type: 'users' })
+    ).json<Field>()
+    const taskId = await board.addTask()
+    await board.setValue(taskId, reviewers.id, [bob.userId, alice.userId])
+    const asCarol = on(carol, board.id)
+
+    // Bob shares no project with Carol: she may keep him, not add him again.
+    expect(
+      (await asCarol.setValue(taskId, reviewers.id, [bob.userId])).statusCode
+    ).toBe(204)
+    expect((await taskOn(board, taskId))?.fieldValues?.[reviewers.id]).toEqual([
+      { userId: bob.userId, email: bob.email, name: null }
+    ])
+    await asCarol.setValue(taskId, reviewers.id, [])
+    expect(
+      (await asCarol.setValue(taskId, reviewers.id, [bob.userId])).statusCode
+    ).toBe(400)
+  })
+})
+
+describe('new kinds of values of copied and moved tasks', () => {
+  async function aKindsBoard(user: TestUser, keyPrefix: string) {
+    const board = await aBoard(user, keyPrefix)
+    const add = async (name: string, type: string) =>
+      (await board.addField({ name, type })).json<Field>()
+    const fields = {
+      note: await add('Note', 'text'),
+      done: await add('Done', 'percent'),
+      spec: await add('Spec', 'url'),
+      reviewers: await add('Reviewers', 'users'),
+      related: await add('Related', 'task')
+    }
+    const relatedId = await board.addTask('Spec')
+    const taskId = await board.addTask('Brief')
+    await board.setValue(taskId, fields.note.id, 'Ready')
+    await board.setValue(taskId, fields.done.id, 40)
+    await board.setValue(taskId, fields.spec.id, 'https://example.com/')
+    await board.setValue(taskId, fields.reviewers.id, [user.userId])
+    await board.setValue(taskId, fields.related.id, relatedId)
+    const values = (copy: Record<string, Field>) => ({
+      [copy.note?.id ?? '']: 'Ready',
+      [copy.done?.id ?? '']: 40,
+      [copy.spec?.id ?? '']: 'https://example.com/',
+      [copy.reviewers?.id ?? '']: [
+        { userId: user.userId, email: user.email, name: null }
+      ],
+      [copy.related?.id ?? '']: relatedId
+    })
+    return { board, fields, taskId, values }
+  }
+
+  it('a duplicate keeps them', async () => {
+    const alice = aUser()
+    const { board, fields, taskId, values } = await aKindsBoard(alice, 'KDP')
+
+    const copy = (
+      await api
+        .as(alice)
+        .post(`/boards/${board.id}/tasks/${taskId}/duplicate`, {
+          title: 'Brief again'
+        })
+    ).json<{ id: string }>()
+
+    expect((await taskOn(board, copy.id))?.fieldValues).toEqual(values(fields))
+  })
+
+  it('a copied board takes them on its own fields', async () => {
+    const alice = aUser()
+    const { board, values } = await aKindsBoard(alice, 'KSR')
+
+    const copied = on(
+      alice,
+      (
+        await api.as(alice).post('/boards', {
+          name: 'Copy',
+          keyPrefix: 'KCP',
+          copyOf: {
+            boardId: board.id,
+            tasks: true,
+            assignees: false,
+            dueDates: false
+          }
+        })
+      ).json<{ id: string }>().id
+    )
+
+    const loaded = await copied.load()
+    const [note, done, spec, reviewers, related] = loaded.customFields
+    if (!note || !done || !spec || !reviewers || !related) {
+      throw new Error('fields not copied')
+    }
+    const brief = loaded.tasks.find(task => task.fieldValues?.[note.id])
+    const specCopy = loaded.tasks.find(task => task.title === 'Spec')
+    expect(brief?.fieldValues).toEqual({
+      ...values({ note, done, spec, reviewers, related }),
+      [related.id]: specCopy?.id
+    })
+  })
+
+  it('a moved task keeps them on the fields of the same name and type', async () => {
+    const alice = aUser()
+    const { board, taskId, values } = await aKindsBoard(alice, 'KFR')
+    const target = await aBoard(alice, 'KTO')
+    const add = async (name: string, type: string) =>
+      (await target.addField({ name, type })).json<Field>()
+    const fields = {
+      note: await add('note', 'text'),
+      done: await add('DONE', 'percent'),
+      spec: await add('Spec', 'url'),
+      reviewers: await add('Reviewers', 'users'),
+      related: await add('Related', 'task')
+    }
+
+    await api.as(alice).post(`/boards/${board.id}/tasks/${taskId}/transfer`, {
+      boardId: target.id,
+      sectionId: null
+    })
+
+    expect((await taskOn(target, taskId))?.fieldValues).toEqual(values(fields))
   })
 })

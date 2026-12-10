@@ -1294,7 +1294,12 @@
       "date": "Data",
       "number": "Numero",
       "select": "Scelta singola",
-      "multiselect": "Scelta multipla"
+      "multiselect": "Scelta multipla",
+      "text": "Testo",
+      "percent": "Percentuale",
+      "url": "Link",
+      "users": "Persone",
+      "task": "Attività"
     },
     "aggregates": {
       "count": "Numero di attività",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "Totale %{name}: %{amount}",
-    "valueFailed": "Impossibile salvare il valore."
+    "valueFailed": "Impossibile salvare il valore.",
+    "textRefused": "Una riga di %{max} caratteri al massimo.",
+    "percentRefused": "Un numero intero da 0 a 100.",
+    "urlRefused": "Un indirizzo che inizia con https://, senza spazi.",
+    "openLink": "Apri %{name}: %{link}, in una nuova scheda",
+    "addPeople": "Aggiungi persone a %{name}",
+    "removePerson": "Rimuovi %{name} da %{field}",
+    "searchPeople": "Cerca per nome o email",
+    "noPeople": "Nessuno corrisponde.",
+    "peopleFailed": "Impossibile caricare le persone.",
+    "chooseTask": "Scegli %{name}",
+    "clearTask": "Svuota %{name}",
+    "noTask": "Nessuna attività corrisponde.",
+    "loadingTask": "Caricamento…",
+    "taskFailed": "Impossibile caricare l’attività.",
+    "peopleLimit": "%{max} persone al massimo."
   },
   "timeTracking": {
     "label": "Monitoraggio del tempo",

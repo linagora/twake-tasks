@@ -264,7 +264,11 @@ describe('a declared route', () => {
         options: ['a "quoted" id', 'b'],
         none: [],
         number: -12.25,
-        whole: 3
+        whole: 3,
+        people: [
+          { userId: 'u1', email: 'ada@example.com', name: 'Ada' },
+          { userId: 'u2', email: 'bob@example.com', name: null }
+        ]
       },
       blockers: [],
       position: 'a0'
@@ -280,7 +284,19 @@ describe('a declared route', () => {
       fieldValues: z
         .record(
           z.string(),
-          z.union([z.boolean(), z.number(), z.string(), z.array(z.string())])
+          z.union([
+            z.boolean(),
+            z.number(),
+            z.string(),
+            z.array(z.string()),
+            z.array(
+              z.object({
+                userId: z.string(),
+                email: z.string(),
+                name: z.string().nullable()
+              })
+            )
+          ])
         )
         .optional()
     })

@@ -22,6 +22,10 @@ export const keys = {
   shelf: (boardId: string, shelf: Shelf) => [...board(boardId), shelf] as const,
   fieldUsage: (boardId: string, fieldId: string) =>
     [...board(boardId), 'fields', fieldId, 'usage'] as const,
+  // Outside `boards()`: a change of the board must not search again while
+  // the picker is open.
+  fieldPeople: (boardId: string, fieldId: string, text: string) =>
+    ['fieldPeople', boardId, fieldId, text] as const,
   completions: (boardId: string, zone: string) =>
     [...board(boardId), 'completions', zone] as const,
   // Outside `boards()`: a picture never changes under its id, so a change of
@@ -44,6 +48,8 @@ export const keys = {
     [...task(boardId, taskId), 'reminders'] as const,
   links: (boardId: string, taskId: string) =>
     [...task(boardId, taskId), 'links'] as const,
+  references: (boardId: string, taskId: string) =>
+    [...task(boardId, taskId), 'references'] as const,
   following: (boardId: string, taskId: string) =>
     [...task(boardId, taskId), 'following'] as const,
   agendas,

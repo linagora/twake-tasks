@@ -57,6 +57,43 @@ export function TaskLinkGroup({
   )
 }
 
+/** The tasks of a property that names them without groups. */
+export function TaskLinkList({
+  label,
+  children
+}: {
+  label: string
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box
+      component="ul"
+      aria-label={label}
+      sx={{ listStyle: 'none', m: 0, p: 0 }}
+    >
+      {children}
+    </Box>
+  )
+}
+
+/** Links taking the room left, with `end` (a button) on the same line. */
+export function TaskLinksWithEnd({
+  children,
+  end
+}: {
+  children: ReactNode
+  end: ReactNode
+}): ReactElement {
+  return (
+    <Box
+      sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: '100%' }}
+    >
+      <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
+      {end}
+    </Box>
+  )
+}
+
 /** `taskKey` is null for a task the person cannot open, named by `title`. */
 export function TaskLinkItem({
   taskKey,

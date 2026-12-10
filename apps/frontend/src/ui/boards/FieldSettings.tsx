@@ -8,11 +8,16 @@ import {
   Flag,
   Hourglass,
   Label,
+  Link,
   Lock,
   Number as NumberIcon,
   Pen,
   People,
+  Peoples,
+  Percent,
   Plus,
+  Task,
+  Text,
   Trash
 } from '@linagora/twake-icons'
 import {
@@ -32,6 +37,7 @@ import { SettingsRow } from '@/ds/SettingsTable'
 import type { Board } from '@/domain/board'
 import {
   BUILT_IN_FIELDS,
+  customDisplaysOf,
   displaysOf,
   FIELD_DISPLAYS,
   MAX_CUSTOM_FIELDS,
@@ -60,7 +66,12 @@ export const TYPE_ICONS: Record<CustomFieldType, ElementType> = {
   date: Calendar,
   select: BottomSelect,
   multiselect: CheckList,
-  number: NumberIcon
+  number: NumberIcon,
+  text: Text,
+  percent: Percent,
+  url: Link,
+  users: Peoples,
+  task: Task
 }
 
 const isDisplay = (value: string): value is FieldDisplay =>
@@ -264,7 +275,7 @@ function CustomFieldRow({
       <DisplaySelect
         labelId={labelId}
         value={shown}
-        displays={FIELD_DISPLAYS}
+        displays={customDisplaysOf(field.type)}
         onChange={display => {
           save.mutate(display)
         }}
