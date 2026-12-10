@@ -36,6 +36,7 @@ export async function buildApp(deps: {
   provider: IdentityProvider
   authenticate: Authenticate
   searchAllowedOrigins: readonly string[]
+  taskAllowedOrigins: readonly string[]
   searchMinLength: number
   appUrl: string
   isReady: () => Promise<boolean>
@@ -87,7 +88,8 @@ export async function buildApp(deps: {
       registerTasks(api, {
         db: deps.db,
         requireIdentity,
-        pendingReminders: deps.limits?.pendingReminders ?? 0
+        pendingReminders: deps.limits?.pendingReminders ?? 0,
+        taskAllowedOrigins: deps.taskAllowedOrigins
       })
       registerTemplates(api, { db: deps.db, requireIdentity })
       registerCollaboration(api, {

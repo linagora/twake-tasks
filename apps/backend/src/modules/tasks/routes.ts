@@ -13,12 +13,15 @@ import {
   newReminder,
   newTask,
   reminderParams,
+  taskByKeyQuery,
+  taskByKeyResponse,
   taskChanges,
   taskMove,
   taskParams,
   transferTarget
 } from '@twake-tasks/api-contract'
 import type { FastifyRequest } from 'fastify'
+import { allowOrigins } from '../../infra/cors.ts'
 import type { Db } from '../../infra/db.ts'
 import type { HttpServer } from '../../infra/http.ts'
 import {
@@ -37,6 +40,7 @@ import { createDuplicateStore } from './duplicate.ts'
 import { historyOf } from './history.ts'
 import { createImportExportStore } from './importExport.ts'
 import { createReminderStore } from './reminders.ts'
+import { readTaskByKey } from './readTask.ts'
 import { createTaskStore } from './tasks.ts'
 import { createTransferStore } from './transfer.ts'
 
@@ -53,6 +57,8 @@ export function registerTasks(
     requireIdentity: RequireIdentity
     // 0 for no cap.
     pendingReminders: number
+    // Empty, or left out, opens the task read to no origin.
+    taskAllowedOrigins?: readonly string[]
   }
 ): TaskRoute[] {
   const taskStore = createTaskStore(deps.db)
@@ -71,6 +77,21 @@ export function registerTasks(
   }
 
   const routes: TaskRoute[] = [
+    defineRoute({
+      method: 'GET',
+      url: '/boards/:boardId/task',
+      access: viewer,
+      onRequest: allowOrigins(
+        app,
+        '/boards/:boardId/task',
+        deps.taskAllowedOrigins ?? []
+      ),
+      params: boardParams,
+      query: taskByKeyQuery,
+      response: taskByKeyResponse,
+      handler: ({ identity, params, query }) =>
+        readTaskByKey(deps.db, identity, params.boardId, query.key)
+    }),
     ...(
       [
         ['archived', 'archivedAt'],

@@ -178,6 +178,7 @@ function inMemoryBroker(): Broker & { close(): void } {
 export async function startApp(
   options: {
     searchAllowedOrigins?: string[]
+    taskAllowedOrigins?: string[]
     limits?: Parameters<typeof buildApp>[0]['limits']
     metrics?: Metrics
     logger?: pino.Logger
@@ -214,6 +215,7 @@ export async function startApp(
         )
       ),
     searchAllowedOrigins: options.searchAllowedOrigins ?? [],
+    taskAllowedOrigins: options.taskAllowedOrigins ?? [],
     searchMinLength: 2,
     appUrl: 'https://tasks.example.com',
     isReady: () => Promise.resolve(true),

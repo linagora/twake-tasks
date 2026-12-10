@@ -25,6 +25,7 @@ Search from another app, such as TwakeSpace's Ctrl+K, which calls `GET /api/sear
 
 - `OIDC_SEARCH_AUDIENCES` (empty): other audiences, comma separated, whose tokens `GET /api/search` also takes, such as `twakespace`. Every other route still takes `OIDC_AUDIENCE` alone.
 - `SEARCH_ALLOWED_ORIGINS` (empty): bare origins, comma separated, such as `https://space.example.com`, allowed to call `GET /api/search` across origins. No other route allows any.
+- `TASK_ALLOWED_ORIGINS` (empty): bare origins, comma separated, such as `https://chat.example.com`, allowed to call `GET /api/boards/:boardId/task` across origins, which Twake Chat reads to show a card for a pasted task link. The call takes a full user token. No other route allows any.
 
 Space mode:
 

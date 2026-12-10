@@ -82,6 +82,7 @@ const configSchema = z
     OIDC_CLIENT_SECRET: z.string().min(1),
     OIDC_SEARCH_AUDIENCES: commaSeparated,
     SEARCH_ALLOWED_ORIGINS: origins,
+    TASK_ALLOWED_ORIGINS: origins,
     SEARCH_MIN_LENGTH: z.coerce.number().int().min(1).max(200).default(2),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     MAIL_FROM: z.string().min(1).default('Twake Project <tasks@twake.app>'),
