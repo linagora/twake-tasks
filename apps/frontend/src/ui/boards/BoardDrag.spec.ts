@@ -1,7 +1,13 @@
-import type { ClientRect, Modifier } from '@dnd-kit/core'
+import type {
+  Active,
+  ClientRect,
+  DroppableContainer,
+  Modifier
+} from '@dnd-kit/core'
 import { describe, expect, it } from 'vitest'
 
-import { atPointer, inWindow } from '@/ui/boards/BoardDrag'
+import { COLUMN } from '@/ds/Sortable'
+import { atPointer, collisionsAfter, inWindow } from '@/ui/boards/BoardDrag'
 
 const rect = (left: number, width: number): ClientRect => ({
   left,
@@ -90,5 +96,53 @@ describe('inWindow', () => {
     expect(
       drag(inWindow, { ...card, previewLeft: -40, windowWidth: 1440 })
     ).toBe(-40)
+  })
+})
+
+describe('collisionsAfter', () => {
+  const at = (left: number): ClientRect => ({
+    ...rect(left, 200),
+    top: 0,
+    bottom: 32
+  })
+  const droppable = (id: string, type?: string): DroppableContainer => ({
+    id,
+    key: id,
+    data: { current: type ? { type } : {} },
+    disabled: false,
+    node: { current: null },
+    rect: { current: at(id.endsWith('b') ? 300 : 0) }
+  })
+  const over = (activeId: string, crossed: boolean, type?: string) => {
+    const containers = [
+      droppable(activeId, type),
+      droppable(`${activeId}b`, type)
+    ]
+    const active = {
+      id: activeId,
+      data: { current: type ? { type } : {} },
+      rect: { current: { initial: at(0), translated: at(300) } }
+    } as Active
+    return collisionsAfter(crossed, {
+      active,
+      collisionRect: at(300),
+      droppableRects: new Map(
+        containers.map(each => [each.id, each.rect.current ?? at(0)])
+      ),
+      droppableContainers: containers,
+      pointerCoordinates: { x: 400, y: 16 }
+    })[0]?.id
+  }
+
+  it('finds the card under the dragged one', () => {
+    expect(over('a', false)).toBe('ab')
+  })
+
+  it('keeps a card that just changed column over itself', () => {
+    expect(over('a', true)).toBe('a')
+  })
+
+  it('still moves a column that just changed place', () => {
+    expect(over('column:a', true, COLUMN)).toBe('column:ab')
   })
 })
