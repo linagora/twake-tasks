@@ -442,7 +442,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-10, [Architecture] Twake Chat reads one task by board and key
 
-- Decision: `GET /api/boards/:boardId/task?key=` returns the title, status, done flag, assignees and due date of one task, with the same rights as the board; a trashed task is not found, an archived one is readable, a search-only token is refused. The origins allowed to call it from a browser are listed in `TASK_ALLOWED_ORIGINS`.
+- Decision: `GET /api/boards/:boardId/task?key=` returns the title, status, done flag, assignees and due date of one task, with the same rights as the board; a trashed task is not found, an archived one is readable. The origins allowed to call it from a browser are listed in `TASK_ALLOWED_ORIGINS`.
 - Decided by: Clément Guyon (Twake Chat), Claude Code session, 2026-12-10
 - Why: a Tasks link in a Chat message shows a live card (title, status, assignees) to readers who can see the task.
 - Scope: `readTask.ts`, `routes.ts`, the task contract, `config.ts`; Twake Chat is the first caller.
