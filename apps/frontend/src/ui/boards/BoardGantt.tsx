@@ -121,7 +121,7 @@ function Timeline({
             message: t(
               hasDetails(details)
                 ? 'boardFilter.detailsFailed'
-                : 'archive.failed'
+                : 'dates.saveFailed'
             ),
             severity: 'error'
           })

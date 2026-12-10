@@ -354,7 +354,7 @@ describe('the Gantt layout', () => {
       })
       expect(boardsApi.createTask).toHaveBeenCalledTimes(1)
       expect(
-        await screen.findByText('The change could not be saved.')
+        await screen.findByText('The dates could not be saved.')
       ).toBeVisible()
     })
 

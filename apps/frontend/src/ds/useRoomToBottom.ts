@@ -70,16 +70,29 @@ export function useRoomToBottom(ref: RefObject<HTMLElement | null>): void {
       element.style.setProperty(ROOM_TO_BOTTOM, `${String(Math.floor(room))}px`)
     }
     measure()
+    // `below` reads the style of every box under the element: at most once
+    // a frame, however many scroll events the frame holds.
+    let frame = 0
+    const remeasure = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
     // A page that grew back scrolls home after the sizes were read.
-    host.addEventListener('scroll', measure, { passive: true })
+    host.addEventListener('scroll', remeasure, { passive: true })
     // The scroll box follows the window; its content, the header above.
     const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(remeasure)
     observer?.observe(host)
     for (const child of host.children) observer?.observe(child)
     return () => {
-      host.removeEventListener('scroll', measure)
+      host.removeEventListener('scroll', remeasure)
       observer?.disconnect()
+      cancelAnimationFrame(frame)
     }
   }, [host, ref])
 }
