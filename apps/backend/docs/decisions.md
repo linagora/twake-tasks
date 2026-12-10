@@ -439,3 +439,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled Ferjani in chat, from the review of #1052
 - Why: a task with only a start date could have its deadline before it. Its Gantt bar then could not be given a due date by dragging its end, as the due date stops at the deadline and never comes before the start, so the save was refused with no way out but the date picker.
 - Scope: `withDates` in `tasks.ts`; on the frontend, `Dates`. With a due date, the two existing rules already imply it.
+
+## 2026-12-10, [Architecture] Twake Chat reads one task by board and key
+
+- Decision: `GET /api/boards/:boardId/task?key=` returns the title, status, done flag, assignees and due date of one task, with the same rights as the board; a trashed task is not found, an archived one is readable, a search-only token is refused. The origins allowed to call it from a browser are listed in `TASK_ALLOWED_ORIGINS`.
+- Decided by: Clément Guyon (Twake Chat), Claude Code session, 2026-12-10
+- Why: a Tasks link in a Chat message shows a live card (title, status, assignees) to readers who can see the task.
+- Scope: `readTask.ts`, `routes.ts`, the task contract, `config.ts`; Twake Chat is the first caller.
