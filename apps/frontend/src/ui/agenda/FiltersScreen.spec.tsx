@@ -82,6 +82,7 @@ describe('FiltersScreen', () => {
       'placeholder',
       'Filter name'
     )
+    expect(dialog.getByText('Name', { selector: 'label' })).toBeVisible()
     expect(
       dialog
         .getAllByRole('combobox')
