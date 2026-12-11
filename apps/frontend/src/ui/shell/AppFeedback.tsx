@@ -26,7 +26,7 @@ function Button({ feedback }: { feedback: FeedbackWidget }): ReactElement {
   const { colorScheme = 'system' } = useColorScheme()
 
   useEffect(() => {
-    feedback.setColorScheme(colorScheme)
+    feedback.setColorScheme(colorScheme === 'contrast' ? 'light' : colorScheme)
   }, [feedback, colorScheme])
 
   // Memoized: a new function detaches the form and closes it if it is open.
