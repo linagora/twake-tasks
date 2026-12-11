@@ -67,7 +67,7 @@ Only with `COMMON_CONTACTS=true`. The share dialog's suggestions call `POST /api
 
 ## Frontend peers
 
-No frontend code imports `@mui/lab` or `cozy-intent`. They stay in the frontend's dependencies because `@linagora/twake-mui` requires both as peers, and neither peer is optional.
+No frontend code imports `@mui/lab`. It stays in the frontend's dependencies because `@linagora/twake-mui` requires it as a peer, and that peer is not optional.
 
 ## Drizzle
 

@@ -1,6 +1,6 @@
 {
   "name": "@twake-tasks/frontend",
-  "version": "0.2.38",
+  "version": "0.2.39",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -42,7 +42,6 @@
     "@tiptap/react": "^3.31.4",
     "@tiptap/starter-kit": "^3.31.4",
     "@tiptap/suggestion": "^3.31.4",
-    "cozy-intent": "^2.31.1",
     "cozy-interapp": "0.24.4",
     "dayjs": "^1.11.23",
     "emojibase-data": "^17.0.0",
