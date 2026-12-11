@@ -185,19 +185,8 @@ export function BoardHeader({
           )
         }
         // From the tasks the board has loaded.
-        numbers={
-          numbers.counted > 0 && (
-            <HeroNumbers numbers={numbers} progress={board.endDate !== null} />
-          )
-        }
-        compact={
-          numbers.counted > 0 && (
-            <CompactNumbers
-              numbers={numbers}
-              progress={board.endDate !== null}
-            />
-          )
-        }
+        numbers={numbers.counted > 0 && <HeroNumbers numbers={numbers} />}
+        compact={numbers.counted > 0 && <CompactNumbers numbers={numbers} />}
         people={people}
         share={
           phoneLayout ? (

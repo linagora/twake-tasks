@@ -311,3 +311,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier in chat
 - Why: boards asked for fields such as reviewers, a related task across projects, or a link to a specification, which the five first types could not hold. "Blocked by" stays a dependency: a task field blocks nothing, draws nothing in the Gantt, and checks no cycle.
 - Scope: `CustomFieldDialog`, `FieldSettings`, `CustomFields`, `CustomFieldTexts`, `CustomFieldPickers`, `CustomFieldChips`, the task panel; on the backend, see "Text, percent, link, people and task values", which this entry is the main one of. The column heads sum number fields only; saved filters across boards still ignore custom fields.
+
+## 2026-12-11, [UI] The board header shows its progress bar without an end date
+
+- Decision: replaces, in "The board page and the task panel follow the designers' layout" (2026-12-08), "the progress bar shows in the header and the collapsed header only with one". A board with counted tasks shows its progress bar in the header, and the bar with its done share in the collapsed header, with or without an end date.
+- Decided by: Khaled Ferjani in chat (Claude Code session), 2026-12-11, from epic [#1002](https://github.com/linagora/twake-tasks/issues/1002): the redesign improves the design without removing features
+- Why: before the redesign every board with tasks showed its bar; the end date only gated it through an agent choice.
+- Scope: the board header and its collapsed header. Board cards still show no progress ("Board cards show no progress", 2026-12-09).
