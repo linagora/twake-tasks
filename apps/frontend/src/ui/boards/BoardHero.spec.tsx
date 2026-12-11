@@ -100,29 +100,18 @@ describe('the board hero', () => {
     ])
   })
 
-  it('shows the progress bar only on a board with an end date', async () => {
+  it('shows the progress bar and the in progress count without an end date', async () => {
     const board = launchBoard()
     board.endDate = null
-    const boardsApi = fakeBoardsApi([board])
-    renderRoute(`/boards/${board.id}`, { boardsApi })
+    renderRoute(`/boards/${board.id}`, { boardsApi: fakeBoardsApi([board]) })
 
     const numbers = within(
       await screen.findByRole('list', { name: 'The board at a glance' })
     )
-    expect(screen.queryByRole('progressbar', { name: 'Progress' })).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'Progress' })).toBeVisible()
     expect(
       numbers.getAllByRole('listitem').map(item => item.textContent)
     ).toContain('1 in progress')
-
-    act(() => {
-      boardsApi.changeElsewhere(board.id, changed => {
-        changed.endDate = daysFromToday(10)
-      })
-    })
-
-    expect(
-      await screen.findByRole('progressbar', { name: 'Progress' })
-    ).toBeVisible()
   })
 
   it.each([

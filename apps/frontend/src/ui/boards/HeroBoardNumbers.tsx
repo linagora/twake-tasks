@@ -44,19 +44,16 @@ function Progress({ numbers }: { numbers: BoardNumbers }): ReactElement {
   )
 }
 
-/** The progress bar shows only on a board with an end date. */
 export function HeroNumbers({
-  numbers,
-  progress
+  numbers
 }: {
   numbers: BoardNumbers
-  progress: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
   const { donePercent, formatPercent } = useShares(numbers)
   return (
     <>
-      {progress && <Progress numbers={numbers} />}
+      <Progress numbers={numbers} />
       <HeroStats label={t('hero.numbers')}>
         <HeroStat
           value={<CountUp value={donePercent} format={formatPercent} />}
@@ -88,24 +85,18 @@ export function HeroNumbers({
 }
 
 export function CompactNumbers({
-  numbers,
-  progress
+  numbers
 }: {
   numbers: BoardNumbers
-  progress: boolean
 }): ReactElement {
   const { t } = useI18n()
   const { donePercent, formatPercent } = useShares(numbers)
   return (
     <>
-      {progress && (
-        <>
-          <Progress numbers={numbers} />
-          <Typography variant="body2" noWrap>
-            {t('hero.donePercent', { percent: formatPercent(donePercent) })}
-          </Typography>
-        </>
-      )}
+      <Progress numbers={numbers} />
+      <Typography variant="body2" noWrap>
+        {t('hero.donePercent', { percent: formatPercent(donePercent) })}
+      </Typography>
       {numbers.late > 0 && (
         <AlertCount
           value={numbers.late}
