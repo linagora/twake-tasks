@@ -125,9 +125,10 @@ export const MAX_FIELD_URL = 2048
 /** The most people a people field holds. */
 export const MAX_FIELD_USERS = 20
 
-// Control characters, and the marks that turn the direction of text around,
-// with which a text could show other than it reads.
-const UNSAFE_TEXT = /[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u
+// Control characters, line breaks, and the marks that turn the direction of
+// text around, with which a text could show other than it reads.
+const UNSAFE_TEXT =
+  /[\p{Cc}\u{61c}\u{200e}\u{200f}\u{2028}-\u{202e}\u{2066}-\u{2069}]/u
 
 /** A text field's value as kept, trimmed, or null when it is refused. */
 export function fieldText(text: string): string | null {
