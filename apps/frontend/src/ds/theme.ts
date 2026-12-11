@@ -71,7 +71,9 @@ export const accessibleTheme: ThemeOptions = {
     light: {
       // twake-css Grey 900 at 0.75 instead of 0.64
       palette: { text: { secondary: 'rgba(66, 66, 68, 0.75)' } }
-    }
+    },
+    // twake-mui builds it from the light scheme above
+    contrast: {}
   },
   components
 }
@@ -133,7 +135,8 @@ export const highContrastTheme: ThemeOptions = {
         }),
         background: { default: '#121212', paper: '#121212' }
       }
-    }
+    },
+    contrast: {}
   },
   components: {
     ...components,
