@@ -16,6 +16,7 @@ import {
   taskChanges,
   taskMove,
   taskParams,
+  taskReferencesResponse,
   transferTarget
 } from '@twake-tasks/api-contract'
 import type { FastifyRequest } from 'fastify'
@@ -33,6 +34,7 @@ import { under, type Refusal } from '../kernel/index.ts'
 import { createArchiveStore } from './archive.ts'
 import { createBulkStore } from './bulk.ts'
 import { createDependencyStore } from './dependencies.ts'
+import { createReferenceStore } from './references.ts'
 import { createDuplicateStore } from './duplicate.ts'
 import { historyOf } from './history.ts'
 import { createImportExportStore } from './importExport.ts'
@@ -62,6 +64,7 @@ export function registerTasks(
   const bulkStore = createBulkStore(deps.db)
   const importExportStore = createImportExportStore(deps.db)
   const dependencyStore = createDependencyStore(deps.db)
+  const referenceStore = createReferenceStore(deps.db)
   const duplicateStore = createDuplicateStore(deps.db)
   const routing = {
     requireIdentity: deps.requireIdentity,
@@ -239,6 +242,15 @@ export function registerTasks(
       params: taskParams,
       handler: ({ identity, params }) =>
         dependencyStore.listLinks(identity, params.boardId, params.taskId)
+    }),
+    defineRoute({
+      method: 'GET',
+      url: '/boards/:boardId/tasks/:taskId/references',
+      access: viewer,
+      params: taskParams,
+      response: taskReferencesResponse,
+      handler: ({ identity, params }) =>
+        referenceStore.listReferences(identity, params.boardId, params.taskId)
     }),
     defineRoute({
       method: 'POST',

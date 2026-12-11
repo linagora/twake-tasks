@@ -1294,7 +1294,12 @@
       "date": "Дата",
       "number": "Число",
       "select": "Один вариант",
-      "multiselect": "Несколько вариантов"
+      "multiselect": "Несколько вариантов",
+      "text": "Текст",
+      "percent": "Процент",
+      "url": "Ссылка",
+      "users": "Люди",
+      "task": "Задача"
     },
     "aggregates": {
       "count": "Число задач",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "Сумма %{name}: %{amount}",
-    "valueFailed": "Не удалось сохранить значение."
+    "valueFailed": "Не удалось сохранить значение.",
+    "textRefused": "Одна строка, не более %{max} символов.",
+    "percentRefused": "Целое число от 0 до 100.",
+    "urlRefused": "Адрес, начинающийся с https://, без пробелов.",
+    "openLink": "Открыть %{name}: %{link}, в новой вкладке",
+    "addPeople": "Добавить людей в %{name}",
+    "removePerson": "Убрать %{name} из %{field}",
+    "searchPeople": "Искать по имени или почте",
+    "noPeople": "Никто не найден.",
+    "peopleFailed": "Не удалось загрузить людей.",
+    "chooseTask": "Выбрать %{name}",
+    "clearTask": "Очистить %{name}",
+    "noTask": "Задачи не найдены.",
+    "loadingTask": "Загрузка…",
+    "taskFailed": "Не удалось загрузить задачу.",
+    "peopleLimit": "Не более %{max} человек."
   },
   "timeTracking": {
     "label": "Учёт времени",

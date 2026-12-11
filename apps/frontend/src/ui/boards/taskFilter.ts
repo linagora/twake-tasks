@@ -180,7 +180,7 @@ function fieldMatches(
   value: Task['fieldValues'][string] | undefined,
   values: readonly string[]
 ): boolean {
-  const ids =
+  const ids: unknown[] =
     typeof value === 'string' ? [value] : Array.isArray(value) ? value : []
   return values.some(each => {
     switch (each) {

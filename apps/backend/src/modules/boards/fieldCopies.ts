@@ -5,6 +5,7 @@ import {
   customFieldOptions,
   customFields,
   taskFieldOptions,
+  taskFieldPeople,
   taskFieldValues
 } from './schema.ts'
 
@@ -14,7 +15,18 @@ const VALUE = {
   checked: taskFieldValues.checked,
   day: taskFieldValues.day,
   optionId: taskFieldValues.optionId,
-  number: taskFieldValues.number
+  number: taskFieldValues.number,
+  text: taskFieldValues.text,
+  linkedTaskId: taskFieldValues.linkedTaskId
+}
+
+const PERSON = {
+  taskId: taskFieldPeople.taskId,
+  fieldId: taskFieldPeople.fieldId,
+  userId: taskFieldPeople.userId,
+  email: taskFieldPeople.email,
+  name: taskFieldPeople.name,
+  position: taskFieldPeople.position
 }
 
 const PICKED = {
@@ -137,6 +149,12 @@ const readPicked = (tx: Tx, taskIds: string[]) =>
     .from(taskFieldOptions)
     .where(inArray(taskFieldOptions.taskId, taskIds))
 
+const readPeople = (tx: Tx, taskIds: string[]) =>
+  tx
+    .select(PERSON)
+    .from(taskFieldPeople)
+    .where(inArray(taskFieldPeople.taskId, taskIds))
+
 // In chunks, as copy.ts does, to stay under the bind parameter limit.
 async function inChunksOf<T>(
   ids: string[],
@@ -170,7 +188,13 @@ export async function copyFieldValues(
     const fieldId = ids.get(value.fieldId)
     const optionId = value.optionId && ids.get(value.optionId)
     if (!taskId || !fieldId || optionId === undefined) return []
-    return [{ ...value, taskId, fieldId, optionId, organizationId }]
+    // A named task copied along is named by its copy.
+    const linkedTaskId =
+      value.linkedTaskId &&
+      (newIds.get(value.linkedTaskId) ?? value.linkedTaskId)
+    return [
+      { ...value, taskId, fieldId, optionId, linkedTaskId, organizationId }
+    ]
   })
   await insertChunked(copies, chunk => tx.insert(taskFieldValues).values(chunk))
   const picked = await inChunksOf(taskIds, chunk => readPicked(tx, chunk))
@@ -184,6 +208,16 @@ export async function copyFieldValues(
   await insertChunked(pickedCopies, chunk =>
     tx.insert(taskFieldOptions).values(chunk)
   )
+  const people = await inChunksOf(taskIds, chunk => readPeople(tx, chunk))
+  const peopleCopies = people.flatMap(person => {
+    const taskId = newIds.get(person.taskId)
+    const fieldId = ids.get(person.fieldId)
+    if (!taskId || !fieldId) return []
+    return [{ ...person, taskId, fieldId, organizationId }]
+  })
+  await insertChunked(peopleCopies, chunk =>
+    tx.insert(taskFieldPeople).values(chunk)
+  )
 }
 
 const folded = (column: typeof customFields.name) =>
@@ -192,7 +226,8 @@ const folded = (column: typeof customFields.name) =>
 /**
  * Moves the values of `taskIds` to the fields of `boardId` of the same name
  * and type, a select's or multiselect's options to the options of the same
- * name, and deletes the values that find none.
+ * name, and deletes the values that find none. A people field keeps its
+ * people and a task field its task, whoever can open the new board.
  */
 export async function followFieldValues(
   tx: Tx,
@@ -231,7 +266,17 @@ export async function followFieldValues(
       eq(customFieldOptions.id, taskFieldOptions.optionId)
     )
     .where(inArray(taskFieldOptions.taskId, taskIds))
-  if (values.length === 0 && picked.length === 0) return
+  const people = await tx
+    .select({
+      ...PERSON,
+      organizationId: taskFieldPeople.organizationId,
+      key: folded(customFields.name),
+      type: customFields.type
+    })
+    .from(taskFieldPeople)
+    .innerJoin(customFields, eq(customFields.id, taskFieldPeople.fieldId))
+    .where(inArray(taskFieldPeople.taskId, taskIds))
+  if (values.length === 0 && picked.length === 0 && people.length === 0) return
   if (values.length > 0) {
     await tx
       .delete(taskFieldValues)
@@ -241,6 +286,11 @@ export async function followFieldValues(
     await tx
       .delete(taskFieldOptions)
       .where(inArray(taskFieldOptions.taskId, taskIds))
+  }
+  if (people.length > 0) {
+    await tx
+      .delete(taskFieldPeople)
+      .where(inArray(taskFieldPeople.taskId, taskIds))
   }
   const fields = await tx
     .select({
@@ -281,6 +331,8 @@ export async function followFieldValues(
         checked: value.checked,
         day: value.day,
         number: value.number,
+        text: value.text,
+        linkedTaskId: value.linkedTaskId,
         optionId
       }
     ]
@@ -301,5 +353,14 @@ export async function followFieldValues(
   })
   if (keptPicks.length > 0) {
     await tx.insert(taskFieldOptions).values(keptPicks).onConflictDoNothing()
+  }
+  const keptPeople = people.flatMap(
+    ({ key, type, organizationId, ...person }) => {
+      const fieldId = fieldFor.get(`${type} ${key}`)
+      return fieldId ? [{ ...person, fieldId, organizationId }] : []
+    }
+  )
+  if (keptPeople.length > 0) {
+    await tx.insert(taskFieldPeople).values(keptPeople).onConflictDoNothing()
   }
 }

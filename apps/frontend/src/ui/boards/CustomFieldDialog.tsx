@@ -46,10 +46,15 @@ const isType = (value: string): value is CustomFieldType =>
 /** The order the types are offered in: the plainest first. */
 const OFFERED_TYPES = [
   'checkbox',
+  'text',
   'date',
   'number',
+  'percent',
   'select',
-  'multiselect'
+  'multiselect',
+  'url',
+  'users',
+  'task'
 ] as const satisfies readonly CustomFieldType[]
 
 /** Two names that the server takes as one, whatever their case. */

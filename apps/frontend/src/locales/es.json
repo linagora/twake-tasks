@@ -1294,7 +1294,12 @@
       "date": "Fecha",
       "number": "Número",
       "select": "Opción única",
-      "multiselect": "Opción múltiple"
+      "multiselect": "Opción múltiple",
+      "text": "Texto",
+      "percent": "Porcentaje",
+      "url": "Enlace",
+      "users": "Personas",
+      "task": "Tarea"
     },
     "aggregates": {
       "count": "Número de tareas",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "Total de %{name}: %{amount}",
-    "valueFailed": "No se pudo guardar el valor."
+    "valueFailed": "No se pudo guardar el valor.",
+    "textRefused": "Una línea de %{max} caracteres como máximo.",
+    "percentRefused": "Un número entero de 0 a 100.",
+    "urlRefused": "Una dirección que empiece por https://, sin espacios.",
+    "openLink": "Abrir %{name}: %{link}, en una pestaña nueva",
+    "addPeople": "Añadir personas a %{name}",
+    "removePerson": "Quitar a %{name} de %{field}",
+    "searchPeople": "Buscar por nombre o correo",
+    "noPeople": "Nadie coincide.",
+    "peopleFailed": "No se pudieron cargar las personas.",
+    "chooseTask": "Elegir %{name}",
+    "clearTask": "Vaciar %{name}",
+    "noTask": "Ninguna tarea coincide.",
+    "loadingTask": "Cargando…",
+    "taskFailed": "No se pudo cargar la tarea.",
+    "peopleLimit": "%{max} personas como máximo."
   },
   "timeTracking": {
     "label": "Control de tiempo",

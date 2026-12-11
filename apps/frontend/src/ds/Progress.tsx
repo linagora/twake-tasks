@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   ButtonBase,
+  LinearProgress,
   Skeleton,
   Tooltip,
   Typography
@@ -363,6 +364,29 @@ export function WeekBarsSkeleton({ label }: { label: string }): ReactElement {
           sx={{ flex: 1 }}
         />
       ))}
+    </Box>
+  )
+}
+
+/** A percent field's value, with a thin bar of how far it is under it. */
+export function PercentMeter({
+  value,
+  children
+}: {
+  value: number | null
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box sx={{ display: 'grid', gap: 0.5, width: '100%', maxWidth: 220 }}>
+      {children}
+      {value !== null && (
+        <LinearProgress
+          variant="determinate"
+          value={value}
+          aria-hidden
+          sx={{ height: 4, borderRadius: 2 }}
+        />
+      )}
     </Box>
   )
 }

@@ -45,8 +45,9 @@ A test fails when a table is missing from this page, and the backend test suite 
 - `task_followers`: cascade with the task, or deleted by hand. Removed when the person loses access to the task, or with the person.
 - `task_reminders`: cascade with the task, or deleted by hand. Removed when the person loses access to the task, or with the person.
 - `task_labels`: cascade with the task or the label, or deleted by hand. Removed when the task or its board moves to a project without the label.
-- `task_field_values`: cascade with the task, the field or the option, or cleared by hand. Dropped when the task moves to a board without a matching field.
+- `task_field_values`: cascade with the task, the field, the option, or the task a task field names, or cleared by hand. Dropped when the task moves to a board without a matching field.
 - `task_field_options`: the options a task picked in a multiselect field. Cascade with the task, the field or the option, or cleared by hand. Dropped when the task moves to a board without a matching field and option.
+- `task_field_people`: the people a task holds in a people field, with their email and name as they were when chosen. Cascade with the task or the field, or cleared by hand. Deleted with a person's account, on every task, whether they were members of its board or not. Dropped when the task moves to a board without a matching field.
 - `task_links`: one task blocking another. Cascade with either task, or deleted by hand. Kept while either task is archived or trashed, and hidden until it is restored.
 - `comments`: cascade with the task. Kept after their author's account is deleted, with the author's name as it was.
 - `comment_reactions`: cascade with the comment, or deleted by hand. Removed with the person.

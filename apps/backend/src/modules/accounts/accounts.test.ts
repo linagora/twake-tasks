@@ -166,6 +166,41 @@ describe.each([
     expect(await personalProjectsOf(gone)).toEqual([])
   })
 
+  it('leaves the people fields that hold it, on boards it is not on', async () => {
+    const gone = makeUser()
+    const peer =
+      gone.organizationId === null
+        ? aB2cUser()
+        : aUser({ organizationId: gone.organizationId })
+    await boardsOf(gone)
+    // The peer sees the person through the board they share.
+    await aBoard(gone, 'Home', [[peer, 'editor']])
+    const other = await aBoard(peer, 'Other', [])
+    const field = (
+      await api.as(peer).post(`/boards/${other.id}/custom-fields`, {
+        name: 'Reviewers',
+        type: 'users'
+      })
+    ).json<{ id: string }>()
+    const set = await api
+      .as(peer)
+      .put(`/boards/${other.id}/tasks/${other.taskId}/fields/${field.id}`, {
+        value: [gone.userId, peer.userId]
+      })
+    expect(set.statusCode).toBe(204)
+    const reviewers = async () =>
+      (await api.as(peer).get(`/boards/${other.id}`))
+        .json<{
+          tasks: { fieldValues?: Record<string, { userId: string }[]> }[]
+        }>()
+        .tasks[0]?.fieldValues?.[field.id]?.map(person => person.userId)
+    expect(await reviewers()).toEqual([gone.userId, peer.userId])
+
+    await deliver(routingKey, body(gone))
+
+    expect(await reviewers()).toEqual([peer.userId])
+  })
+
   it('stops following the tasks it leaves', async () => {
     const gone = makeUser()
     const peer =

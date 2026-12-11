@@ -228,6 +228,48 @@ describe('httpBoardsApi', () => {
     expect(await request?.json()).toEqual({ value: null })
   })
 
+  it('sends the people of a people field by their ids', async () => {
+    const send = backend(204)
+
+    await httpBoardsApi(BASE, send).setFieldValue('b1', 't1', 'f1', [
+      { userId: 'u1', email: 'ada@example.com', name: 'Ada' },
+      { userId: 'u2', email: 'bob@example.com', name: null }
+    ])
+
+    const [request] = send.mock.calls[0] ?? []
+    expect(await request?.json()).toEqual({ value: ['u1', 'u2'] })
+  })
+
+  it('reads the task references of a task, and the people a field can hold', async () => {
+    const reference = {
+      taskId: 't2',
+      task: {
+        key: 'RES-7',
+        title: 'Brief',
+        boardId: 'b2',
+        boardName: 'Research',
+        section: null,
+        dueDate: null,
+        done: false
+      }
+    }
+    const api = httpBoardsApi(
+      BASE,
+      backend(200, { references: { f1: reference } })
+    )
+    expect(await api.listReferences('b1', 't1')).toEqual({ f1: reference })
+
+    const send = backend(200, {
+      people: [{ userId: 'u1', email: 'ada@example.com', name: null }]
+    })
+    expect(
+      await httpBoardsApi(BASE, send).searchFieldPeople('b1', 'f1', 'ada')
+    ).toEqual([{ userId: 'u1', email: 'ada@example.com', name: null }])
+    expect(send.mock.calls[0]?.[0].url).toBe(
+      `${BASE}/api/boards/b1/custom-fields/f1/people?q=ada`
+    )
+  })
+
   it('sends where the tasks go only when deleting a section with some', async () => {
     const send = backend(204)
     const api = httpBoardsApi(BASE, send)

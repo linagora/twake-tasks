@@ -231,10 +231,15 @@ describe('board fields', () => {
     const options = await screen.findAllByRole('option')
     expect(options.map(option => option.textContent)).toEqual([
       'Checkbox',
+      'Text',
       'Date',
       'Number',
+      'Percent',
       'Single choice',
-      'Multiple choice'
+      'Multiple choice',
+      'Link',
+      'People',
+      'Task'
     ])
   })
 
