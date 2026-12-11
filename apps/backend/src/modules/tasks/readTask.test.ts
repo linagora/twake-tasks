@@ -132,6 +132,26 @@ describe('reading one task by board and key', () => {
 
     expect((await read(viewer, board.id, 'DES-1')).statusCode).toBe(200)
   })
+
+  it('reads the task with a token good for search only, as Chat sends it', async () => {
+    const owner = aUser()
+    const viewer = aUser({ organizationId: owner.organizationId })
+    const { board, add } = await aBoard(owner)
+    await add('Logo')
+    await joinBoard(db, owner, board.id, viewer, 'viewer')
+
+    const full = await read(viewer, board.id, 'DES-1')
+    const searchOnly = await api.inject({
+      method: 'GET',
+      url: `/api/boards/${board.id}/task?key=DES-1`,
+      headers: {
+        authorization: `Bearer ${api.tokenOf(viewer, { searchOnly: true })}`
+      }
+    })
+
+    expect(searchOnly.statusCode).toBe(200)
+    expect(searchOnly.json()).toEqual(full.json())
+  })
 })
 
 describe('refusals of the task read', () => {

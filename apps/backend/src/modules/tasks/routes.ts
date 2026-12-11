@@ -89,6 +89,8 @@ export function registerTasks(
         '/boards/:boardId/task',
         deps.taskAllowedOrigins ?? []
       ),
+      // Chat calls it with the user's token for its own audience.
+      config: { searchTokens: true },
       params: boardParams,
       query: taskByKeyQuery,
       response: taskByKeyResponse,
