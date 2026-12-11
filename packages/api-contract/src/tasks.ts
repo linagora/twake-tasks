@@ -128,6 +128,18 @@ export const searchQuery = z.object({
   board: z.uuid().optional()
 })
 
+// What Twake Chat shows for a pasted link to a task, read by its key.
+export const taskByKeyQuery = z.object({ key: z.string().trim().min(1) })
+
+export const taskByKeyResponse = z.object({
+  key: z.string(),
+  title: z.string(),
+  status: z.string().nullable(),
+  done: z.boolean(),
+  assignees: z.array(z.object({ displayName: z.string() })),
+  dueDate: z.string().nullable()
+})
+
 export const agendaQuery = z.object({
   zone: timeZone,
   days: z.coerce.number().int().min(1).max(60)

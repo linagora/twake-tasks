@@ -169,6 +169,36 @@ describe('the search settings', () => {
   })
 })
 
+describe('the task read settings', () => {
+  it('open the task read to no origin by default', () => {
+    expect(loadConfig(required)).toMatchObject({ TASK_ALLOWED_ORIGINS: [] })
+  })
+
+  it('read a comma separated list of origins', () => {
+    expect(
+      loadConfig({
+        ...required,
+        TASK_ALLOWED_ORIGINS: 'https://chat.example.com, http://localhost:3100'
+      })
+    ).toMatchObject({
+      TASK_ALLOWED_ORIGINS: [
+        'https://chat.example.com',
+        'http://localhost:3100'
+      ]
+    })
+  })
+
+  it.each([
+    ['a path', 'https://chat.example.com/'],
+    ['no scheme', 'chat.example.com'],
+    ['a wildcard', '*']
+  ])('refuse an origin with %s', (_case, origin) => {
+    expect(() =>
+      loadConfig({ ...required, TASK_ALLOWED_ORIGINS: origin })
+    ).toThrow(/TASK_ALLOWED_ORIGINS/)
+  })
+})
+
 describe('the migration setting', () => {
   it('migrates at start by default', () => {
     expect(loadConfig(required).MIGRATE_ON_START).toBe(true)

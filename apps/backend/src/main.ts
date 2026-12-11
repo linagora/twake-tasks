@@ -128,6 +128,7 @@ const server = await buildApp({
     }
   })),
   searchAllowedOrigins: config.SEARCH_ALLOWED_ORIGINS,
+  taskAllowedOrigins: config.TASK_ALLOWED_ORIGINS,
   searchMinLength: config.SEARCH_MIN_LENGTH,
   appUrl: config.APP_URL,
   isReady: async () =>

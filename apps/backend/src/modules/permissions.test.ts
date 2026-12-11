@@ -43,6 +43,7 @@ interface Fixture {
   boardId: string
   projectId: string
   taskId: string
+  taskKey: string
   sectionId: string
   labelId: string
   fieldId: string
@@ -226,7 +227,7 @@ async function fixture(kind: Kind): Promise<Fixture> {
   if (!section) throw new Error('no default sections')
   const at = `/boards/${boardId}`
   // Outside every section, since only such a task is completed by hand.
-  const task = await created<{ id: string }>(
+  const task = await created<{ id: string; key: string }>(
     as.post(`${at}/tasks`, { sectionId: null, title: 'Logo' }),
     'task'
   )
@@ -265,6 +266,7 @@ async function fixture(kind: Kind): Promise<Fixture> {
     boardId,
     projectId: board.project.id,
     taskId: task.id,
+    taskKey: task.key,
     sectionId: section.id,
     labelId: label.id,
     fieldId: field.id,
@@ -502,6 +504,9 @@ const EXAMPLES: Record<string, Example> = {
     params: { imageId: randomUUID() },
     answer: 404
   }),
+  'GET /boards/:boardId/task': fixture => ({
+    query: { key: fixture.taskKey }
+  }),
   'GET /search': () => ({ query: { q: 'logo' } }),
   'POST /boards/:boardId/tasks': () => ({
     body: { sectionId: null, title: 'Brief' }
@@ -697,6 +702,7 @@ const EMPTY: Fixture = {
   boardId: '',
   projectId: '',
   taskId: '',
+  taskKey: '',
   sectionId: '',
   labelId: '',
   fieldId: '',

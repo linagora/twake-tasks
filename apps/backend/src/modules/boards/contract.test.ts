@@ -36,6 +36,7 @@ import {
   settingsResponse,
   sharingResponse,
   suggestionsResponse,
+  taskByKeyResponse,
   taskDetailsResponse,
   taskReferencesResponse,
   tasksResponse,
@@ -375,6 +376,12 @@ describe('the API contract', () => {
       contracted(taskDetailsResponse, await api.as(alice).get(`${at}/details`))
         .reminders
     ).toHaveLength(2)
+    expect(
+      contracted(
+        taskByKeyResponse,
+        await api.as(alice).get(`${board}/task?key=DES-1`)
+      ).title
+    ).toBe('Brief')
 
     expect(
       contracted(notificationsResponse, await api.as(bob).get('/notifications'))

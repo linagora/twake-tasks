@@ -446,3 +446,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier in chat
 - Why: see the frontend log, "Custom fields take a text, a percent, a link, people and a task". Resolving a task field with the board would cost a join and a visibility check per value on every read; the board read only adds two coalesced columns and one aggregated branch, read only on a board with custom fields. Measured on a 2,500-task board with 10 values per task, on a loaded laptop: the values statement keeps the plan it had on main (223 against 234 ms executed, the people branch 0.02 ms when the board has none) and plans in 6.6 ms against 4.0; the whole board read takes 45 ms without fields, about 160 ms with ten fields of the former types and 170 to 190 ms with ten of the new ones, whose answer is larger (3.4 MB against 2.7). The task details read in 40 ms, the references alone in 15 ms.
 - Scope: `fields.ts`, `describe.ts`, `fieldCopies.ts`, `duplicate.ts`, `forgetPerson`, `tasks/references.ts`, `collaboration/details.ts`. As for a blocker, purging a task does not bump the board of a task that named it: its readers see the value gone on a whole read. Choosing people writes no history and no notification.
+
+## 2026-12-10, [Architecture] Twake Chat reads one task by board and key
+
+- Decision: `GET /api/boards/:boardId/task?key=` returns the title, status, done flag, assignees and due date of one task, with the same rights as the board; a trashed task is not found, an archived one is readable. The origins allowed to call it from a browser are listed in `TASK_ALLOWED_ORIGINS`; it takes the tokens of `OIDC_SEARCH_AUDIENCES` too, since Chat sends the user's token for its own audience.
+- Decided by: Clément Guyon (Twake Chat), Claude Code session, 2026-12-10
+- Why: a Tasks link in a Chat message shows a live card (title, status, assignees) to readers who can see the task.
+- Scope: `readTask.ts`, `routes.ts`, the task contract, `config.ts`; Twake Chat is the first caller.
