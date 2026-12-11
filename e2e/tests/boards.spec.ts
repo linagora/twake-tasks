@@ -187,19 +187,14 @@ test('drags a row of the list to another section and it stays there', async ({
   await expect(
     page.getByRole('article', { name: `${prefix}-1 Print the posters` })
   ).toBeVisible()
-  const list = page
+  await page
     .getByRole('group', { name: 'Layout' })
     .getByRole('button', { name: 'List' })
+    .click()
   const row = page.getByRole('listitem', {
     name: `${prefix}-1 Print the posters`
   })
-  // A board read started before the switch puts the old layout back.
-  await expect(async () => {
-    if ((await list.getAttribute('aria-pressed')) !== 'true') {
-      await list.click()
-    }
-    await expect(row).toBeVisible({ timeout: 2000 })
-  }).toPass()
+  await expect(row).toBeVisible()
   const section = (name: string) =>
     page.locator('section').filter({
       has: page.getByRole('heading', { name: new RegExp(`^${name}`) })

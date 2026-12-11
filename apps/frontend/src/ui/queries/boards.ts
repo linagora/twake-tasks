@@ -454,7 +454,11 @@ export function useSetLayout(
       everyone
         ? api.setDefaultLayout(boardId, layout)
         : api.setLayout(boardId, layout),
-    onMutate: ({ layout, everyone }) => {
+    onMutate: async ({ layout, everyone }) => {
+      await queryClient.cancelQueries({
+        queryKey: keys.board(boardId),
+        exact: true
+      })
       queryClient.setQueryData<Board>(
         keys.board(boardId),
         cached =>

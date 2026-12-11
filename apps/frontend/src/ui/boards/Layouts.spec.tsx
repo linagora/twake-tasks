@@ -73,6 +73,41 @@ describe('board layouts', () => {
     })
   })
 
+  it('keeps my pick when a board read started before it answers', async () => {
+    const board = designBoard()
+    const boardsApi = fakeBoardsApi([board])
+    renderRoute(`/boards/${board.id}`, { boardsApi })
+    await screen.findByRole('heading', { level: 1, name: 'Design' })
+    const read = boardsApi.getBoardChanges.getMockImplementation()
+    let answer = () => {}
+    boardsApi.getBoardChanges.mockImplementationOnce(async (boardId, since) => {
+      const before = await (read?.(boardId, since) ??
+        Promise.reject(new Error('no board')))
+      await new Promise<void>(resolve => {
+        answer = resolve
+      })
+      return before
+    })
+    act(() => {
+      boardsApi.changeElsewhere(board.id, () => undefined)
+    })
+    await waitFor(() => {
+      expect(boardsApi.getBoardChanges).toHaveBeenCalled()
+    })
+
+    fireEvent.click(layouts().getByRole('button', { name: 'List' }))
+    await screen.findByRole('list', { name: 'In progress' })
+    await act(async () => {
+      answer()
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+
+    expect(layouts().getByRole('button', { name: 'List' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+  })
+
   it('lists each task on one row with its facts', async () => {
     const board = designBoard({ layout: 'list', defaultLayout: 'list' })
     const ann = { userId: 'ann', email: 'ann@example.com', name: 'Ann Lee' }
