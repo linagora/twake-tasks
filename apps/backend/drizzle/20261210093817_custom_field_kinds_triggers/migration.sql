@@ -1,0 +1,1 @@
+CREATE OR REPLACE TRIGGER task_field_people_track_change AFTER INSERT OR DELETE OR UPDATE ON public.task_field_people FOR EACH ROW EXECUTE FUNCTION track_task_part_change('task_id');

@@ -1294,7 +1294,12 @@
       "date": "Date",
       "number": "Number",
       "select": "Single choice",
-      "multiselect": "Multiple choice"
+      "multiselect": "Multiple choice",
+      "text": "Text",
+      "percent": "Percent",
+      "url": "Link",
+      "users": "People",
+      "task": "Task"
     },
     "aggregates": {
       "count": "Number of tasks",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "Total %{name}: %{amount}",
-    "valueFailed": "The value could not be saved."
+    "valueFailed": "The value could not be saved.",
+    "textRefused": "One line of %{max} characters at most.",
+    "percentRefused": "A whole number from 0 to 100.",
+    "urlRefused": "An address starting with https://, without spaces.",
+    "openLink": "Open %{name}: %{link}, in a new tab",
+    "addPeople": "Add people to %{name}",
+    "removePerson": "Remove %{name} from %{field}",
+    "searchPeople": "Search by name or email",
+    "noPeople": "No one matches.",
+    "peopleFailed": "The people could not be loaded.",
+    "chooseTask": "Choose %{name}",
+    "clearTask": "Clear %{name}",
+    "noTask": "No task matches.",
+    "loadingTask": "Loading…",
+    "taskFailed": "The task could not be loaded.",
+    "peopleLimit": "%{max} people at most."
   },
   "timeTracking": {
     "label": "Time tracking",

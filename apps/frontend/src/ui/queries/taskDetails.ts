@@ -16,6 +16,7 @@ const parts: Part[] = [
   'comments',
   'history',
   'links',
+  'references',
   'reminders',
   'following'
 ]

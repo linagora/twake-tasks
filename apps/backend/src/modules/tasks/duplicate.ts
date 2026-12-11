@@ -13,6 +13,7 @@ import {
   shownTaskOf,
   taskAssignees,
   taskFieldOptions,
+  taskFieldPeople,
   taskFieldValues,
   taskHistory,
   taskLabels,
@@ -30,7 +31,19 @@ const FIELD_VALUE = {
   checked: taskFieldValues.checked,
   day: taskFieldValues.day,
   optionId: taskFieldValues.optionId,
-  number: taskFieldValues.number
+  number: taskFieldValues.number,
+  text: taskFieldValues.text,
+  linkedTaskId: taskFieldValues.linkedTaskId
+}
+
+const FIELD_PERSON = {
+  taskId: taskFieldPeople.taskId,
+  fieldId: taskFieldPeople.fieldId,
+  organizationId: taskFieldPeople.organizationId,
+  userId: taskFieldPeople.userId,
+  email: taskFieldPeople.email,
+  name: taskFieldPeople.name,
+  position: taskFieldPeople.position
 }
 
 const FIELD_OPTION = {
@@ -170,7 +183,11 @@ export function createDuplicateStore(db: Db) {
             .where(inArray(taskFieldValues.taskId, sources))
         ).flatMap(row => {
           const id = newIds.get(row.taskId)
-          return id ? [{ ...row, taskId: id }] : []
+          // A named subtask duplicated along is named by its copy.
+          const linkedTaskId =
+            row.linkedTaskId &&
+            (newIds.get(row.linkedTaskId) ?? row.linkedTaskId)
+          return id ? [{ ...row, taskId: id, linkedTaskId }] : []
         })
         if (values.length > 0) await tx.insert(taskFieldValues).values(values)
         const picked = (
@@ -184,6 +201,18 @@ export function createDuplicateStore(db: Db) {
         })
         if (picked.length > 0) {
           await tx.insert(taskFieldOptions).values(picked)
+        }
+        const people = (
+          await tx
+            .select(FIELD_PERSON)
+            .from(taskFieldPeople)
+            .where(inArray(taskFieldPeople.taskId, sources))
+        ).flatMap(row => {
+          const id = newIds.get(row.taskId)
+          return id ? [{ ...row, taskId: id }] : []
+        })
+        if (people.length > 0) {
+          await tx.insert(taskFieldPeople).values(people)
         }
 
         const members = new Set(

@@ -28,7 +28,14 @@ export interface ExtrasByTask {
 }
 
 /** The values of the custom fields a task has a value for, by field id. */
-export type FieldValues = Record<string, boolean | number | string | string[]>
+export type FieldValues = Record<
+  string,
+  | boolean
+  | number
+  | string
+  | string[]
+  | { userId: string; email: string; name: string | null }[]
+>
 
 // Read in one value, so a list of tasks costs one statement more. Each extra
 // is aggregated once, by a subquery that depends on no row, which Postgres
@@ -83,7 +90,9 @@ export function extrasOf(
 
 /**
  * The custom field values of the tasks `of` selects, by task id, for the
- * tasks that have one: a multiselect's options in their order.
+ * tasks that have one: a multiselect's options in their order, a people
+ * field's people in theirs. A task field gives the id of the task alone: the
+ * task panel reads what it can show of it.
  */
 export const fieldValuesOf = (of: (taskId: SQL) => SQL) =>
   sql<Record<
@@ -92,7 +101,8 @@ export const fieldValuesOf = (of: (taskId: SQL) => SQL) =>
   > | null>`(select json_object_agg(x.task_id, x.vals) from (
       select v.task_id, json_object_agg(v.field_id, v.val) vals from (
         select v.task_id, v.field_id, coalesce(to_json(v.checked),
-          to_json(v.day), to_json(v.option_id), to_json(v.number)) val
+          to_json(v.day), to_json(v.option_id), to_json(v.number),
+          to_json(v.text), to_json(v.linked_task_id)) val
         from task_field_values v
         where ${of(sql`v.task_id`)}
         union all
@@ -100,7 +110,14 @@ export const fieldValuesOf = (of: (taskId: SQL) => SQL) =>
         from task_field_options c
         join custom_field_options o on o.id = c.option_id
         where ${of(sql`c.task_id`)}
-        group by c.task_id, c.field_id) v
+        group by c.task_id, c.field_id
+        union all
+        select p.task_id, p.field_id, json_agg(json_build_object(
+          'userId', p.user_id, 'email', p.email, 'name', p.name)
+          order by p.position)
+        from task_field_people p
+        where ${of(sql`p.task_id`)}
+        group by p.task_id, p.field_id) v
       group by v.task_id) x)`
 
 /** The tasks of a board that it shows, for `extrasOf`. */

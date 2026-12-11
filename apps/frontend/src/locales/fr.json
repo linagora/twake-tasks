@@ -1294,7 +1294,12 @@
       "date": "Date",
       "number": "Nombre",
       "select": "Choix unique",
-      "multiselect": "Choix multiple"
+      "multiselect": "Choix multiple",
+      "text": "Texte",
+      "percent": "Pourcentage",
+      "url": "Lien",
+      "users": "Personnes",
+      "task": "Tâche"
     },
     "aggregates": {
       "count": "Nombre de tâches",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "Total %{name} : %{amount}",
-    "valueFailed": "La valeur n'a pas pu être enregistrée."
+    "valueFailed": "La valeur n'a pas pu être enregistrée.",
+    "textRefused": "Une ligne de %{max} caractères au plus.",
+    "percentRefused": "Un nombre entier de 0 à 100.",
+    "urlRefused": "Une adresse qui commence par https://, sans espace.",
+    "openLink": "Ouvrir %{name} : %{link}, dans un nouvel onglet",
+    "addPeople": "Ajouter des personnes à %{name}",
+    "removePerson": "Retirer %{name} de %{field}",
+    "searchPeople": "Rechercher par nom ou e-mail",
+    "noPeople": "Personne ne correspond.",
+    "peopleFailed": "Les personnes n’ont pas pu être chargées.",
+    "chooseTask": "Choisir %{name}",
+    "clearTask": "Vider %{name}",
+    "noTask": "Aucune tâche ne correspond.",
+    "loadingTask": "Chargement…",
+    "taskFailed": "La tâche n’a pas pu être chargée.",
+    "peopleLimit": "%{max} personnes au plus."
   },
   "timeTracking": {
     "label": "Suivi du temps",

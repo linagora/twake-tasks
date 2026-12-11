@@ -5,6 +5,7 @@ import { writeOrRefuse } from '../kernel/index.ts'
 import {
   historyEntries,
   linksOf,
+  referencesOf,
   remindersOf,
   visibleTask
 } from '../tasks/index.ts'
@@ -29,6 +30,7 @@ export function taskDetails(
       comments: await commentsOf(tx, taskId, looksOf),
       history: await historyEntries(tx, identity.userId, taskId, looksOf),
       links: await linksOf(tx, identity.userId, taskId),
+      references: await referencesOf(tx, identity.userId, taskId),
       reminders: await remindersOf(tx, identity.userId, taskId),
       following: await follows(tx, identity.userId, taskId)
     }

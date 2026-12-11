@@ -1294,7 +1294,12 @@
       "date": "Ngày",
       "number": "Số",
       "select": "Một lựa chọn",
-      "multiselect": "Nhiều lựa chọn"
+      "multiselect": "Nhiều lựa chọn",
+      "text": "Văn bản",
+      "percent": "Phần trăm",
+      "url": "Liên kết",
+      "users": "Mọi người",
+      "task": "Công việc"
     },
     "aggregates": {
       "count": "Số nhiệm vụ",
@@ -1346,7 +1351,22 @@
     },
     "sum": "Σ %{amount}",
     "total": "Tổng %{name}: %{amount}",
-    "valueFailed": "Không thể lưu giá trị."
+    "valueFailed": "Không thể lưu giá trị.",
+    "textRefused": "Một dòng, tối đa %{max} ký tự.",
+    "percentRefused": "Một số nguyên từ 0 đến 100.",
+    "urlRefused": "Một địa chỉ bắt đầu bằng https://, không có dấu cách.",
+    "openLink": "Mở %{name}: %{link}, trong thẻ mới",
+    "addPeople": "Thêm người vào %{name}",
+    "removePerson": "Xóa %{name} khỏi %{field}",
+    "searchPeople": "Tìm theo tên hoặc email",
+    "noPeople": "Không có ai khớp.",
+    "peopleFailed": "Không thể tải danh sách người.",
+    "chooseTask": "Chọn %{name}",
+    "clearTask": "Xóa %{name}",
+    "noTask": "Không có công việc nào khớp.",
+    "loadingTask": "Đang tải…",
+    "taskFailed": "Không thể tải công việc.",
+    "peopleLimit": "Tối đa %{max} người."
   },
   "timeTracking": {
     "label": "Theo dõi thời gian",

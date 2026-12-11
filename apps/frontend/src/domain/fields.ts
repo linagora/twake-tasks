@@ -64,10 +64,98 @@ export const CUSTOM_FIELD_TYPES = [
   'date',
   'select',
   'multiselect',
-  'number'
+  'number',
+  'text',
+  'percent',
+  'url',
+  'users',
+  'task'
 ] as const
 
 export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number]
+
+/**
+ * The types that never show on a card: a task field names a task its reader
+ * may not open, which the panel resolves when it opens.
+ */
+export const CARDLESS_FIELD_TYPES: readonly CustomFieldType[] = ['task']
+
+/** The displays a custom field offers: no card for a cardless type. */
+export const customDisplaysOf = (
+  type: CustomFieldType
+): readonly FieldDisplay[] =>
+  CARDLESS_FIELD_TYPES.includes(type)
+    ? FIELD_DISPLAYS.filter(display => display !== 'card')
+    : FIELD_DISPLAYS
+
+/** The longest text a text field holds. */
+export const MAX_FIELD_TEXT = 200
+
+/** The longest link a link field holds. */
+export const MAX_FIELD_URL = 2048
+
+/** The most people a people field holds. */
+export const MAX_FIELD_USERS = 20
+
+// Control characters, line breaks, and the marks that turn the direction of
+// text around, with which a text could show other than it reads.
+const UNSAFE_TEXT =
+  /[\p{Cc}\u{61c}\u{200e}\u{200f}\u{2028}-\u{202e}\u{2066}-\u{2069}]/u
+
+/** A text field's value as the server keeps it, or null when refused. */
+export function fieldText(text: string): string | null {
+  const trimmed = text.trim()
+  return trimmed.length > 0 &&
+    trimmed.length <= MAX_FIELD_TEXT &&
+    !UNSAFE_TEXT.test(trimmed)
+    ? trimmed
+    : null
+}
+
+/**
+ * A link field's value as the server keeps it, or null when refused: an
+ * https address with a host, without credentials, whitespace or control
+ * characters, its host in punycode. Checked again before it becomes a link.
+ */
+export function safeLink(text: string): string | null {
+  const trimmed = text.trim()
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > MAX_FIELD_URL ||
+    /[\s\p{Cc}\p{Cf}]/u.test(trimmed)
+  ) {
+    return null
+  }
+  // Not `URL.canParse`, which older Safari lacks.
+  let url: InstanceType<typeof URL>
+  try {
+    url = new URL(trimmed)
+  } catch {
+    return null
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username !== '' ||
+    url.password !== '' ||
+    url.hostname === '' ||
+    url.href.length > MAX_FIELD_URL
+  ) {
+    return null
+  }
+  return url.href
+}
+
+/** A percent typed: null for none, or refused unless whole and 0 to 100. */
+export function parsePercent(
+  text: string
+): { value: number | null } | { refused: 'invalid' } {
+  const typed = text.trim().replace(/\s*%$/, '')
+  if (typed === '') return { value: null }
+  if (!/^\d{1,3}$/.test(typed) || Number(typed) > 100) {
+    return { refused: 'invalid' }
+  }
+  return { value: Number(typed) }
+}
 
 /** The types whose values are picked among options. */
 export const OPTION_FIELD_TYPES: readonly CustomFieldType[] = [
@@ -103,11 +191,29 @@ export interface CustomField {
 }
 
 /**
+ * A person of a people field, as they were when chosen: they need not be a
+ * member of the board.
+ */
+export interface FieldPerson {
+  userId: string
+  email: string
+  name: string | null
+}
+
+/**
  * The value of a custom field on a task: a boolean for a checkbox, a
  * YYYY-MM-DD day for a date, the id of an option for a select, the ids of its
- * options for a multiselect, in the options' order, a number for a number.
+ * options for a multiselect, in the options' order, a number for a number or
+ * a percent, a text for a text or a link, the people of a people field, the
+ * id of the task a task field names.
  */
-export type FieldValue = boolean | number | string | string[]
+export type FieldValue = boolean | number | string | string[] | FieldPerson[]
+
+/** The people of a people field a task has, in their order. */
+export const fieldPeople = (value: FieldValue | undefined): FieldPerson[] =>
+  Array.isArray(value)
+    ? value.filter((each): each is FieldPerson => typeof each === 'object')
+    : []
 
 /** The options of a select or multiselect a task has, in their order. */
 export const pickedOptions = (
@@ -115,7 +221,11 @@ export const pickedOptions = (
   value: FieldValue | undefined
 ): FieldOption[] => {
   const ids =
-    typeof value === 'string' ? [value] : Array.isArray(value) ? value : []
+    typeof value === 'string'
+      ? [value]
+      : Array.isArray(value)
+        ? value.filter(each => typeof each === 'string')
+        : []
   return hasOptions(field.type)
     ? field.options.filter(option => ids.includes(option.id))
     : []

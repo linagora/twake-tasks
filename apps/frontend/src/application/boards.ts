@@ -23,6 +23,7 @@ import type {
   CustomFieldType,
   FieldDisplay,
   FieldDisplays,
+  FieldPerson,
   FieldValue
 } from '@/domain/fields'
 
@@ -238,11 +239,18 @@ export interface LinkedTask {
 
 export type Links = Record<LinkKind, LinkedTask[]>
 
+/**
+ * The task each task field of a task names, by field id: `task` is null for
+ * one the person cannot open, archived or in the bin.
+ */
+export type TaskReferences = Record<string, LinkedTask>
+
 export interface TaskDetails {
   description: Description
   comments: Comment[]
   history: HistoryEntry[]
   links: Links
+  references: TaskReferences
   reminders: Reminder[]
   following: boolean
 }
@@ -658,6 +666,7 @@ export interface BoardsApi {
     reminderId: string
   ) => Promise<void>
   listLinks: (boardId: string, taskId: string) => Promise<Links>
+  listReferences: (boardId: string, taskId: string) => Promise<TaskReferences>
   /**
    * Rejects with `invalid_link` for the task itself, one of its sub-tasks, or
    * a task of another project without an organization, and with `link_cycle`
@@ -730,7 +739,19 @@ export interface BoardsApi {
   deleteCustomField: (boardId: string, fieldId: string) => Promise<void>
   /** How many tasks hold a value of the field. */
   customFieldUsage: (boardId: string, fieldId: string) => Promise<number>
-  /** Null clears it. Rejects with `invalid_field_value` for one of another type. */
+  /**
+   * Editors only: the people a people field can hold whose name or email
+   * holds `text`, members of the board or not, at most 20.
+   */
+  searchFieldPeople: (
+    boardId: string,
+    fieldId: string,
+    text: string
+  ) => Promise<FieldPerson[]>
+  /**
+   * Null clears it. Rejects with `invalid_field_value` for one of another
+   * type. A people field's people are sent by their user ids.
+   */
   setFieldValue: (
     boardId: string,
     taskId: string,

@@ -12,6 +12,7 @@ import {
   descriptionVersionResponse,
   editedTaskResponse,
   exportResponse,
+  fieldPeopleResponse,
   fieldUsageResponse,
   filtersResponse,
   followingResponse,
@@ -37,6 +38,7 @@ import {
   suggestionsResponse,
   taskByKeyResponse,
   taskDetailsResponse,
+  taskReferencesResponse,
   tasksResponse,
   template,
   templatesResponse,
@@ -145,6 +147,32 @@ describe('the API contract', () => {
           .get(`/boards/${boardId}/custom-fields/${field.id}/usage`)
       )
     ).toEqual({ tasks: 1 })
+    const reviewers = contracted(
+      customField,
+      await api.as(alice).post(`/boards/${boardId}/custom-fields`, {
+        name: 'Reviewers',
+        type: 'users'
+      })
+    )
+    expect(
+      contracted(
+        fieldPeopleResponse,
+        await api
+          .as(alice)
+          .get(
+            `/boards/${boardId}/custom-fields/${reviewers.id}/people?q=${alice.email}`
+          )
+      ).people
+    ).toEqual([{ userId: alice.userId, email: alice.email, name: null }])
+    await api
+      .as(alice)
+      .put(`${at}/fields/${reviewers.id}`, { value: [alice.userId] })
+    expect(
+      contracted(
+        taskReferencesResponse,
+        await api.as(alice).get(`${at}/references`)
+      )
+    ).toEqual({ references: {} })
     await api.as(alice).put(`${at}/assignees`, { userIds: [alice.userId] })
     await api
       .as(alice)
@@ -170,7 +198,8 @@ describe('the API contract', () => {
       }
     ])
     expect(board.customFields).toMatchObject([
-      { name: 'Stage', display: 'card' }
+      { name: 'Stage', display: 'card' },
+      { name: 'Reviewers', type: 'users' }
     ])
     expect(board.tasks[0]?.canceledAt).not.toBeNull()
   })

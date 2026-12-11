@@ -29,7 +29,7 @@ async function aTaskOf(owner: TestUser) {
 }
 
 describe('task details', () => {
-  it('answers with what the six reads of the task dialog answer', async () => {
+  it('answers with what the seven reads of the task dialog answer', async () => {
     const alice = aUser()
     const { boardId, taskId, newTask } = await aTaskOf(alice)
     const at = `/boards/${boardId}/tasks/${taskId}`
@@ -55,6 +55,7 @@ describe('task details', () => {
       comments: (await read('comments')).comments,
       history: (await read('history')).entries,
       links: await read('links'),
+      references: (await read('references')).references,
       reminders: (await read('reminders')).reminders,
       following: (await read('follow')).following
     })

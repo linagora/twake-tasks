@@ -92,7 +92,12 @@ export const CUSTOM_FIELD_TYPES = [
   'date',
   'select',
   'multiselect',
-  'number'
+  'number',
+  'text',
+  'percent',
+  'url',
+  'users',
+  'task'
 ] as const
 
 /** The types whose values are picked among options. */
@@ -104,6 +109,81 @@ export const OPTION_FIELD_TYPES: readonly CustomFieldType[] = [
 export const customFieldType = z.enum(CUSTOM_FIELD_TYPES)
 
 export type CustomFieldType = z.infer<typeof customFieldType>
+
+/**
+ * The types that never show on a card: a task reference is resolved for its
+ * reader when the task panel opens, not with the board.
+ */
+export const CARDLESS_FIELD_TYPES: readonly CustomFieldType[] = ['task']
+
+/** The longest text a text field holds. */
+export const MAX_FIELD_TEXT = 200
+
+/** The longest link a link field holds. */
+export const MAX_FIELD_URL = 2048
+
+/** The most people a people field holds. */
+export const MAX_FIELD_USERS = 20
+
+// Control characters, line breaks, and the marks that turn the direction of
+// text around, with which a text could show other than it reads.
+const UNSAFE_TEXT =
+  /[\p{Cc}\u{61c}\u{200e}\u{200f}\u{2028}-\u{202e}\u{2066}-\u{2069}]/u
+
+/** A text field's value as kept, trimmed, or null when it is refused. */
+export function fieldText(text: string): string | null {
+  const trimmed = text.trim()
+  return trimmed.length > 0 &&
+    trimmed.length <= MAX_FIELD_TEXT &&
+    !UNSAFE_TEXT.test(trimmed)
+    ? trimmed
+    : null
+}
+
+// The WHATWG URL of Node and the browsers, which this package's library leaves
+// out: only what `safeLink` reads of it.
+declare const URL: {
+  new (text: string): {
+    href: string
+    protocol: string
+    username: string
+    password: string
+    hostname: string
+  }
+}
+
+/**
+ * A link field's value as kept, or null when it is refused: an https address
+ * with a host, without credentials, whitespace or control characters, at
+ * most `MAX_FIELD_URL` long once normalized (its host in punycode).
+ */
+export function safeLink(text: string): string | null {
+  const trimmed = text.trim()
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > MAX_FIELD_URL ||
+    /[\s\p{Cc}\p{Cf}]/u.test(trimmed)
+  ) {
+    return null
+  }
+  // Not `URL.canParse`, which older Safari lacks.
+  let url: InstanceType<typeof URL>
+  try {
+    url = new URL(trimmed)
+  } catch {
+    return null
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username !== '' ||
+    url.password !== '' ||
+    url.hostname === '' ||
+    url.href.length > MAX_FIELD_URL
+  ) {
+    return null
+  }
+  return url.href
+}
 
 export const MAX_CUSTOM_FIELDS = 20
 
@@ -152,6 +232,11 @@ export const newCustomField = z
   .refine(field => field.type === 'number' || !field.unit, {
     message: 'unit_on_number_only'
   })
+  .refine(
+    field =>
+      !CARDLESS_FIELD_TYPES.includes(field.type) || field.display !== 'card',
+    { message: 'card_not_offered' }
+  )
 
 /**
  * A change to a custom field. `options`, on a select or multiselect field, is
@@ -192,13 +277,15 @@ export const fieldNumber = z
  * The value of a custom field on a task: a boolean for a checkbox, a date for
  * a date, the id of an option for a select, the ids of one or more options for
  * a multiselect (in any order, stored in the options' order), a number for a
- * number; null, or an empty list, clears it.
+ * number, a whole number from 0 to 100 for a percent, a text for a text, an
+ * https address for a link, the user ids of the people of a people field in
+ * their order, the id of a task for a task; null, or an empty list, clears it.
+ * The server checks the value against the field's type.
  */
 export const fieldValue = z.union([
   z.boolean(),
   fieldNumber,
-  z.iso.date(),
-  z.uuid(),
+  z.string().max(MAX_FIELD_URL),
   z.array(z.uuid()).max(MAX_FIELD_OPTIONS)
 ])
 
@@ -221,14 +308,37 @@ export const customField = z.object({
 })
 
 /**
+ * A person of a people field, as they were when they were chosen: they need
+ * not be a member of the board.
+ */
+export const fieldPerson = z.object({
+  userId: z.string(),
+  email: z.string(),
+  name: z.string().nullable()
+})
+
+/**
  * The custom fields a task has a value for, by field id: a boolean, a number,
- * a date or an option id, or the option ids of a multiselect in the options'
- * order.
+ * a date, an option id, a text, a link or a task id, the option ids of a
+ * multiselect in the options' order, or the people of a people field.
  */
 export const fieldValues = z.record(
   z.string(),
-  z.union([z.boolean(), z.number(), z.string(), z.array(z.string())])
+  z.union([
+    z.boolean(),
+    z.number(),
+    z.string(),
+    z.array(z.string()),
+    z.array(fieldPerson)
+  ])
 )
+
+/** Who a people field can hold, for a search: at most 20. */
+export const fieldPeopleQuery = z.object({
+  q: z.string().trim().max(100).optional()
+})
+
+export const fieldPeopleResponse = z.object({ people: z.array(fieldPerson) })
 
 /** Days, at most two decimals, as Spent and Estimate take them. */
 export const dayAmount = z

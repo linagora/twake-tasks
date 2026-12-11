@@ -20,6 +20,7 @@ import {
   projectMembers,
   projects,
   taskAssignees,
+  taskFieldPeople,
   taskFollowers,
   taskReminders,
   tasks,
@@ -203,6 +204,8 @@ export async function forgetPerson(tx: Tx, userId: string): Promise<void> {
     ).map(m => m.projectId)
   )
   await tx.delete(taskAssignees).where(eq(taskAssignees.userId, userId))
+  // Of every task, members or not: their own rows let them through.
+  await tx.delete(taskFieldPeople).where(eq(taskFieldPeople.userId, userId))
   await tx
     .delete(taskTemplateAssignees)
     .where(eq(taskTemplateAssignees.userId, userId))

@@ -95,7 +95,12 @@ export const CUSTOM_FIELD_TYPES = [
   'date',
   'select',
   'multiselect',
-  'number'
+  'number',
+  'text',
+  'percent',
+  'url',
+  'users',
+  'task'
 ] as const
 
 export const customFieldType = pgEnum('custom_field_type', CUSTOM_FIELD_TYPES)
@@ -580,8 +585,10 @@ export const customFieldOptions = pgTable.withRLS(
 )
 
 // The value of a custom field on a task, in the column of the field's type,
-// but for a multiselect, whose options are in `task_field_options`. Deleting
-// an option deletes the values that chose it.
+// but for a multiselect, whose options are in `task_field_options`, and a
+// people field, whose people are in `task_field_people`. A percent is a
+// number, a link a text. Deleting an option deletes the values that chose it,
+// and purging a task the values that named it.
 export const taskFieldValues = pgTable.withRLS(
   'task_field_values',
   {
@@ -596,11 +603,20 @@ export const taskFieldValues = pgTable.withRLS(
     day: date({ mode: 'string' }),
     optionId: uuid('option_id'),
     number: numeric({ precision: 11, scale: 2, mode: 'number' }),
+    text: text(),
+    linkedTaskId: uuid('linked_task_id'),
     tenant: tenant()
   },
   table => [
     primaryKey({ columns: [table.taskId, table.fieldId] }),
     index().on(table.fieldId),
+    index()
+      .on(table.linkedTaskId)
+      .where(sql`${table.linkedTaskId} is not null`),
+    foreignKey({
+      columns: [table.tenant, table.linkedTaskId],
+      foreignColumns: [tasks.tenant, tasks.id]
+    }).onDelete('cascade'),
     foreignKey({
       columns: [table.tenant, table.taskId],
       foreignColumns: [tasks.tenant, tasks.id]
@@ -615,7 +631,7 @@ export const taskFieldValues = pgTable.withRLS(
     }).onDelete('cascade'),
     check(
       'task_field_values_one_value',
-      sql`num_nonnulls(${table.checked}, ${table.day}, ${table.optionId}, ${table.number}) = 1`
+      sql`num_nonnulls(${table.checked}, ${table.day}, ${table.optionId}, ${table.number}, ${table.text}, ${table.linkedTaskId}) = 1`
     ),
     tenantPolicy(
       table.organizationId,
@@ -656,6 +672,46 @@ export const taskFieldOptions = pgTable.withRLS(
     }).onDelete('cascade'),
     tenantPolicy(
       table.organizationId,
+      sql`exists (select 1 from ${tasks} where ${tasks.id} = ${table.taskId})`
+    )
+  ]
+)
+
+// The people a task holds in a people field, a row each, in their order. They
+// need not be members of the board: their email and name are kept as they
+// were when chosen. A person sees their own rows, so that erasing them
+// reaches the tasks of projects they are not in.
+export const taskFieldPeople = pgTable.withRLS(
+  'task_field_people',
+  {
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    fieldId: uuid('field_id')
+      .notNull()
+      .references(() => customFields.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    email: text().notNull(),
+    name: text(),
+    position: smallint().notNull(),
+    organizationId: organizationId(),
+    tenant: tenant()
+  },
+  table => [
+    primaryKey({ columns: [table.taskId, table.fieldId, table.userId] }),
+    index().on(table.fieldId),
+    index().on(table.userId),
+    foreignKey({
+      columns: [table.tenant, table.taskId],
+      foreignColumns: [tasks.tenant, tasks.id]
+    }),
+    foreignKey({
+      columns: [table.tenant, table.fieldId],
+      foreignColumns: [customFields.tenant, customFields.id]
+    }),
+    tenantPolicy(
+      table.organizationId,
+      sql`exists (select 1 from ${tasks} where ${tasks.id} = ${table.taskId}) or ${table.userId} = ${currentUser}`,
       sql`exists (select 1 from ${tasks} where ${tasks.id} = ${table.taskId})`
     )
   ]

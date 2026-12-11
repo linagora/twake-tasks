@@ -9,7 +9,7 @@ export const newLink = z.strictObject({
 export const linkParams = taskParams.extend({ otherId: z.uuid() })
 
 /** `task` is null for a task on a board the person cannot open. */
-const linkedTask = z.object({
+export const linkedTask = z.object({
   taskId: z.string(),
   task: z
     .object({
@@ -27,4 +27,12 @@ const linkedTask = z.object({
 export const linksResponse = z.object({
   blockedBy: z.array(linkedTask),
   blocks: z.array(linkedTask)
+})
+
+/**
+ * The task each task field of a task names, by field id: `task` is null for a
+ * task on a board the person cannot open, archived or in the bin.
+ */
+export const taskReferencesResponse = z.object({
+  references: z.record(z.string(), linkedTask)
 })
