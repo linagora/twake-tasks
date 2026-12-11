@@ -49,6 +49,7 @@ import { DiscardDialog } from '@/ds/DiscardDialog'
 import { EmptyState, ListSkeleton } from '@/ds/EmptyState'
 import { FilterCard, FilterCards } from '@/ds/FilterCard'
 import { Icon } from '@/ds/Icon'
+import { LabeledField } from '@/ds/LabeledField'
 import { MultiSelect } from '@/ds/MultiSelect'
 import {
   Properties,
@@ -521,19 +522,18 @@ export function FilterForm({
         />
         <DialogContent>
           <Stack spacing={2}>
-            <TitleInput
-              placeholder={t('filters.namePlaceholder')}
-              inputRef={focusOnMount}
-              value={name}
-              onChange={event => {
-                setName(event.target.value)
-              }}
-              inputProps={{
-                maxLength: 100,
-                'aria-label': t('filters.name'),
-                'aria-required': true
-              }}
-            />
+            <LabeledField id={row('name')} label={t('filters.name')}>
+              <TitleInput
+                id={row('name')}
+                placeholder={t('filters.namePlaceholder')}
+                inputRef={focusOnMount}
+                value={name}
+                onChange={event => {
+                  setName(event.target.value)
+                }}
+                inputProps={{ maxLength: 100, 'aria-required': true }}
+              />
+            </LabeledField>
             <Properties ownWidth>
               <Property
                 id={row('text')}
