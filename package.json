@@ -26,9 +26,5 @@
     "rstack": "0.10.1",
     "typescript": "~6.0.3",
     "vitest": "^5.0.3"
-  },
-  "overrides": {
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.8"
   }
 }
