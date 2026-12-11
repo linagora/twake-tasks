@@ -46,6 +46,10 @@ A frontend can run against an older or a newer backend. Both read their request 
 - Any change to `packages/api-contract` bumps its version. The backend's `/health/live` returns it in the `contract` field.
 - When a response does not match the contract, the frontend reports it to Sentry with the tag `api-contract`, and still uses it if it is a JSON object.
 
+### Upgrade notes
+
+- Backend 0.2.33 breaks this rule: it removes the calendar feed ([#1037](https://github.com/linagora/twake-tasks/pull/1037)). `/calendar-feed` and `/calendar/:token.ics` answer 404, so calendars subscribed to a link stop getting tasks. Frontend 0.2.36 and older still call `/calendar-feed` from the "Calendar feed" tab of Settings and the Agenda's "Add to a calendar" button, which then fail. Run frontend 0.2.37 or later with backend 0.2.33 or later.
+
 ## Registry archive
 
 Twake Project shows in the Twake Workplace home and bar as a standalone app (`"standalone": true` in the manifest). The registry archive ships no code: [manifest/manifest.webapp](../manifest/manifest.webapp) and its icon are the whole archive.
