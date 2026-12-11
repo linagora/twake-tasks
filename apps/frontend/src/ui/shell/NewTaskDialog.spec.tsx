@@ -62,6 +62,12 @@ describe('NewTaskDialog', () => {
     expect(
       await dialog.findByRole('combobox', { name: 'Section' })
     ).toHaveTextContent('To do')
+    for (const name of ['Board', 'Section']) {
+      const picker = dialog.getByRole('combobox', { name })
+      expect(
+        document.getElementById(picker.getAttribute('aria-labelledby') ?? '')
+      ).toBeVisible()
+    }
     expect(dialog.getByRole('button', { name: 'Template' })).toBeVisible()
     expect(
       dialog.getByRole('textbox', { name: 'Description' })

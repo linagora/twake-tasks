@@ -6,9 +6,9 @@ import {
   Divider,
   InputAdornment,
   MenuItem,
-  Select,
   Stack,
-  styled
+  styled,
+  TextField
 } from '@linagora/twake-mui'
 import type { ReactElement, ReactNode, SubmitEvent } from 'react'
 
@@ -51,7 +51,7 @@ export function DialogToolbar({
   )
 }
 
-/** An outlined select named by `label` alone, for a `DialogToolbar`. */
+/** An outlined select under its `label`, for a `DialogToolbar`. */
 export function ToolbarSelect({
   label,
   icon,
@@ -68,14 +68,19 @@ export function ToolbarSelect({
   disabled: boolean
 }): ReactElement {
   return (
-    <Select
+    <TextField
+      select
       size="small"
+      label={label}
       value={value}
       disabled={disabled}
-      SelectDisplayProps={{ 'aria-label': label }}
-      startAdornment={
-        icon && <InputAdornment position="start">{icon}</InputAdornment>
-      }
+      slotProps={{
+        input: {
+          startAdornment: icon && (
+            <InputAdornment position="start">{icon}</InputAdornment>
+          )
+        }
+      }}
       onChange={event => {
         onChange(event.target.value)
       }}
@@ -86,7 +91,7 @@ export function ToolbarSelect({
           {option.label}
         </MenuItem>
       ))}
-    </Select>
+    </TextField>
   )
 }
 
