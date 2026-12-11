@@ -23,6 +23,7 @@
   "dependencies": {
     "@fastify/rate-limit": "^11.2.1",
     "@linagora/rabbitmq-client": "^0.7.1",
+    "@linagora/twake-node-server": "^1.0.1",
     "@prometheus-io/client": "^0.16.1",
     "@sentry/node": "^11.4.0",
     "@twake-tasks/api-contract": "*",

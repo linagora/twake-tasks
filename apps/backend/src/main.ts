@@ -1,3 +1,4 @@
+import { handleSignals } from '@linagora/twake-node-server'
 import { readFileSync } from 'node:fs'
 import { pino } from 'pino'
 import postgres from 'postgres'
@@ -62,6 +63,8 @@ const logger = pino({
   level: config.LOG_LEVEL,
   serializers: { err: loggedError }
 })
+// Under the default 30 s grace period of a pod.
+const lifecycle = handleSignals({ log: logger, deadlineMs: 25_000 })
 const spaces = config.SPACE_INTEGRATION === 'true'
 const metrics = config.METRICS_ENABLED ? createMetrics() : undefined
 
@@ -244,12 +247,8 @@ if (metrics) measureOutbox(db, metrics.registry, logger)
 accepting = true
 logger.info('twake-tasks backend started')
 
-let stopping = false
-async function shutdown(signal: string): Promise<void> {
-  if (stopping) return
-  stopping = true
+lifecycle.started(async () => {
   accepting = false
-  logger.info({ signal }, 'shutting down')
   try {
     await stopScheduler()
     // A retry pass may still dead letter through the consumer's connection.
@@ -262,12 +261,7 @@ async function shutdown(signal: string): Promise<void> {
     await live.close()
     await sql.end({ timeout: 5 })
     await probe.end({ timeout: 5 })
-  } catch (error) {
-    logger.error({ err: error }, 'shutdown failed')
-    process.exitCode = 1
+  } finally {
+    await stopErrorReporting?.()
   }
-  await stopErrorReporting?.()
-}
-
-process.once('SIGTERM', signal => void shutdown(signal))
-process.once('SIGINT', signal => void shutdown(signal))
+})
